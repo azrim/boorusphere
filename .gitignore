@@ -74,6 +74,9 @@ releasenote.md
 CODEBUDDY.md
 .codebuddy/
 
+# Cross-tool agent guidance (local copy of CODEBUDDY.md)
+AGENTS.md
+
 # Superdesign design context (repo-local cache)
 .superdesign/
 
