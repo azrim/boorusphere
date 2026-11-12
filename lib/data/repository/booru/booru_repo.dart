@@ -146,11 +146,17 @@ class BooruRepo implements ImageboardRepo {
         _log.i(
           'getSuggestion(${server.name}): parser resolved, now using ${parser.id}_parser',
         );
-      } else {
-        _log.w('getSuggestion(${server.name}): no parser found for response');
+        return parser.parseSuggestion(server, res).toSet();
       }
 
-      return parser.parseSuggestion(server, res).toSet();
+      // No parser recognised the payload. An empty result is still a valid
+      // answer; anything else means the server sent something we cannot read
+      // (interstitial page, proxy error, changed API), which must not be
+      // reported to the reader as "no suggestions" while the timeline behind
+      // the bar reports the same payload as a failure.
+      if (_isEmptyPayload(res)) return {};
+      _log.w('getSuggestion(${server.name}): no parser matched the response');
+      throw BooruError.unparsable;
     } on FormatException catch (_) {
       // Handle malformed UTF-8 from server - return empty results
       _log.w(

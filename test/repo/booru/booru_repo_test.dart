@@ -1,4 +1,5 @@
 import 'package:boorusphere/data/provider.dart';
+import 'package:boorusphere/data/repository/booru/entity/booru_error.dart';
 import 'package:boorusphere/data/repository/booru/entity/page_option.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/data/repository/server/user_server_repo.dart';
@@ -224,6 +225,55 @@ void main() async {
           .getPage(option, 1);
 
       expect(posts, isEmpty);
+    });
+
+    test(
+      'a suggestion payload no parser reads is a failure, not an empty list',
+      () async {
+        final ref = await createRef();
+        addTearDown(ref.dispose);
+        final adapter = DioAdapterMock(ref.read(dioProvider));
+
+        final server = _danbooruServer();
+        ref.setupTestFor(imageboardRepoProvider(server));
+
+        // An interstitial answered under 200: no parser claims it, and calling
+        // it "no suggestions" would blame the query for a server the timeline
+        // behind the bar reports as unreadable.
+        when(() => adapter.fetch(any(), any(), any())).thenAnswer(
+          (_) async => ResponseBody.fromString(
+            '<html><head><title>Just a moment...</title></head></html>',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['text/html'],
+            },
+          ),
+        );
+
+        await expectLater(
+          ref.read(imageboardRepoProvider(server)).getSuggestion('book'),
+          throwsA(BooruError.unparsable),
+        );
+      },
+    );
+
+    test('an empty suggestion payload stays a valid answer', () async {
+      final ref = await createRef();
+      addTearDown(ref.dispose);
+      final adapter = DioAdapterMock(ref.read(dioProvider));
+
+      final server = _danbooruServer();
+      ref.setupTestFor(imageboardRepoProvider(server));
+
+      when(
+        () => adapter.fetch(any(), any(), any()),
+      ).thenAnswer((_) async => ResponseBody.fromString('', 200));
+
+      final suggestions = await ref
+          .read(imageboardRepoProvider(server))
+          .getSuggestion('book');
+
+      expect(suggestions, isEmpty);
     });
   });
 }
