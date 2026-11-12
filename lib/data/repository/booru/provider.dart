@@ -17,16 +17,20 @@ part 'provider.g.dart';
 @Riverpod(keepAlive: true)
 List<BooruParser> booruParsers(Ref ref) {
   return <BooruParser>[
-    AutocompleteJsonParser(),
     PhilomenaJsonParser(),
     DanbooruJsonParser(),
     E621JsonParser(),
-    GelbooruAutocompleteParser(),
     GelbooruJsonParser(),
     GelbooruXmlParser(),
     MoebooruJsonParser(),
     SafebooruXmlParser(),
     ShimmieXmlParser(),
     SzurubooruJsonParser(),
+    // The generic completion readers come last: their shape (a `label`/`value`
+    // pair) is also carried by the engines' own autocomplete payloads, and a
+    // sniffer that reads no category would strip it from an answer an engine
+    // parser could have served.
+    AutocompleteJsonParser(),
+    GelbooruAutocompleteParser(),
   ];
 }
