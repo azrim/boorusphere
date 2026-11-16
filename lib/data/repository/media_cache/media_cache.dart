@@ -5,6 +5,7 @@ import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/media_file.dart';
 import 'package:boorusphere/utils/serial_queue.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path/path.dart' as p;
 
 /// Disk cache for media the viewer displayed or streamed.
@@ -201,6 +202,118 @@ class MediaCache {
   /// pulling more for a page the viewer has left.
   void cancel(String url) {
     _cancelTokens[keyFor(url)]?.cancel();
+  }
+
+  /// Takes over a file another store already holds for [url].
+  ///
+  /// The image cache keeps the bytes a network image widget just downloaded;
+  /// re-fetching the same URL into this cache would spend the network a
+  /// second time and keep both copies on disk. The source file is moved into
+  /// this cache's directory (renamed when both live on one volume, copied
+  /// when they do not) and recorded under the same rules a transfer goes
+  /// through: a file that is not media, or one that pushes the cache past
+  /// its budget as the largest entry, is dropped instead of stored.
+  ///
+  /// Returns the file the bytes are now reachable at, or null when the
+  /// source was unusable or the store refused the entry.
+  Future<File?> adopt(File source, String url) {
+    final key = keyFor(url);
+    // A clear or an eviction must not race the move: the file could land
+    // between the sweep and the index write and be pruned as an orphan.
+    return _exclusive(() async {
+      try {
+        if (!source.existsSync() || source.lengthSync() == 0) return null;
+        if (!isMediaFile(source)) return null;
+        if (source.lengthSync() > maxBytes) return null;
+
+        await _ensureLoaded();
+        // A transfer that finished first already recorded the URL.
+        final existing = _entries[key];
+        if (existing != null && existing.url == url) {
+          final dir = await _ensureDir();
+          final recorded = File(p.join(dir.path, existing.file));
+          if (recorded.existsSync() && recorded.lengthSync() == existing.size) {
+            return recorded;
+          }
+          _entries.remove(key);
+        }
+
+        final dir = await _ensureDir();
+        final extension = p.extension(source.path).toLowerCase();
+        final name = '$key${extension.isEmpty ? '.bin' : extension}';
+        final dest = File(p.join(dir.path, name));
+        if (dest.existsSync()) await dest.delete();
+
+        try {
+          // One volume: the rename is atomic and leaves no second copy.
+          await source.rename(dest.path);
+        } on FileSystemException {
+          // Across volumes a rename is unsupported; the bytes have to be
+          // copied, and the source's own store stays the owner of the
+          // original file.
+          await source.copy(dest.path);
+        }
+
+        _entries[key] = _CacheEntry(
+          url: url,
+          file: name,
+          size: dest.lengthSync(),
+          used: _now().millisecondsSinceEpoch,
+        );
+        await _evictToFit();
+        await _writeIndex();
+        // As with a transfer, the freshly stored entry can be the one the
+        // cap evicts when it is the largest thing in the cache.
+        if (_entries.containsKey(key)) return dest;
+        if (dest.existsSync()) await dest.delete();
+        return null;
+      } on Object catch (e, stack) {
+        mainLog.w(
+          'MediaCache: failed to adopt the cached file for $url',
+          e,
+          stack,
+        );
+        return null;
+      }
+    });
+  }
+
+  /// The image store a network image widget writes through.
+  ///
+  /// Typed as the manager interface so the data layer stays free of the
+  /// widget-side package import; the app installs [BooruCacheManager] as the
+  /// provider default at boot.
+  static BaseCacheManager? imageCacheManager;
+
+  /// [adopt]s whatever the image cache holds for [url].
+  ///
+  /// A hit is moved out of the image cache (its row goes with the file when
+  /// the rename succeeds), so the URL ends up with one disk copy instead of
+  /// two. Null answers "nothing to adopt": the image cache has not seen this
+  /// URL, or what it holds cannot be replayed as media.
+  Future<File?> adoptFromImageCache(String url) async {
+    final manager = imageCacheManager;
+    if (manager == null) return null;
+    try {
+      final info = await manager.getFileFromCache(url);
+      final file = info?.file;
+      if (file == null) return null;
+      final adopted = await adopt(file, url);
+      // The row goes with the move: on one volume the file is gone from the
+      // image cache's directory, on a copy the path now holds bytes this
+      // cache owns. Either way the image cache must not keep serving the
+      // URL, or its next sweep would report a missing file.
+      if (adopted != null) {
+        await manager.removeFile(url);
+      }
+      return adopted;
+    } on Object catch (e) {
+      mainLog.w(
+        'MediaCache: nothing to adopt from the image cache for $url',
+        e,
+      );
+      return null;
+    }
   }
 
   /// Removes every cached file, keeping the directory for the next one.

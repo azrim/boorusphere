@@ -5,8 +5,51 @@ import 'dart:typed_data';
 
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:dio/dio.dart';
+// The `FileInfo` the cache manager returns wraps the package's own `File`
+// type; `LocalFileSystem` is how a real path becomes one in a test.
+// ignore: depend_on_referenced_packages
+import 'package:file/local.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+/// A stub of the image store the network image widget writes through: the
+/// files it holds live in a map, keyed the way [MediaCache.adoptFromImageCache]
+/// asks for them.
+class _FakeImageCacheManager implements BaseCacheManager {
+  final files = <String, File>{};
+  final removed = <String>[];
+
+  // One instance is enough for the run; a const one keeps the lint quiet
+  // without changing what the stub hands back.
+  static const _fs = LocalFileSystem();
+
+  @override
+  Future<FileInfo?> getFileFromCache(
+    String key, {
+    bool ignoreMemCache = false,
+  }) async {
+    final file = files[key];
+    if (file == null) return null;
+    return FileInfo(
+      // The interface type the package works with; in practice the manager
+      // hands the real file out wrapped like this too.
+      _fs.file(file.path),
+      FileSource.Cache,
+      DateTime.now().add(const Duration(days: 1)),
+      key,
+    );
+  }
+
+  @override
+  Future<void> removeFile(String key) async {
+    removed.add(key);
+    files.remove(key);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Answers every request with the body [respond] builds and records the
 /// options it was asked with.
@@ -487,6 +530,155 @@ void main() {
     expect(reopened, isNotNull);
     expect(reopened!.path, stored!.path);
     expect(offline.requests, isEmpty);
+  });
+
+  group('adopt', () {
+    test('moves a foreign file into the cache and replays it', () async {
+      const url = 'https://cdn.test/file/1.jpg';
+      final adapter = _FakeAdapter(
+        (_) => throw StateError('the cache should not reach the network'),
+      );
+      final cache = buildCache(_dio(adapter));
+
+      // The image cache's own layout: a file with its real bytes somewhere
+      // else on disk.
+      final foreignDir = await Directory.systemTemp.createTemp(
+        'media_cache_adopt_',
+      );
+      addTearDown(() => foreignDir.delete(recursive: true));
+      final foreign = File(p.join(foreignDir.path, 'cached.jpg'));
+      await foreign.writeAsBytes(jpeg(), flush: true);
+
+      final adopted = await cache.adopt(foreign, url);
+
+      expect(adopted, isNotNull);
+      expect(p.basename(adopted!.path), '${MediaCache.keyFor(url)}.jpg');
+      expect(adopted.readAsBytesSync(), jpeg());
+      // A move: the source is gone, so no store keeps a second copy.
+      expect(foreign.existsSync(), isFalse);
+      // The answer is served locally from now on. `dart:io`'s `File` has no
+      // value equality, so the paths are what the comparison reads.
+      final replayed = await cache.lookup(url);
+      expect(replayed!.path, adopted.path);
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('keeps the source bytes intact whichever way the move goes', () async {
+      const url = 'https://cdn.test/file/2.jpg';
+      final cache = buildCache(_dio(_FakeAdapter((_) => image(jpeg()))));
+
+      final foreignDir = await Directory.systemTemp.createTemp(
+        'media_cache_adopt_',
+      );
+      addTearDown(() => foreignDir.delete(recursive: true));
+      final foreign = File(p.join(foreignDir.path, 'cached.jpg'));
+      await foreign.writeAsBytes(jpeg(), flush: true);
+
+      // Both directories sit on one volume, so the rename path runs here;
+      // the copy path behind it is what a cross-volume adopt would take and
+      // is not reachable with two temp directories on the same drive. What
+      // this asserts is the end state either way: the bytes are readable at
+      // the adopted path.
+      final copied = await cache.adopt(foreign, url);
+      expect(copied, isNotNull);
+      expect(copied!.readAsBytesSync(), jpeg());
+    });
+
+    test('refuses a file that is not media', () async {
+      const url = 'https://cdn.test/file/3.jpg';
+      final cache = buildCache(_dio(_FakeAdapter((_) => image(jpeg()))));
+
+      final foreignDir = await Directory.systemTemp.createTemp(
+        'media_cache_adopt_',
+      );
+      addTearDown(() => foreignDir.delete(recursive: true));
+      final foreign = File(p.join(foreignDir.path, 'cached.jpg'));
+      // The HTML page a hotlink-protected server hands back.
+      await foreign.writeAsString('<html><body>denied</body></html>');
+
+      expect(await cache.adopt(foreign, url), isNull);
+      expect(foreign.existsSync(), isTrue, reason: 'the source stays put');
+      expect((await cache.stats()).count, 0);
+    });
+
+    test('refuses a file larger than the budget', () async {
+      const url = 'https://cdn.test/file/4.mp4';
+      final cache = buildCache(
+        _dio(_FakeAdapter((_) => image(jpeg()))),
+        maxBytes: 1024,
+      );
+
+      final foreignDir = await Directory.systemTemp.createTemp(
+        'media_cache_adopt_',
+      );
+      addTearDown(() => foreignDir.delete(recursive: true));
+      final foreign = File(p.join(foreignDir.path, 'cached.mp4'));
+      await foreign.writeAsBytes(_mp4(size: 2048), flush: true);
+
+      final adopted = await cache.adopt(foreign, url);
+      expect(adopted, isNull);
+      expect(foreign.existsSync(), isTrue);
+    });
+
+    test('keeps the entry a finished transfer recorded', () async {
+      const url = 'https://cdn.test/file/5.jpg';
+      final cache = buildCache(_dio(_FakeAdapter((_) => image(jpeg()))));
+      final transferred = await cache.cache(url, {});
+      expect(transferred, isNotNull);
+
+      final foreignDir = await Directory.systemTemp.createTemp(
+        'media_cache_adopt_',
+      );
+      addTearDown(() => foreignDir.delete(recursive: true));
+      final foreign = File(p.join(foreignDir.path, 'cached.jpg'));
+      await foreign.writeAsBytes(jpeg(), flush: true);
+
+      final adopted = await cache.adopt(foreign, url);
+
+      // The transfer won: the adopt answers the recorded file and the
+      // foreign copy is not pulled in on top of it.
+      expect(adopted!.path, transferred!.path);
+      expect((await cache.stats()).count, 1);
+    });
+
+    test('adoptFromImageCache moves what the image cache holds', () async {
+      const url = 'https://cdn.test/file/6.jpg';
+      final cache = buildCache(_dio(_FakeAdapter((_) => image(jpeg()))));
+
+      final foreignDir = await Directory.systemTemp.createTemp(
+        'media_cache_adopt_',
+      );
+      addTearDown(() => foreignDir.delete(recursive: true));
+      final foreign = File(p.join(foreignDir.path, 'cached.jpg'));
+      await foreign.writeAsBytes(jpeg(), flush: true);
+
+      final manager = _FakeImageCacheManager();
+      manager.files[url] = foreign;
+      final previous = MediaCache.imageCacheManager;
+      MediaCache.imageCacheManager = manager;
+      addTearDown(() => MediaCache.imageCacheManager = previous);
+
+      final adopted = await cache.adoptFromImageCache(url);
+
+      expect(adopted, isNotNull);
+      expect((await cache.stats()).count, 1);
+      // The move emptied the image cache's row for the URL. The file in the
+      // map is the one the adopt was handed; the row is what went away, and
+      // the real manager drops it with the moved file.
+      expect(manager.removed, [url]);
+    });
+
+    test('adoptFromImageCache answers nothing without a manager', () async {
+      final cache = buildCache(_dio(_FakeAdapter((_) => image(jpeg()))));
+      final previous = MediaCache.imageCacheManager;
+      MediaCache.imageCacheManager = null;
+      addTearDown(() => MediaCache.imageCacheManager = previous);
+
+      expect(
+        await cache.adoptFromImageCache('https://cdn.test/file/7.jpg'),
+        isNull,
+      );
+    });
   });
 
   test('a budget from an older setting lands inside the published range', () {
