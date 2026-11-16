@@ -280,6 +280,12 @@ class _PostImage extends HookConsumerWidget {
     // the network widget entirely; a miss falls back to it and asks the cache
     // to pull the file in the background, so the next view is local.
     final cachedFile = useState<File?>(null);
+    // The URL this build wants. A lookup waits behind every other cache
+    // operation and can answer after the page moved to another one (a
+    // load-original toggle while it waits); both sides of a captured
+    // comparison age together, so the current value is kept here.
+    final wantedUrl = useRef<String?>(null);
+    wantedUrl.value = imageUrl;
     useEffect(() {
       cachedFile.value = null;
       final cache = ref.read(mediaCacheProvider);
@@ -291,7 +297,11 @@ class _PostImage extends HookConsumerWidget {
             .timeout(const Duration(seconds: 2))
             .then((file) {
               watchdog.cancel();
-              if (file != null) cachedFile.value = file;
+              // Serving the stale answer would point this page's file image
+              // at the previous URL's bytes.
+              if (file != null && context.mounted && wantedUrl.value == url) {
+                cachedFile.value = file;
+              }
             })
             .catchError((Object _) {}),
       );
