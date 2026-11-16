@@ -68,6 +68,22 @@ WebClearanceRepo webClearanceRepo(Ref ref) {
   return WebClearanceRepo.open();
 }
 
+/// Bumped whenever the in-app browser hands the client a new clearance.
+///
+/// The repo answers [WebClearanceRepo.forHost] from a snapshot it parsed once,
+/// and the dio interceptors read the repo live on every request; the readers
+/// that are not live are the image-header family, which captures the UA and
+/// the cookies at build time. Watching this counter is what lets those
+/// elements rebuild with the pair that actually clears the challenge instead
+/// of replaying the pre-clearance headers until the screen is remounted.
+@Riverpod(keepAlive: true)
+class ClearanceRevision extends _$ClearanceRevision {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
 /// The disk cache media from the viewer is replayed from.
 ///
 /// Kept alive so the index and the background downloads survive a page change,

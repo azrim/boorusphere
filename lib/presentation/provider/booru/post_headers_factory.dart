@@ -36,6 +36,12 @@ Map<String, String> postHeadersFactory(
   PostHeadersKey key, {
   List<Cookie> cookies = const [],
 }) {
+  // A clearance solved in the in-app browser changes the UA and the cookies
+  // this factory bakes in. The revision counter is what tells an element that
+  // stays alive across the challenge flow (the viewer, the timeline
+  // thumbnails, the media cache download) to rebuild with the new pair.
+  ref.watch(clearanceRevisionProvider);
+
   final versionRepo = ref.read(versionRepoProvider);
   final referer = createReferer(key.refererUrl);
 
@@ -51,7 +57,7 @@ Map<String, String> postHeadersFactory(
   final media = Uri.tryParse(key.mediaUrl);
   final clearance = media == null
       ? null
-      : ref.watch(webClearanceRepoProvider).forHost(media.host);
+      : ref.read(webClearanceRepoProvider).forHost(media.host);
   if (clearance != null) {
     headers[HttpHeaders.userAgentHeader] = clearance.userAgent;
     final merged = mergeCookieHeaders(

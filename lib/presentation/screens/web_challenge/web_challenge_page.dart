@@ -195,6 +195,11 @@ class _WebChallengePageState extends ConsumerState<WebChallengePage> {
         saved++;
       }
 
+      // The image headers bake the UA and the clearance cookies in at build
+      // time; without this the thumbnails and the viewer keep presenting the
+      // pre-clearance pair after the page closes.
+      if (saved > 0) ref.read(clearanceRevisionProvider.notifier).bump();
+
       if (!mounted) return;
       if (saved == 0) {
         if (manual) showToast(context, t.webChallenge.nothingSaved);
