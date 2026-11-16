@@ -255,12 +255,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -410,7 +410,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -701,12 +703,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -845,7 +847,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -1112,12 +1116,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -1256,7 +1260,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -1523,12 +1529,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -1667,7 +1673,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -1934,12 +1942,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -2078,7 +2086,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -2257,7 +2267,7 @@
     },
     "settings": {
       "cache": {
-        "counting": "Counting cached videos...",
+        "counting": "Counting cached media...",
         "clear_failed": "Some cached files could not be removed"
       }
     },
@@ -2605,12 +2615,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -2749,7 +2759,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -3016,12 +3028,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -3160,7 +3172,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -3437,12 +3451,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -3581,7 +3595,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -3848,12 +3864,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -3992,7 +4008,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
@@ -4259,12 +4277,12 @@
       },
       "cache": {
         "title": "Cache",
-        "stored": "Stored video cache",
-        "counting": "Counting cached videos...",
-        "stored_count": "Watched videos kept: ${count}",
-        "empty": "No videos cached yet",
+        "stored": "Stored media cache",
+        "counting": "Counting cached media...",
+        "stored_count": "Media kept from the viewer: ${count}",
+        "empty": "No media cached yet",
         "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently watched are dropped first",
+        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
         "limit_done": "Cache limit set to ${size}",
         "clear": "Clear cache",
         "clear_desc": "Remove cached images and videos from this device",
@@ -4403,7 +4421,9 @@
       "horizontal": "Horizontal",
       "horizontal_desc": "Swipe left/right to navigate between posts",
       "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
+      "vertical_desc": "Swipe up/down to navigate between posts",
+      "palette_system": "System",
+      "palette_material_you": "Material You"
     },
     "app_lock": {
       "title": "App lock",
