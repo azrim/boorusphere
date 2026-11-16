@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
@@ -274,6 +276,40 @@ class _PostImage extends HookConsumerWidget {
       [post.originalFile, post.content.url, contentSetting.loadOriginal],
     );
 
+    // The local copy the media cache holds for this URL, if any. A hit skips
+    // the network widget entirely; a miss falls back to it and asks the cache
+    // to pull the file in the background, so the next view is local.
+    final cachedFile = useState<File?>(null);
+    useEffect(() {
+      cachedFile.value = null;
+      final cache = ref.read(mediaCacheProvider);
+      final url = imageUrl;
+      late final Timer watchdog;
+      unawaited(
+        cache
+            .lookup(url)
+            .timeout(const Duration(seconds: 2))
+            .then((file) {
+              watchdog.cancel();
+              if (file != null) cachedFile.value = file;
+            })
+            .catchError((Object _) {}),
+      );
+      // The lookup has its own deadline; the timer only stops a stuck
+      // repository call from holding the completer's error callback.
+      watchdog = Timer(const Duration(seconds: 3), () {});
+      return watchdog.cancel;
+    }, [imageUrl]);
+
+    // A miss costs a network load, so the viewer asks the cache to fetch the
+    // same bytes in the background. The cache bounds its own concurrency and
+    // simply declines when it is busy.
+    useEffect(() {
+      if (cachedFile.value != null) return null;
+      unawaited(ref.read(mediaCacheProvider).cache(imageUrl, headers));
+      return null;
+    }, [imageUrl, headers, cachedFile.value]);
+
     // The load state is only about the resource it last reported, so a new URL
     // must not inherit the previous one's verdict.
     //
@@ -399,70 +435,104 @@ class _PostImage extends HookConsumerWidget {
                   label: post.describeTags.isEmpty
                       ? '#${post.id}'
                       : post.describeTags,
-                  child: CachedNetworkImage(
-                    key: ValueKey(
-                      'postImage_${post.viewId}_${contentSetting.loadOriginal}_${retryNonce.value}_${createdAt.value}',
-                    ),
-                    imageUrl: imageUrl,
-                    httpHeaders: headers,
-                    fit: BoxFit.contain,
-                    imageBuilder: (context, provider) {
-                      stallTimer.value?.cancel();
-                      firstFrameSeen.value = true;
-                      _scheduleLoadState(
-                        loadState,
-                        const _PostImageLoadState.completed(),
-                      );
-                      // The network widget builds its own image from the same
-                      // provider object handed to this builder, so both resolve
-                      // to one cache entry and one decode. Sizing that internal
-                      // image (`memCacheWidth`/`memCacheHeight`) would put it
-                      // behind a different key: a second, wasted decode of the
-                      // same bytes. This one stays at the file's resolution
-                      // because `InteractiveViewer` can scale past the screen.
-                      final image = Image(
-                        image: provider,
-                        fit: BoxFit.contain,
-                        width: double.infinity,
-                        height: double.infinity,
-                      );
-                      return isBlur.value
-                          ? ImageFiltered(
-                              imageFilter: _kExplicitBlur,
-                              child: image,
-                            )
-                          : image;
-                    },
-                    progressIndicatorBuilder: (context, url, progress) {
-                      // Only the real download phase reaches here: once a frame
-                      // has been painted, later calls are the fade-out pass.
-                      if (!firstFrameSeen.value) {
-                        // Bytes moved, so the watch starts again from now.
-                        armStallWatch();
-                        _scheduleLoadState(
-                          loadState,
-                          _PostImageLoadState.loading(progress.progress),
-                        );
-                      }
-                      return PostPlaceholderImage(
-                        post: post,
-                        shouldBlur: isBlur.value,
-                        headers: headers,
-                      );
-                    },
-                    errorWidget: (context, url, error) {
-                      stallTimer.value?.cancel();
-                      _scheduleLoadState(
-                        loadState,
-                        const _PostImageLoadState.failed(),
-                      );
-                      return PostPlaceholderImage(
-                        post: post,
-                        shouldBlur: isBlur.value,
-                        headers: headers,
-                      );
-                    },
-                  ),
+                  child: cachedFile.value != null
+                      ? Builder(
+                          builder: (context) {
+                            stallTimer.value?.cancel();
+                            firstFrameSeen.value = true;
+                            _scheduleLoadState(
+                              loadState,
+                              const _PostImageLoadState.completed(),
+                            );
+                            final image = Image.file(
+                              cachedFile.value!,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              height: double.infinity,
+                              errorBuilder: (_, _, _) {
+                                _scheduleLoadState(
+                                  loadState,
+                                  const _PostImageLoadState.failed(),
+                                );
+                                return PostPlaceholderImage(
+                                  post: post,
+                                  shouldBlur: isBlur.value,
+                                  headers: headers,
+                                );
+                              },
+                            );
+                            return isBlur.value
+                                ? ImageFiltered(
+                                    imageFilter: _kExplicitBlur,
+                                    child: image,
+                                  )
+                                : image;
+                          },
+                        )
+                      : CachedNetworkImage(
+                          key: ValueKey(
+                            'postImage_${post.viewId}_${contentSetting.loadOriginal}_${retryNonce.value}_${createdAt.value}',
+                          ),
+                          imageUrl: imageUrl,
+                          httpHeaders: headers,
+                          fit: BoxFit.contain,
+                          imageBuilder: (context, provider) {
+                            stallTimer.value?.cancel();
+                            firstFrameSeen.value = true;
+                            _scheduleLoadState(
+                              loadState,
+                              const _PostImageLoadState.completed(),
+                            );
+                            // The network widget builds its own image from the same
+                            // provider object handed to this builder, so both resolve
+                            // to one cache entry and one decode. Sizing that internal
+                            // image (`memCacheWidth`/`memCacheHeight`) would put it
+                            // behind a different key: a second, wasted decode of the
+                            // same bytes. This one stays at the file's resolution
+                            // because `InteractiveViewer` can scale past the screen.
+                            final image = Image(
+                              image: provider,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              height: double.infinity,
+                            );
+                            return isBlur.value
+                                ? ImageFiltered(
+                                    imageFilter: _kExplicitBlur,
+                                    child: image,
+                                  )
+                                : image;
+                          },
+                          progressIndicatorBuilder: (context, url, progress) {
+                            // Only the real download phase reaches here: once a frame
+                            // has been painted, later calls are the fade-out pass.
+                            if (!firstFrameSeen.value) {
+                              // Bytes moved, so the watch starts again from now.
+                              armStallWatch();
+                              _scheduleLoadState(
+                                loadState,
+                                _PostImageLoadState.loading(progress.progress),
+                              );
+                            }
+                            return PostPlaceholderImage(
+                              post: post,
+                              shouldBlur: isBlur.value,
+                              headers: headers,
+                            );
+                          },
+                          errorWidget: (context, url, error) {
+                            stallTimer.value?.cancel();
+                            _scheduleLoadState(
+                              loadState,
+                              const _PostImageLoadState.failed(),
+                            );
+                            return PostPlaceholderImage(
+                              post: post,
+                              shouldBlur: isBlur.value,
+                              headers: headers,
+                            );
+                          },
+                        ),
                 ),
               ),
             ),
@@ -522,6 +592,18 @@ class _PostImage extends HookConsumerWidget {
                   hideProgress: isBlur.value,
                   onRetry: () {
                     CachedNetworkImage.evictFromCache(imageUrl);
+                    // A cached copy that fails to decode is dropped too:
+                    // serving it again would fail the same way.
+                    unawaited(
+                      ref
+                          .read(mediaCacheProvider)
+                          .remove(imageUrl)
+                          .timeout(
+                            const Duration(seconds: 2),
+                            onTimeout: () {},
+                          ),
+                    );
+                    cachedFile.value = null;
                     retryNonce.value += 1;
                     // The retry key changes but `imageUrl` does not, so the URL
                     // effect will not re-open the loading phase; do it here or

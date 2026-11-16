@@ -527,7 +527,18 @@ class MediaCache {
   /// Extension for the cached file: the URL usually names it, and a server
   /// that hides the name behind a query still reports the container.
   static String _extensionFor(Uri uri, String? contentType) {
-    const known = {'.mp4', '.m4v', '.mov', '.webm', '.mkv', '.gif'};
+    const known = {
+      '.mp4',
+      '.m4v',
+      '.mov',
+      '.webm',
+      '.mkv',
+      '.gif',
+      '.jpg',
+      '.jpeg',
+      '.png',
+      '.webp',
+    };
     final fromUrl = p.extension(uri.path).toLowerCase();
     if (known.contains(fromUrl)) return fromUrl;
 
@@ -538,6 +549,9 @@ class MediaCache {
       'video/quicktime' => '.mov',
       'video/x-matroska' => '.mkv',
       'image/gif' => '.gif',
+      'image/jpeg' => '.jpg',
+      'image/png' => '.png',
+      'image/webp' => '.webp',
       _ => '.bin',
     };
   }

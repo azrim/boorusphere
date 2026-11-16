@@ -415,4 +415,77 @@ void main() {
     expect(stats.count, 0);
     expect(file.existsSync(), isFalse);
   });
+
+  Uint8List _jpeg({int size = 64}) {
+    final bytes = Uint8List(size);
+    bytes.setRange(0, 3, const [0xFF, 0xD8, 0xFF]);
+    return bytes;
+  }
+
+  ResponseBody _image(Uint8List bytes, {String contentType = 'image/jpeg'}) {
+    return ResponseBody.fromBytes(
+      bytes,
+      200,
+      headers: {
+        Headers.contentTypeHeader: [contentType],
+        Headers.contentLengthHeader: ['${bytes.length}'],
+      },
+    );
+  }
+
+  test('keeps a JPEG and names it after the URL extension', () async {
+    final bytes = _jpeg();
+    final adapter = _FakeAdapter((_) => _image(bytes));
+    final cache = buildCache(_dio(adapter));
+    const url = 'https://cdn.test/file/1.jpg?token=abc';
+
+    final file = await cache.cache(url, {});
+
+    expect(file, isNotNull);
+    expect(file!.readAsBytesSync(), bytes);
+    expect(p.extension(file.path), '.jpg');
+    final stats = await cache.stats();
+    expect(stats.count, 1);
+    expect(stats.bytes, bytes.length);
+  });
+
+  test(
+    'falls back to the content type when the URL names no extension',
+    () async {
+      final bytes = _jpeg();
+      var contentType = 'image/png';
+      final adapter = _FakeAdapter(
+        (_) => _image(bytes, contentType: contentType),
+      );
+      final cache = buildCache(_dio(adapter));
+      const url = 'https://cdn.test/file?id=1';
+
+      final file = await cache.cache(url, {});
+
+      expect(file, isNotNull);
+      expect(p.extension(file!.path), '.png');
+
+      contentType = 'image/webp';
+      final webp = await cache.cache('https://cdn.test/file?id=2', {});
+      expect(p.extension(webp!.path), '.webp');
+    },
+  );
+
+  test('a stored image survives a reopen and counts once', () async {
+    const url = 'https://cdn.test/file/1.jpg';
+    final first = buildCache(_dio(_FakeAdapter((_) => _image(_jpeg()))));
+    final stored = await first.cache(url, {});
+    expect(stored, isNotNull);
+
+    final offline = _FakeAdapter(
+      (_) => throw StateError('the cache should not reach the network'),
+    );
+    final second = buildCache(_dio(offline));
+
+    final reopened = await second.lookup(url);
+
+    expect(reopened, isNotNull);
+    expect(reopened!.path, stored!.path);
+    expect(offline.requests, isEmpty);
+  });
 }

@@ -25,6 +25,8 @@ const _mediaExtensions = {
   '.mp4',
   '.m4v',
   '.mov',
+  '.webm',
+  '.mkv',
 };
 
 /// Whether [file] is a non-empty file whose head matches a media container
