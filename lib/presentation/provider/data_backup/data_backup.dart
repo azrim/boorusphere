@@ -7,12 +7,12 @@ import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/downloads/user_download_repo.dart';
 import 'package:boorusphere/data/repository/fallback_box.dart';
 import 'package:boorusphere/data/repository/favorite_post/user_favorite_post_repo.dart';
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/data/repository/search_history/user_search_history.dart';
 import 'package:boorusphere/data/repository/server/user_server_repo.dart';
 import 'package:boorusphere/data/repository/setting/entity/setting.dart';
 import 'package:boorusphere/data/repository/setting/user_setting_repo.dart';
 import 'package:boorusphere/data/repository/tags_blocker/booru_tags_blocker_repo.dart';
-import 'package:boorusphere/data/repository/video_cache/video_cache.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
 import 'package:boorusphere/presentation/provider/data_backup/archive_name.dart';
@@ -180,10 +180,10 @@ class DataBackupState extends _$DataBackupState {
     try {
       final stored = ref
           .read(settingsRepoProvider)
-          .get(Setting.videoCacheMaxBytes, or: VideoCache.defaultMaxBytes);
+          .get(Setting.videoCacheMaxBytes, or: MediaCache.defaultMaxBytes);
       await ref
-          .read(videoCacheProvider)
-          .applyMaxBytes(VideoCache.budgetFrom(stored));
+          .read(mediaCacheProvider)
+          .applyMaxBytes(MediaCache.budgetFrom(stored));
     } on Object catch (e, stack) {
       mainLog.w('DataBackupState: restored cache budget not applied', e, stack);
     }

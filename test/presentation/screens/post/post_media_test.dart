@@ -7,9 +7,9 @@ import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
 import 'package:boorusphere/data/repository/downloads/user_download_repo.dart';
 import 'package:boorusphere/data/repository/favorite_post/user_favorite_post_repo.dart';
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/data/repository/setting/user_setting_repo.dart';
 import 'package:boorusphere/data/repository/version/entity/app_version.dart';
-import 'package:boorusphere/data/repository/video_cache/video_cache.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/domain/repository/env_repo.dart';
 import 'package:boorusphere/domain/repository/version_repo.dart';
@@ -71,8 +71,8 @@ class MockVersionRepo extends Mock implements VersionRepo {}
 /// The viewer asks the disk cache before it builds a controller, and the path
 /// provider plugin has no answer in widget tests. This stub keeps the surface
 /// on the network path the retry banner covers.
-class _StubVideoCache extends VideoCache {
-  _StubVideoCache()
+class _StubMediaCache extends MediaCache {
+  _StubMediaCache()
     : super(
         client: Dio(),
         directory: () async => throw UnsupportedError('no directory'),
@@ -211,7 +211,7 @@ void main() {
         envRepoProvider.overrideWithValue(envRepo),
         versionRepoProvider.overrideWithValue(versionRepo),
         fullscreenStateProvider.overrideWith(_FakeFullscreenState.new),
-        videoCacheProvider.overrideWithValue(_StubVideoCache()),
+        mediaCacheProvider.overrideWithValue(_StubMediaCache()),
       ],
       child: TranslationProvider(
         child: MaterialApp(

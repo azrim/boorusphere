@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:boorusphere/data/repository/video_cache/video_cache.dart';
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -70,19 +70,19 @@ void main() {
   late Directory dir;
 
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('video_cache_test_');
+    dir = await Directory.systemTemp.createTemp('media_cache_test_');
   });
 
   tearDown(() async {
     if (dir.existsSync()) await dir.delete(recursive: true);
   });
 
-  VideoCache buildCache(
+  MediaCache buildCache(
     Dio dio, {
-    int maxBytes = VideoCache.defaultMaxBytes,
+    int maxBytes = MediaCache.defaultMaxBytes,
     DateTime Function()? now,
   }) {
-    return VideoCache(
+    return MediaCache(
       client: dio,
       directory: () async => dir,
       maxBytes: maxBytes,
@@ -91,7 +91,7 @@ void main() {
   }
 
   File cachedFile(String url) {
-    return File(p.join(dir.path, '${VideoCache.keyFor(url)}.mp4'));
+    return File(p.join(dir.path, '${MediaCache.keyFor(url)}.mp4'));
   }
 
   test('downloads the video once and serves it from disk afterwards', () async {

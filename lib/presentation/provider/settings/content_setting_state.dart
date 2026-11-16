@@ -1,5 +1,5 @@
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/data/repository/setting/entity/setting.dart';
-import 'package:boorusphere/data/repository/video_cache/video_cache.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/provider/settings/entity/content_setting.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -17,7 +17,7 @@ class ContentSettingState extends _$ContentSettingState {
   static const maxVideoSeekSeconds = 15;
 
   /// Video cache budgets the settings offer, in megabytes. A stored value is
-  /// clamped to the range [VideoCache] publishes, so an imported archive cannot
+  /// clamped to the range [MediaCache] publishes, so an imported archive cannot
   /// leave the cache with no room or let it grow past a gigabyte.
   static const videoCacheLimitMegabytes = [100, 300, 500, 1024];
 
@@ -49,8 +49,8 @@ class ContentSettingState extends _$ContentSettingState {
       ),
       hideFavorited: repo.get(Setting.timelineHideFavorited, or: false),
       hideDownloaded: repo.get(Setting.timelineHideDownloaded, or: false),
-      videoCacheMaxBytes: VideoCache.budgetFrom(
-        repo.get(Setting.videoCacheMaxBytes, or: VideoCache.defaultMaxBytes),
+      videoCacheMaxBytes: MediaCache.budgetFrom(
+        repo.get(Setting.videoCacheMaxBytes, or: MediaCache.defaultMaxBytes),
       ),
     );
   }
@@ -131,9 +131,9 @@ class ContentSettingState extends _$ContentSettingState {
     await repo.put(Setting.timelineHideDownloaded, value);
   }
 
-  Future<void> setVideoCacheMaxBytes(int bytes) async {
+  Future<void> setMediaCacheMaxBytes(int bytes) async {
     final repo = ref.read(settingsRepoProvider);
-    final budget = VideoCache.budgetFrom(bytes);
+    final budget = MediaCache.budgetFrom(bytes);
     state = state.copyWith(videoCacheMaxBytes: budget);
     await repo.put(Setting.videoCacheMaxBytes, budget);
   }

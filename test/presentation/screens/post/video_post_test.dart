@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
-import 'package:boorusphere/data/repository/video_cache/video_cache.dart';
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/presentation/screens/post/hooks/video_post.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -22,8 +22,8 @@ class MockCookieJar extends Mock implements CookieJar {}
 
 /// A cache whose lookups stay pending until the test releases them, so two
 /// setups can be in flight at once.
-class _GatedVideoCache extends VideoCache {
-  _GatedVideoCache()
+class _GatedMediaCache extends MediaCache {
+  _GatedMediaCache()
     : super(
         client: Dio(),
         directory: () async => throw UnsupportedError('no directory'),
@@ -74,14 +74,14 @@ void main() {
   );
 
   Widget harness({
-    required VideoCache cache,
+    required MediaCache cache,
     required Post post,
     required List<VideoPostSource> seen,
     CookieJar? cookieJar,
   }) {
     return ProviderScope(
       overrides: [
-        videoCacheProvider.overrideWithValue(cache),
+        mediaCacheProvider.overrideWithValue(cache),
         if (cookieJar != null) cookieJarProvider.overrideWithValue(cookieJar),
       ],
       child: _Probe(post: post, seen: seen),
@@ -112,7 +112,7 @@ void main() {
   testWidgets('a superseded lookup cannot publish a controller', (
     tester,
   ) async {
-    final cache = _GatedVideoCache();
+    final cache = _GatedMediaCache();
     final seen = <VideoPostSource>[];
 
     await tester.pumpWidget(
@@ -151,7 +151,7 @@ void main() {
   testWidgets('a failed request setup reports instead of escaping', (
     tester,
   ) async {
-    final cache = _GatedVideoCache();
+    final cache = _GatedMediaCache();
     final jar = MockCookieJar();
     final seen = <VideoPostSource>[];
 
@@ -175,7 +175,7 @@ void main() {
   testWidgets('a superseded controller is torn down on the platform', (
     tester,
   ) async {
-    final cache = _GatedVideoCache();
+    final cache = _GatedMediaCache();
     final seen = <VideoPostSource>[];
     final platform = FakeVideoPlayerPlatform();
     final previousPlatform = VideoPlayerPlatform.instance;
@@ -230,7 +230,7 @@ void main() {
   testWidgets('a setup resuming after the viewer closes publishes nothing', (
     tester,
   ) async {
-    final cache = _GatedVideoCache();
+    final cache = _GatedMediaCache();
     final seen = <VideoPostSource>[];
 
     await tester.pumpWidget(

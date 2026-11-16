@@ -7,18 +7,18 @@ import 'package:boorusphere/utils/serial_queue.dart';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
 
-/// Disk cache for videos the viewer streamed.
+/// Disk cache for media the viewer displayed or streamed.
 ///
-/// The first watch streams from the server while the same bytes are written
-/// here in the background; the next watch is served from the local file. The
+/// The first view streams from the server while the same bytes are written
+/// here in the background; the next view is served from the local file. The
 /// index is a small JSON document next to the files, so the least recently
 /// used entry can be evicted once [maxBytes] is exceeded.
 ///
 /// Files are named after a hash of their URL: a URL can carry a signed query
 /// and must not show up in a file name. The index keeps the URL beside the
-/// name, so a hash collision can never serve another video.
-class VideoCache {
-  VideoCache({
+/// name, so a hash collision can never serve another file.
+class MediaCache {
+  MediaCache({
     required Dio client,
     required Future<Directory> Function() directory,
     DateTime Function()? now,
@@ -31,9 +31,9 @@ class VideoCache {
        // constructor exposes the budget under its public name.
        _maxBytes = maxBytes; // ignore: prefer_initializing_formals
 
-  /// Three hundred megabytes: a few short clips and the last long one, with
-  /// enough headroom that the next watch still hits. Kept below the usual
-  /// half-gigabyte phone cache budget so the system does not clear it first.
+  /// A few hundred megabytes: a handful of large posts and the last long
+  /// video, with enough headroom that the next view still hits. Kept below a
+  /// phone cache budget the system would not want to clear first.
   static const defaultMaxBytes = 300 * 1024 * 1024;
 
   /// Bounds for a budget chosen in the settings. A cache constructed directly
@@ -54,7 +54,7 @@ class VideoCache {
   static const _indexVersion = 1;
 
   /// Downloads beyond this are skipped rather than queued: a reader swiping
-  /// through clips must not have every one of them pulled down at once.
+  /// through media must not have every one of them pulled down at once.
   final int maxConcurrentDownloads;
 
   final Dio _client;
@@ -77,11 +77,11 @@ class VideoCache {
   /// landing at once would otherwise write a stale entry map back.
   final _queue = SerialQueue();
 
-  /// Bytes the cache may hold before the least recently watched entry is
+  /// Bytes the cache may hold before the least recently viewed entry is
   /// dropped.
   int get maxBytes => _maxBytes;
 
-  /// Applies a new budget and drops the oldest videos right away, so lowering
+  /// Applies a new budget and drops the oldest entries right away, so lowering
   /// the limit does not leave the cache over it until the next download.
   Future<void> applyMaxBytes(int bytes) {
     return _exclusive(() async {
@@ -125,7 +125,7 @@ class VideoCache {
           try {
             await file.delete();
           } catch (e) {
-            mainLog.w('VideoCache: failed to drop ${file.path}', e);
+            mainLog.w('MediaCache: failed to drop ${file.path}', e);
           }
         }
         await _writeIndex();
@@ -140,9 +140,9 @@ class VideoCache {
 
   /// Returns the cached file for [url], downloading it first when missing.
   ///
-  /// Null means the video was not cached: the response was not media, the
+  /// Null means the file was not cached: the response was not media, the
   /// transfer failed, or another download already fills the concurrency
-  /// budget. A null never reaches the player; playback falls back to the
+  /// budget. A null never reaches the viewer; playback falls back to the
   /// network stream.
   Future<File?> cache(String url, Map<String, String> headers) async {
     File? hit;
@@ -151,7 +151,7 @@ class VideoCache {
     } catch (e) {
       // An unreadable cache is no reason to skip the download: this call is
       // the one that may be able to rewrite it.
-      mainLog.w('VideoCache: failed to read the cache for $url', e);
+      mainLog.w('MediaCache: failed to read the cache for $url', e);
     }
     if (hit != null) return hit;
 
@@ -174,7 +174,7 @@ class VideoCache {
 
   /// Drops the cached copy of [url] and stops a download of it still running.
   ///
-  /// The viewer repairs a video by fetching it again: replaying the file that
+  /// The viewer repairs a file by fetching it again: replaying the bytes that
   /// failed would fail the same way, so the stored bytes have to go first.
   Future<void> remove(String url) async {
     final key = keyFor(url);
@@ -189,7 +189,7 @@ class VideoCache {
         final file = File(p.join(dir.path, entry.file));
         if (file.existsSync()) await file.delete();
       } catch (e) {
-        mainLog.w('VideoCache: failed to remove ${entry.file}', e);
+        mainLog.w('MediaCache: failed to remove ${entry.file}', e);
       }
       await _writeIndex();
     });
@@ -203,7 +203,7 @@ class VideoCache {
     _cancelTokens[keyFor(url)]?.cancel();
   }
 
-  /// Removes every cached video, keeping the directory for the next one.
+  /// Removes every cached file, keeping the directory for the next one.
   Future<void> clear() {
     // Transfers already running would repopulate the directory this sweep is
     // emptying once they finish, possibly after the user has been told the
@@ -219,7 +219,7 @@ class VideoCache {
         try {
           await entity.delete();
         } catch (e) {
-          mainLog.w('VideoCache: failed to clear ${entity.path}', e);
+          mainLog.w('MediaCache: failed to clear ${entity.path}', e);
         }
       }
       _entries.clear();
@@ -231,8 +231,8 @@ class VideoCache {
   /// What the cache currently holds.
   ///
   /// Entries whose file is gone or shortened are dropped first, so the answer
-  /// only counts videos that can actually be replayed.
-  Future<VideoCacheStats> stats() {
+  /// only counts files that can actually be replayed.
+  Future<MediaCacheStats> stats() {
     return _exclusive(() async {
       await _ensureLoaded();
       final dir = await _ensureDir();
@@ -254,11 +254,11 @@ class VideoCache {
           final file = File(p.join(dir.path, name));
           if (file.existsSync()) await file.delete();
         } catch (e) {
-          mainLog.w('VideoCache: failed to drop $name', e);
+          mainLog.w('MediaCache: failed to drop $name', e);
         }
       }
       if (changed) await _writeIndex();
-      return VideoCacheStats(
+      return MediaCacheStats(
         bytes: _entries.values.fold<int>(0, (sum, entry) => sum + entry.size),
         count: _entries.length,
       );
@@ -298,7 +298,7 @@ class VideoCache {
 
       final contentType = res.headers.value(Headers.contentTypeHeader);
       // The page a hotlink-protected booru returns instead of the file is
-      // large enough to look like a video by size alone; the header and the
+      // large enough to look like media by size alone; the header and the
       // head bytes are what rule it out.
       if (_isMarkupContentType(contentType)) return null;
       // `-1` means the server did not announce a length at all.
@@ -320,7 +320,7 @@ class VideoCache {
           received += chunk.length;
           // An answer without a length can only be stopped once it is over
           // the cap; keeping the partial file would fill the cache with a
-          // video that could never be served whole.
+          // file that could never be served whole.
           if (received > maxBytes) return null;
           sink.add(chunk);
         }
@@ -330,15 +330,15 @@ class VideoCache {
       }
 
       // The head check below reads a dozen bytes, so a body that ended before
-      // the announced length would still pass as a video and then stop
+      // the announced length would still pass as media and then stop
       // midway. A short transfer is rejected here and fetched again.
       if (declared >= 0 && received != declared) {
-        mainLog.w('VideoCache: body for $url ended at $received of $declared');
+        mainLog.w('MediaCache: body for $url ended at $received of $declared');
         return null;
       }
 
       if (!isMediaFile(temp)) {
-        mainLog.w('VideoCache: response for $url is not media');
+        mainLog.w('MediaCache: response for $url is not media');
         return null;
       }
 
@@ -374,21 +374,21 @@ class VideoCache {
         try {
           if (dest.existsSync()) await dest.delete();
         } catch (e) {
-          mainLog.w('VideoCache: failed to drop ${dest.path}', e);
+          mainLog.w('MediaCache: failed to drop ${dest.path}', e);
         }
         return null;
       }
       return dest;
     } on DioException catch (e) {
       if (!CancelToken.isCancel(e)) {
-        mainLog.w('VideoCache: failed to fetch $url', e);
+        mainLog.w('MediaCache: failed to fetch $url', e);
       }
       return null;
     } on FileSystemException catch (e) {
-      mainLog.w('VideoCache: failed to write the cache for $url', e);
+      mainLog.w('MediaCache: failed to write the cache for $url', e);
       return null;
     } catch (e, stack) {
-      mainLog.w('VideoCache: failed to cache $url', e, stack);
+      mainLog.w('MediaCache: failed to cache $url', e, stack);
       return null;
     } finally {
       final leftover = temp;
@@ -418,7 +418,7 @@ class VideoCache {
       } catch (e) {
         // The entry is gone from the index; an undeletable file is pruned as
         // an orphan on the next load.
-        mainLog.w('VideoCache: failed to evict ${entry.file}', e);
+        mainLog.w('MediaCache: failed to evict ${entry.file}', e);
       }
     }
   }
@@ -446,7 +446,7 @@ class VideoCache {
           );
           // A file the system trimmed, or a crash between the rename and the
           // index write, leaves a row whose bytes do not match. Counting it
-          // would charge the budget for a video that cannot be replayed and
+          // would charge the budget for a file that cannot be replayed and
           // could evict a live one to make room. The file itself is pruned
           // as an orphan below.
           final file = File(p.join(dir.path, entry.file));
@@ -456,7 +456,7 @@ class VideoCache {
       } catch (e) {
         // An unreadable index is treated as an empty cache: the media files
         // it pointed at become orphans and are pruned below.
-        mainLog.w('VideoCache: unreadable index', e);
+        mainLog.w('MediaCache: unreadable index', e);
         _entries.clear();
       }
     }
@@ -479,7 +479,7 @@ class VideoCache {
       try {
         await entity.delete();
       } catch (e) {
-        mainLog.w('VideoCache: failed to prune ${entity.path}', e);
+        mainLog.w('MediaCache: failed to prune ${entity.path}', e);
       }
     }
   }
@@ -500,7 +500,7 @@ class VideoCache {
       );
       await temp.rename(index.path);
     } on FileSystemException catch (e) {
-      mainLog.w('VideoCache: failed to write the index', e);
+      mainLog.w('MediaCache: failed to write the index', e);
     }
   }
 
@@ -543,11 +543,11 @@ class VideoCache {
   }
 }
 
-/// One reading of the cache: [bytes] on disk across [count] videos.
-class VideoCacheStats {
-  const VideoCacheStats({required this.bytes, required this.count});
+/// One reading of the cache: [bytes] on disk across [count] files.
+class MediaCacheStats {
+  const MediaCacheStats({required this.bytes, required this.count});
 
-  static const empty = VideoCacheStats(bytes: 0, count: 0);
+  static const empty = MediaCacheStats(bytes: 0, count: 0);
 
   final int bytes;
   final int count;
@@ -565,7 +565,7 @@ class _CacheEntry {
   final String file;
   final int size;
 
-  /// Milliseconds since the epoch of the last play.
+  /// Milliseconds since the epoch of the last use.
   int used;
 
   Map<String, Object> toJson() => {

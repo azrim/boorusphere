@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/data/provider.dart';
-import 'package:boorusphere/data/repository/video_cache/video_cache.dart';
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
 import 'package:boorusphere/presentation/provider/cache.dart';
@@ -736,7 +736,7 @@ class _CacheSection extends ConsumerStatefulWidget {
 }
 
 class _CacheSectionState extends ConsumerState<_CacheSection> {
-  VideoCacheStats? _stats;
+  MediaCacheStats? _stats;
 
   /// The walk, the clear and a new limit share one queue. A size read while an
   /// action is still running describes a cache that is about to change, and it
@@ -756,7 +756,7 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
   /// without waiting for itself to finish.
   Future<void> _readStats() async {
     try {
-      final stats = await ref.read(videoCacheProvider).stats();
+      final stats = await ref.read(mediaCacheProvider).stats();
       if (!mounted) return;
       setState(() => _stats = stats);
     } on Object catch (e, stack) {
@@ -795,7 +795,7 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
         mainLog.w('CacheSection: failed to empty the memory cache', e, stack);
       }
       try {
-        await ref.read(videoCacheProvider).clear();
+        await ref.read(mediaCacheProvider).clear();
       } catch (e, stack) {
         failed = true;
         mainLog.w('CacheSection: failed to empty the video cache', e, stack);
@@ -830,8 +830,8 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
     await _actions.run(() async {
       await ref
           .read(contentSettingStateProvider.notifier)
-          .setVideoCacheMaxBytes(limit);
-      await ref.read(videoCacheProvider).applyMaxBytes(limit);
+          .setMediaCacheMaxBytes(limit);
+      await ref.read(mediaCacheProvider).applyMaxBytes(limit);
       await _readStats();
       if (mounted) {
         showToast(

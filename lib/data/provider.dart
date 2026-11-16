@@ -3,12 +3,13 @@ import 'dart:io';
 
 import 'package:boorusphere/data/dio/app_dio.dart';
 import 'package:boorusphere/data/repository/app_lock/secure_app_lock_repo.dart';
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/data/repository/setting/entity/setting.dart';
-import 'package:boorusphere/data/repository/video_cache/video_cache.dart';
 import 'package:boorusphere/data/repository/web_clearance/web_clearance_repo.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/domain/repository/app_lock_repo.dart';
+import 'package:boorusphere/utils/logger.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -67,23 +68,37 @@ WebClearanceRepo webClearanceRepo(Ref ref) {
   return WebClearanceRepo.open();
 }
 
-/// The disk cache videos are replayed from.
+/// The disk cache media from the viewer is replayed from.
 ///
 /// Kept alive so the index and the background downloads survive a page change,
-/// and so clearing it from the settings empties the same instance the player
+/// and so clearing it from the settings empties the same instance the viewer
 /// reads from.
 @Riverpod(keepAlive: true)
-VideoCache videoCache(Ref ref) {
+MediaCache mediaCache(Ref ref) {
   final client = ref.watch(dioProvider);
   final settings = ref.watch(settingsRepoProvider);
-  return VideoCache(
+  return MediaCache(
     client: client,
     directory: () async {
       final root = await getApplicationCacheDirectory();
-      return Directory(path.join(root.path, 'videos'));
+      final dir = Directory(path.join(root.path, 'media'));
+      // An install that cached videos under the old name keeps its entries:
+      // the keys and the index format are the same, so the folder simply
+      // moves.
+      if (!dir.existsSync()) {
+        final legacy = Directory(path.join(root.path, 'videos'));
+        if (legacy.existsSync()) {
+          try {
+            await legacy.rename(dir.path);
+          } catch (e) {
+            mainLog.w('MediaCache: failed to adopt the legacy folder', e);
+          }
+        }
+      }
+      return dir;
     },
-    maxBytes: VideoCache.budgetFrom(
-      settings.get(Setting.videoCacheMaxBytes, or: VideoCache.defaultMaxBytes),
+    maxBytes: MediaCache.budgetFrom(
+      settings.get(Setting.videoCacheMaxBytes, or: MediaCache.defaultMaxBytes),
     ),
   );
 }

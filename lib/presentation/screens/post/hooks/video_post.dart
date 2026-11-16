@@ -131,7 +131,7 @@ class _VideoPostState extends HookState<VideoPostHandle, _VideoPostHook> {
 
     final generation = ++_generation;
     final mediaUrl = hook.post.content.url;
-    final cache = hook.ref.read(videoCacheProvider);
+    final cache = hook.ref.read(mediaCacheProvider);
 
     File? cached;
     try {
@@ -222,7 +222,7 @@ class _VideoPostState extends HookState<VideoPostHandle, _VideoPostHook> {
     // The copy on disk is the one that failed to play, so a retry has to
     // fetch the video again instead of being handed the same bytes back.
     try {
-      await hook.ref.read(videoCacheProvider).remove(mediaUrl);
+      await hook.ref.read(mediaCacheProvider).remove(mediaUrl);
     } catch (e, stack) {
       mainLog.w(
         'VideoPost: failed to drop the cached video for $mediaUrl',
