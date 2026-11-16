@@ -31,16 +31,16 @@ class MediaCache {
        // constructor exposes the budget under its public name.
        _maxBytes = maxBytes; // ignore: prefer_initializing_formals
 
-  /// A few hundred megabytes: a handful of large posts and the last long
-  /// video, with enough headroom that the next view still hits. Kept below a
+  /// Five hundred megabytes: a few large posts and the last long video,
+  /// with enough headroom that the next view still hits. Kept below a
   /// phone cache budget the system would not want to clear first.
-  static const defaultMaxBytes = 300 * 1024 * 1024;
+  static const defaultMaxBytes = 512 * 1024 * 1024;
 
   /// Bounds for a budget chosen in the settings. A cache constructed directly
   /// (tests, tools) may use any budget; the stored setting is the one that has
   /// to stay within a range a phone can actually hold.
-  static const minBudgetBytes = 100 * 1024 * 1024;
-  static const maxBudgetBytes = 1024 * 1024 * 1024;
+  static const minBudgetBytes = 256 * 1024 * 1024;
+  static const maxBudgetBytes = 2 * 1024 * 1024 * 1024;
 
   /// The budget a stored setting allows. Every reader of the setting goes
   /// through here — the cache built at boot, the settings state, and a restore

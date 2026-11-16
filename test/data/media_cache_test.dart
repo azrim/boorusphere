@@ -416,13 +416,13 @@ void main() {
     expect(file.existsSync(), isFalse);
   });
 
-  Uint8List _jpeg({int size = 64}) {
+  Uint8List jpeg({int size = 64}) {
     final bytes = Uint8List(size);
     bytes.setRange(0, 3, const [0xFF, 0xD8, 0xFF]);
     return bytes;
   }
 
-  ResponseBody _image(Uint8List bytes, {String contentType = 'image/jpeg'}) {
+  ResponseBody image(Uint8List bytes, {String contentType = 'image/jpeg'}) {
     return ResponseBody.fromBytes(
       bytes,
       200,
@@ -434,8 +434,8 @@ void main() {
   }
 
   test('keeps a JPEG and names it after the URL extension', () async {
-    final bytes = _jpeg();
-    final adapter = _FakeAdapter((_) => _image(bytes));
+    final bytes = jpeg();
+    final adapter = _FakeAdapter((_) => image(bytes));
     final cache = buildCache(_dio(adapter));
     const url = 'https://cdn.test/file/1.jpg?token=abc';
 
@@ -452,10 +452,10 @@ void main() {
   test(
     'falls back to the content type when the URL names no extension',
     () async {
-      final bytes = _jpeg();
+      final bytes = jpeg();
       var contentType = 'image/png';
       final adapter = _FakeAdapter(
-        (_) => _image(bytes, contentType: contentType),
+        (_) => image(bytes, contentType: contentType),
       );
       final cache = buildCache(_dio(adapter));
       const url = 'https://cdn.test/file?id=1';
@@ -473,7 +473,7 @@ void main() {
 
   test('a stored image survives a reopen and counts once', () async {
     const url = 'https://cdn.test/file/1.jpg';
-    final first = buildCache(_dio(_FakeAdapter((_) => _image(_jpeg()))));
+    final first = buildCache(_dio(_FakeAdapter((_) => image(jpeg()))));
     final stored = await first.cache(url, {});
     expect(stored, isNotNull);
 
@@ -487,5 +487,16 @@ void main() {
     expect(reopened, isNotNull);
     expect(reopened!.path, stored!.path);
     expect(offline.requests, isEmpty);
+  });
+
+  test('a budget from an older setting lands inside the published range', () {
+    const mb = 1024 * 1024;
+    // Values already inside the range pass through untouched; only the ones
+    // outside it move.
+    expect(MediaCache.budgetFrom(100 * mb), 256 * mb);
+    expect(MediaCache.budgetFrom(300 * mb), 300 * mb);
+    expect(MediaCache.budgetFrom(500 * mb), 500 * mb);
+    expect(MediaCache.budgetFrom(2048 * mb), 2048 * mb);
+    expect(MediaCache.budgetFrom(4096 * mb), 2048 * mb);
   });
 }

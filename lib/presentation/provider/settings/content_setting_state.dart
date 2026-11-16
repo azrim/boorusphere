@@ -16,10 +16,10 @@ class ContentSettingState extends _$ContentSettingState {
   static const minVideoSeekSeconds = 2;
   static const maxVideoSeekSeconds = 15;
 
-  /// Video cache budgets the settings offer, in megabytes. A stored value is
+  /// Media cache budgets the settings offer, in megabytes. A stored value is
   /// clamped to the range [MediaCache] publishes, so an imported archive cannot
-  /// leave the cache with no room or let it grow past a gigabyte.
-  static const videoCacheLimitMegabytes = [100, 300, 500, 1024];
+  /// leave the cache with no room or let it grow past two gigabytes.
+  static const videoCacheLimitMegabytes = [256, 512, 1024, 2048];
 
   @override
   ContentSetting build() {
