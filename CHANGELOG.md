@@ -1,6 +1,6 @@
 ## 3.2.0
 
-* **Cache**: the viewer's on-disk cache now keeps full-size images and GIFs alongside videos, so a post opened once is served locally the next time; the default budget is 512 MB with options up to 2 GB, and an existing cache is carried over
+* **Cache**: the viewer's on-disk cache now keeps full-size images and GIFs alongside videos, so a post opened once is served locally the next time; the default budget is 512 MB with options up to 2 GB, and an existing cache is carried over. The image cache and the media cache no longer keep two copies of a viewed photo: the bytes the image cache holds are moved into the media cache instead of being downloaded again, so one view costs one download and one disk copy
 * **Boards**: a challenge solved in the in-app browser now reaches the image requests too, so thumbnails and the viewer stop replaying the pre-clearance headers; and a cache lookup that answers after the page moved on no longer shows the previous URL's file
 
 ## 3.1.11
