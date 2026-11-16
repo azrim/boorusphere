@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -43,6 +44,9 @@ class BooruCacheManager extends CacheManager with ImageCacheManager {
 /// 200-object/30-day defaults are not the policy this app declares.
 void installImageCache() {
   CachedNetworkImageProvider.defaultCacheManager = BooruCacheManager.instance;
+  // The media cache adopts a URL's bytes from here instead of downloading
+  // them a second time.
+  MediaCache.imageCacheManager = BooruCacheManager.instance;
 }
 
 /// Removes the image cache older builds stored through the package default.

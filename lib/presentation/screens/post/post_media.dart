@@ -314,8 +314,36 @@ class _PostImage extends HookConsumerWidget {
     // A miss costs a network load, so the viewer asks the cache to fetch the
     // same bytes in the background. The cache bounds its own concurrency and
     // simply declines when it is busy.
+    //
+    // The bytes this page's own network widget stores land in the image
+    // cache, so the adopt runs twice: once up front (a previous view already
+    // left the file there and this view skips the download entirely) and
+    // once once this page's own download has painted (the file moves to the
+    // media cache and the next view is local). Only one copy survives on
+    // disk either way: adoption moves the file on one volume and drops the
+    // image cache's row on a copy.
+    final adoptAttempts = useRef(0);
+    useEffect(() {
+      adoptAttempts.value = 0;
+      return null;
+    }, [imageUrl]);
+    Future<void> adoptWhenReady() async {
+      if (adoptAttempts.value++ > 2) return;
+      final cache = ref.read(mediaCacheProvider);
+      final url = imageUrl;
+      try {
+        final file = await cache.adoptFromImageCache(url);
+        if (file != null && context.mounted && wantedUrl.value == url) {
+          cachedFile.value = file;
+        }
+      } on Object catch (_) {
+        // Nothing adoptable is a normal outcome, not a failure.
+      }
+    }
+
     useEffect(() {
       if (cachedFile.value != null) return null;
+      unawaited(adoptWhenReady());
       unawaited(ref.read(mediaCacheProvider).cache(imageUrl, headers));
       return null;
     }, [imageUrl, headers, cachedFile.value]);
@@ -493,6 +521,12 @@ class _PostImage extends HookConsumerWidget {
                               loadState,
                               const _PostImageLoadState.completed(),
                             );
+                            // The bytes have landed in the image cache by now;
+                            // moving them into the media cache makes the next
+                            // view local without a second download. The painted
+                            // image is unaffected: the provider's decode is
+                            // already in memory.
+                            unawaited(adoptWhenReady());
                             // The network widget builds its own image from the same
                             // provider object handed to this builder, so both resolve
                             // to one cache entry and one decode. Sizing that internal
