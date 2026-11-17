@@ -7,6 +7,7 @@ import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:dio/dio.dart';
 
 const _jarCookieSnapshotKey = '_jar_cookie_snapshot';
+const _callerPassthroughCookieKey = '_caller_passthrough_cookie';
 
 class _JarCookieSnapshot {
   const _JarCookieSnapshot(this.header);
@@ -15,13 +16,14 @@ class _JarCookieSnapshot {
 }
 
 /// Restores the pre-clearance `Cookie` header before [CookieManager] inspects a
-/// retried [RequestOptions].
+/// retried [RequestOptions], and holds aside non-RFC caller cookies until
+/// [HeadersInterceptor] runs afterward.
 ///
 /// [CookieManager] parses any `Cookie` header that differs from its own prior
 /// output with [Cookie.fromSetCookieValue], which rejects browser cookies whose
 /// values contain JSON quotes, commas, or spaces. Resetting to the jar snapshot
 /// lets [CookieManager] refresh jar cookies cleanly while [HeadersInterceptor]
-/// appends the browser clearance afterward.
+/// appends the passthrough and browser clearance cookies afterward.
 class ClearanceCookieResetInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -31,6 +33,32 @@ class ClearanceCookieResetInterceptor extends Interceptor {
         options.headers.remove(HttpHeaders.cookieHeader);
       } else {
         options.headers[HttpHeaders.cookieHeader] = snapshot.header;
+      }
+    } else {
+      final rawCookie = options.headers[HttpHeaders.cookieHeader]?.toString();
+      if (rawCookie != null && rawCookie.isNotEmpty) {
+        final rfcParts = <String>[];
+        final passthroughParts = <String>[];
+        for (final segment in rawCookie.split(';')) {
+          final part = segment.trim();
+          if (part.isEmpty) continue;
+          try {
+            Cookie.fromSetCookieValue(part);
+            rfcParts.add(part);
+          } on Object {
+            passthroughParts.add(part);
+          }
+        }
+        if (passthroughParts.isNotEmpty) {
+          if (rfcParts.isEmpty) {
+            options.headers.remove(HttpHeaders.cookieHeader);
+          } else {
+            options.headers[HttpHeaders.cookieHeader] = rfcParts.join('; ');
+          }
+          options.extra[_callerPassthroughCookieKey] = passthroughParts.join(
+            '; ',
+          );
+        }
       }
     }
     super.onRequest(options, handler);
@@ -74,17 +102,23 @@ class HeadersInterceptor extends Interceptor {
     // this host, and Cloudflare ties the clearance to the agent that earned
     // it. Sending that cookie under this app's own User-Agent is challenged
     // again, so the pair travels together.
+    final passthrough = options.extra[_callerPassthroughCookieKey] as String?;
     final session = clearance.forHost(options.uri.host);
     if (session != null) {
       options.headers[HttpHeaders.userAgentHeader] = session.userAgent;
+    }
+    if (passthrough != null || session != null) {
       final priorCookie = options.headers[HttpHeaders.cookieHeader];
-      final cookies = mergeCookieHeaders(
-        priorCookie?.toString(),
-        session.cookies,
-      );
-      if (cookies.isNotEmpty) {
+      var merged = priorCookie?.toString() ?? '';
+      if (passthrough != null) {
+        merged = mergeCookieHeaders(merged, passthrough);
+      }
+      if (session != null) {
+        merged = mergeCookieHeaders(merged, session.cookies);
+      }
+      if (merged.isNotEmpty) {
         options.extra[_jarCookieSnapshotKey] = _JarCookieSnapshot(priorCookie);
-        options.headers[HttpHeaders.cookieHeader] = cookies;
+        options.headers[HttpHeaders.cookieHeader] = merged;
       }
     }
     super.onRequest(options, handler);

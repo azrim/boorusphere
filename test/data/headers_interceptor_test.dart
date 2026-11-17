@@ -179,6 +179,60 @@ void main() {
       },
     );
 
+    test(
+      'caller-supplied non-RFC browser cookies survive CookieManager on first request and retry',
+      () async {
+        final jar = CookieJar();
+        await jar.saveFromResponse(Uri.parse('https://booru.test/'), [
+          Cookie('session_id', 'init'),
+        ]);
+        final client = AppDio(
+          cookieJar: jar,
+          envRepo: const FallbackEnvRepo(),
+          clearance: WebClearanceRepo(null),
+          retryDelays: const [Duration.zero],
+        );
+        final seenCookies = <String?>[];
+        var call = 0;
+        client.httpClientAdapter = _ScriptedAdapter((options) {
+          seenCookies.add(
+            options.headers[HttpHeaders.cookieHeader]?.toString(),
+          );
+          call++;
+          if (call == 1) {
+            return ResponseBody.fromString(
+              'bad gateway',
+              502,
+              headers: {
+                HttpHeaders.setCookieHeader: ['edge=2; Path=/'],
+              },
+            );
+          }
+          return ResponseBody.fromString('ok', 200);
+        });
+
+        final res = await client.get<String>(
+          'https://booru.test/file.mp4',
+          options: Options(
+            headers: {
+              HttpHeaders.cookieHeader:
+                  'cf_clearance=abc; g_state={"i_l":0,"i_p":1}',
+            },
+          ),
+        );
+        expect(res.statusCode, 200);
+        expect(call, 2);
+        expect(
+          seenCookies[0],
+          'cf_clearance=abc; session_id=init; g_state={"i_l":0,"i_p":1}',
+        );
+        expect(
+          seenCookies[1],
+          'cf_clearance=abc; session_id=init; edge=2; g_state={"i_l":0,"i_p":1}',
+        );
+      },
+    );
+
     test('does not retry a 503 Cloudflare challenge', () async {
       final client = AppDio(
         cookieJar: CookieJar(),
