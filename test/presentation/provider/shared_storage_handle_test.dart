@@ -164,5 +164,23 @@ void main() {
 
       expect(storage.isValidMedia(file.path), isTrue);
     });
+
+    test('accepts webm and mkv files with an EBML header', () {
+      const ebmlHead = <int>[0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42, 0x86, 0x81];
+      writeFile('clip.webm', ebmlHead);
+      writeFile('clip.mkv', ebmlHead);
+
+      expect(storage.isValidMedia('clip.webm'), isTrue);
+      expect(storage.isValidMedia('clip.mkv'), isTrue);
+    });
+
+    test('rejects HTML served for webm and mkv extensions', () {
+      const htmlHead = '<!DOCTYPE html><html><body>blocked</body>';
+      writeFile('blocked.webm', htmlHead.codeUnits);
+      writeFile('blocked.mkv', htmlHead.codeUnits);
+
+      expect(storage.isValidMedia('blocked.webm'), isFalse);
+      expect(storage.isValidMedia('blocked.mkv'), isFalse);
+    });
   });
 }

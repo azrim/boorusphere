@@ -3,13 +3,14 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 /// Bytes read from the head of a file to identify its container: enough for
-/// the JPEG/PNG/GIF signatures, the `RIFF....WEBP` header and the
+/// the JPEG/PNG/GIF/EBML signatures, the `RIFF....WEBP` header and the
 /// `....ftyp` box of an ISO base media file.
 const _headLength = 12;
 
 const _jpegSignature = <int>[0xFF, 0xD8, 0xFF];
 const _pngSignature = <int>[0x89, 0x50, 0x4E, 0x47];
 const _gifSignature = <int>[0x47, 0x49, 0x46];
+const _ebmlSignature = <int>[0x1A, 0x45, 0xDF, 0xA3];
 const _riffSignature = <int>[0x52, 0x49, 0x46, 0x46];
 const _webpSignature = <int>[0x57, 0x45, 0x42, 0x50];
 const _mp4Signature = <int>[0x66, 0x74, 0x79, 0x70];
@@ -46,6 +47,7 @@ bool isMediaFile(File file) {
     if (_hasSignature(head, _jpegSignature) ||
         _hasSignature(head, _pngSignature) ||
         _hasSignature(head, _gifSignature) ||
+        _hasSignature(head, _ebmlSignature) ||
         (_hasSignature(head, _riffSignature) &&
             _hasSignature(head, _webpSignature, offset: 8)) ||
         _hasSignature(head, _mp4Signature, offset: 4)) {
