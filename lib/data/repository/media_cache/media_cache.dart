@@ -73,6 +73,9 @@ class MediaCache {
 
   Directory? _dir;
   bool _loaded = false;
+  int _revision = 0;
+  int _clearedRevision = 0;
+  final _removedRevisions = <String, int>{};
 
   /// Serializes index reads and writes: two evictions or a touch and a store
   /// landing at once would otherwise write a stale entry map back.
@@ -146,6 +149,8 @@ class MediaCache {
   /// budget. A null never reaches the viewer; playback falls back to the
   /// network stream.
   Future<File?> cache(String url, Map<String, String> headers) async {
+    final key = keyFor(url);
+    final startedAt = ++_revision;
     File? hit;
     try {
       hit = await lookup(url);
@@ -156,7 +161,11 @@ class MediaCache {
     }
     if (hit != null) return hit;
 
-    final key = keyFor(url);
+    final removedAt = _removedRevisions[key] ?? 0;
+    if (_clearedRevision > startedAt || removedAt > startedAt) {
+      return null;
+    }
+
     final pending = _inflight[key];
     if (pending != null) return pending;
     if (_inflight.length >= maxConcurrentDownloads) return null;
@@ -168,8 +177,12 @@ class MediaCache {
     try {
       return await future;
     } finally {
-      _inflight.remove(key)?.ignore();
-      if (identical(_cancelTokens[key], token)) _cancelTokens.remove(key);
+      if (identical(_inflight[key], future)) {
+        _inflight.remove(key)?.ignore();
+      }
+      if (identical(_cancelTokens[key], token)) {
+        _cancelTokens.remove(key);
+      }
     }
   }
 
@@ -179,8 +192,12 @@ class MediaCache {
   /// failed would fail the same way, so the stored bytes have to go first.
   Future<void> remove(String url) async {
     final key = keyFor(url);
-    _cancelTokens[key]?.cancel();
+    _removedRevisions[key] = ++_revision;
+    _cancelTokens.remove(key)?.cancel();
+    _inflight.remove(key)?.ignore();
     await _exclusive(() async {
+      _cancelTokens.remove(key)?.cancel();
+      _inflight.remove(key)?.ignore();
       await _ensureLoaded();
       final entry = _entries.remove(key);
       if (entry == null) return;
@@ -201,7 +218,10 @@ class MediaCache {
   /// Bytes that are already stored stay: this only keeps the cache from
   /// pulling more for a page the viewer has left.
   void cancel(String url) {
-    _cancelTokens[keyFor(url)]?.cancel();
+    final key = keyFor(url);
+    _removedRevisions[key] = ++_revision;
+    _cancelTokens.remove(key)?.cancel();
+    _inflight.remove(key)?.ignore();
   }
 
   /// Takes over a file another store already holds for [url].
@@ -227,20 +247,28 @@ class MediaCache {
         if (source.lengthSync() > maxBytes) return null;
 
         await _ensureLoaded();
-        // A transfer that finished first already recorded the URL.
-        final existing = _entries[key];
-        if (existing != null && existing.url == url) {
-          final dir = await _ensureDir();
-          final recorded = File(p.join(dir.path, existing.file));
-          if (recorded.existsSync() && recorded.lengthSync() == existing.size) {
-            return recorded;
-          }
-          _entries.remove(key);
-        }
-
         final dir = await _ensureDir();
         final extension = p.extension(source.path).toLowerCase();
         final name = '$key${extension.isEmpty ? '.bin' : extension}';
+        // A transfer that finished first already recorded the URL.
+        final existing = _entries[key];
+        if (existing != null) {
+          final recorded = File(p.join(dir.path, existing.file));
+          if (existing.url == url &&
+              recorded.existsSync() &&
+              recorded.lengthSync() == existing.size) {
+            return recorded;
+          }
+          _entries.remove(key);
+          if (existing.file != name && recorded.existsSync()) {
+            try {
+              await recorded.delete();
+            } catch (e) {
+              mainLog.w('MediaCache: failed to drop ${recorded.path}', e);
+            }
+          }
+        }
+
         final dest = File(p.join(dir.path, name));
         if (dest.existsSync()) await dest.delete();
 
@@ -264,7 +292,11 @@ class MediaCache {
         await _writeIndex();
         // As with a transfer, the freshly stored entry can be the one the
         // cap evicts when it is the largest thing in the cache.
-        if (_entries.containsKey(key)) return dest;
+        if (_entries.containsKey(key)) {
+          _cancelTokens.remove(key)?.cancel();
+          _inflight.remove(key)?.ignore();
+          return dest;
+        }
         if (dest.existsSync()) await dest.delete();
         return null;
       } on Object catch (e, stack) {
@@ -321,10 +353,24 @@ class MediaCache {
     // Transfers already running would repopulate the directory this sweep is
     // emptying once they finish, possibly after the user has been told the
     // cache is empty. They are stopped before the files go.
+    _clearedRevision = ++_revision;
     for (final token in _cancelTokens.values) {
       token.cancel();
     }
+    _cancelTokens.clear();
+    for (final future in _inflight.values) {
+      future.ignore();
+    }
+    _inflight.clear();
     return _exclusive(() async {
+      for (final token in _cancelTokens.values) {
+        token.cancel();
+      }
+      _cancelTokens.clear();
+      for (final future in _inflight.values) {
+        future.ignore();
+      }
+      _inflight.clear();
       await _ensureLoaded();
       final dir = await _ensureDir();
       await for (final entity in dir.list()) {
@@ -336,6 +382,7 @@ class MediaCache {
         }
       }
       _entries.clear();
+      _removedRevisions.clear();
       _loaded = false;
       _dir = null;
     });
@@ -460,37 +507,55 @@ class MediaCache {
       if (token.isCancelled) return null;
 
       final name = '$key$extension';
-      final dest = File(p.join(dir.path, name));
-      if (dest.existsSync()) await dest.delete();
-      await temp.rename(dest.path);
-      temp = null;
-
-      final stored = await _exclusive(() async {
-        if (token.isCancelled) return false;
+      final dest = await _exclusive<File?>(() async {
+        if (token.isCancelled) return null;
         await _ensureLoaded();
-        // A load that swept this directory could have removed the file the
-        // transfer just wrote; there is nothing left to record then.
-        if (!dest.existsSync()) return false;
+        if (token.isCancelled) return null;
+        final currentDir = await _ensureDir();
+        final existing = _entries[key];
+        if (existing != null) {
+          final recorded = File(p.join(currentDir.path, existing.file));
+          if (existing.url == url &&
+              recorded.existsSync() &&
+              recorded.lengthSync() == existing.size) {
+            return recorded;
+          }
+          _entries.remove(key);
+          if (existing.file != name && recorded.existsSync()) {
+            try {
+              await recorded.delete();
+            } catch (e) {
+              mainLog.w('MediaCache: failed to drop ${recorded.path}', e);
+            }
+          }
+        }
+
+        final currentTemp = temp;
+        if (currentTemp == null || !currentTemp.existsSync()) return null;
+
+        final target = File(p.join(currentDir.path, name));
+        if (target.existsSync()) await target.delete();
+        await currentTemp.rename(target.path);
+        temp = null;
+
         _entries[key] = _CacheEntry(
           url: url,
           file: name,
-          size: dest.lengthSync(),
+          size: target.lengthSync(),
           used: _now().millisecondsSinceEpoch,
         );
         await _evictToFit();
         await _writeIndex();
         // The freshly stored entry can be the one the cap evicts when it is
         // the largest thing in the cache; the caller then keeps streaming.
-        return _entries.containsKey(key);
-      });
-      if (!stored) {
+        if (_entries.containsKey(key)) return target;
         try {
-          if (dest.existsSync()) await dest.delete();
+          if (target.existsSync()) await target.delete();
         } catch (e) {
-          mainLog.w('MediaCache: failed to drop ${dest.path}', e);
+          mainLog.w('MediaCache: failed to drop ${target.path}', e);
         }
         return null;
-      }
+      });
       return dest;
     } on DioException catch (e) {
       if (!CancelToken.isCancel(e)) {
@@ -587,8 +652,10 @@ class MediaCache {
     final keep = _entries.values.map((entry) => entry.file).toSet();
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
-      if (p.basename(entity.path) == _indexName) continue;
-      if (keep.contains(p.basename(entity.path))) continue;
+      final base = p.basename(entity.path);
+      if (base == _indexName) continue;
+      if (keep.contains(base)) continue;
+      if (_cancelTokens.keys.any((k) => base.startsWith('$k.part'))) continue;
       try {
         await entity.delete();
       } catch (e) {

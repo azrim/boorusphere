@@ -408,6 +408,52 @@ void main() {
     expect((await cache.stats()).count, 0);
   });
 
+  test('clear cancels a cache call still waiting on lookup', () async {
+    const url = 'https://cdn.test/file/1.mp4';
+    final dirReady = Completer<Directory>();
+    final adapter = _FakeAdapter((_) => _video(_mp4()));
+    final cache = MediaCache(
+      client: _dio(adapter),
+      directory: () => dirReady.future,
+    );
+
+    final pending = cache.cache(url, {});
+    final cleared = cache.clear();
+    dirReady.complete(dir);
+
+    await cleared;
+    expect(await pending, isNull);
+    expect(adapter.requests, isEmpty);
+    expect(dir.listSync().whereType<File>(), isEmpty);
+    expect((await cache.stats()).count, 0);
+  });
+
+  test(
+    'remove cancels a cache call waiting on lookup and lets the next call fetch again',
+    () async {
+      const url = 'https://cdn.test/file/1.mp4';
+      final dirReady = Completer<Directory>();
+      final adapter = _FakeAdapter((_) => _video(_mp4()));
+      final cache = MediaCache(
+        client: _dio(adapter),
+        directory: () => dirReady.future,
+      );
+
+      final first = cache.cache(url, {});
+      final removed = cache.remove(url);
+      dirReady.complete(dir);
+
+      await removed;
+      expect(await first, isNull);
+      expect(adapter.requests, isEmpty);
+
+      final second = await cache.cache(url, {});
+      expect(second, isNotNull);
+      expect(adapter.requests, hasLength(1));
+      expect((await cache.stats()).count, 1);
+    },
+  );
+
   test('a ghost row in the index cannot evict the live videos', () async {
     const a = 'https://cdn.test/file/a.mp4';
     const b = 'https://cdn.test/file/b.mp4';
@@ -640,6 +686,56 @@ void main() {
       expect(adopted!.path, transferred!.path);
       expect((await cache.stats()).count, 1);
     });
+
+    test(
+      'adopt winning over an in-flight jpeg download leaves one file and no orphan',
+      () async {
+        const url = 'https://cdn.test/file/1.jpeg';
+        final body = StreamController<Uint8List>();
+        final requestStarted = Completer<void>();
+        final adapter = _FakeAdapter((_) {
+          requestStarted.complete();
+          return ResponseBody(
+            body.stream,
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['image/jpeg'],
+              Headers.contentLengthHeader: ['64'],
+            },
+          );
+        });
+        final cache = buildCache(_dio(adapter));
+
+        final pending = cache.cache(url, {});
+        await requestStarted.future;
+        body.add(Uint8List.sublistView(jpeg(), 0, 32));
+        await Future<void>.delayed(Duration.zero);
+
+        final foreignDir = await Directory.systemTemp.createTemp(
+          'media_cache_adopt_',
+        );
+        addTearDown(() => foreignDir.delete(recursive: true));
+        final foreign = File(p.join(foreignDir.path, 'cached.jpg'));
+        await foreign.writeAsBytes(jpeg(), flush: true);
+
+        final adopted = await cache.adopt(foreign, url);
+        expect(adopted, isNotNull);
+
+        body.add(Uint8List.sublistView(jpeg(), 32, 64));
+        await body.close();
+        await pending;
+
+        final names =
+            dir
+                .listSync()
+                .whereType<File>()
+                .map((it) => p.basename(it.path))
+                .toList()
+              ..sort();
+        expect(names, ['${MediaCache.keyFor(url)}.jpg', 'index.json']);
+        expect((await cache.stats()).count, 1);
+      },
+    );
 
     test('adoptFromImageCache moves what the image cache holds', () async {
       const url = 'https://cdn.test/file/6.jpg';
