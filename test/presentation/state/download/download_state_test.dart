@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
@@ -24,6 +26,12 @@ class _FakeDownloadsRepo implements DownloadsRepo {
   /// 1-based index of the write that never lands.
   int? abortAtWrite;
 
+  /// Optional gate pausing `updateProgress` until released by the test.
+  Completer<void>? pauseProgressWrite;
+
+  /// Progress ids whose `updateProgress` throws after passing the gate.
+  Set<String> failingProgressIds = {};
+
   /// Ids [clearEntries] leaves in the box, standing in for the updater APK.
   Set<String> keptOnClear = {};
 
@@ -48,7 +56,14 @@ class _FakeDownloadsRepo implements DownloadsRepo {
 
   @override
   Future<void> updateProgress(DownloadProgress progress) async {
+    final gate = pauseProgressWrite;
+    if (gate != null && !gate.isCompleted) {
+      await gate.future;
+    }
     await _write('progress:${progress.id}');
+    if (failingProgressIds.contains(progress.id)) {
+      throw StateError('disk full');
+    }
     _progresses[progress.id] = progress;
   }
 
@@ -250,5 +265,93 @@ void main() {
 
       expect(picked.id, isEmpty);
     });
+  });
+
+  group('DownloadProgressState.update', () {
+    DownloadProgressState progressNotifier() =>
+        container.read(downloadProgressStateProvider.notifier);
+
+    test(
+      'publishes status synchronously before the box write so pending fallback does not overwrite a fast worker event',
+      () async {
+        final gate = Completer<void>();
+        repo.pauseProgressWrite = gate;
+
+        final failedWrite = progressNotifier().update(
+          const DownloadProgress(
+            id: 't1',
+            status: DownloadStatus.failed,
+            progress: -1,
+            timestamp: 100,
+          ),
+        );
+
+        // Published immediately: checking getById before the Hive write lands
+        // must already observe `failed` rather than `empty`.
+        final current = container
+            .read(downloadProgressStateProvider)
+            .getById('t1');
+        expect(current.status, DownloadStatus.failed);
+        if (current.status.isEmpty) {
+          await progressNotifier().update(
+            const DownloadProgress(
+              id: 't1',
+              status: DownloadStatus.pending,
+              progress: 0,
+              timestamp: 101,
+            ),
+          );
+        }
+
+        gate.complete();
+        await failedWrite;
+
+        expect(
+          container.read(downloadProgressStateProvider).getById('t1').status,
+          DownloadStatus.failed,
+        );
+        expect(repo.hasProgress('t1'), isTrue);
+      },
+    );
+
+    test(
+      'rolls back only the failing id without discarding concurrent updates to other ids',
+      () async {
+        repo.seedProgress(
+          const DownloadProgress(id: 't1', status: DownloadStatus.downloading),
+        );
+        container.invalidate(downloadProgressStateProvider);
+
+        final gate = Completer<void>();
+        repo.pauseProgressWrite = gate;
+        repo.failingProgressIds.add('t1');
+
+        final failingWrite = progressNotifier().update(
+          const DownloadProgress(
+            id: 't1',
+            status: DownloadStatus.downloaded,
+            progress: 100,
+          ),
+        );
+
+        // A concurrent update to another id succeeds while the first write is still in flight.
+        repo.pauseProgressWrite = null;
+        await progressNotifier().update(
+          const DownloadProgress(
+            id: 't2',
+            status: DownloadStatus.downloading,
+            progress: 40,
+          ),
+        );
+
+        gate.complete();
+        await expectLater(failingWrite, throwsStateError);
+
+        final progresses = container.read(downloadProgressStateProvider);
+        expect(progresses.getById('t1').status, DownloadStatus.downloading);
+        expect(progresses.getById('t2').status, DownloadStatus.downloading);
+        expect(progresses.getById('t2').progress, 40);
+      },
+    );
   });
 }

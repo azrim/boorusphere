@@ -109,22 +109,53 @@ class DownloadProgressState extends _$DownloadProgressState {
     return repo.getProgresses().toList();
   }
 
+  /// Publishes [progress] before the box write so callers racing an in-flight
+  /// write see the incoming status, rolling back only this id on failure.
   Future<void> update(DownloadProgress progress) async {
     final repo = ref.read(downloadsRepoProvider);
-    await repo.updateProgress(progress);
+    final previous = state.firstWhereOrNull((it) => it.id == progress.id);
     state = [...state.where((it) => it.id != progress.id), progress];
+    try {
+      await repo.updateProgress(progress);
+    } catch (_) {
+      if (identical(
+        state.firstWhereOrNull((it) => it.id == progress.id),
+        progress,
+      )) {
+        state = [
+          ...state.where((it) => it.id != progress.id),
+          if (previous != null) previous,
+        ];
+      }
+      rethrow;
+    }
   }
 
   Future<void> remove(String id) async {
     final repo = ref.read(downloadsRepoProvider);
-    await repo.removeProgress(id);
+    final previous = state.firstWhereOrNull((it) => it.id == id);
     state = [...state.where((it) => it.id != id)];
+    try {
+      await repo.removeProgress(id);
+    } catch (_) {
+      if (previous != null &&
+          state.firstWhereOrNull((it) => it.id == id) == null) {
+        state = [...state, previous];
+      }
+      rethrow;
+    }
   }
 
   Future<void> clear() async {
     final repo = ref.read(downloadsRepoProvider);
-    await repo.clearProgresses();
+    final previous = state;
     state = [];
+    try {
+      await repo.clearProgresses();
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
   }
 }
 
