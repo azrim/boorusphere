@@ -20,6 +20,7 @@ import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:boorusphere/utils/logger.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path/path.dart' as p;
@@ -649,32 +650,13 @@ class Downloader {
     Uri uri,
     Map<String, String> headers, {
     required bool head,
-  }) async {
-    final request = head ? await client.headUrl(uri) : await client.getUrl(uri);
-    request.followRedirects = true;
-    // The worker fetches media anonymously; the probe keeps the same request
-    // and only adds the headers hotlink protection checks.
-    headers.forEach((name, value) => request.headers.set(name, value));
-    request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
-    if (!head) {
-      request.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
-    }
-
-    final response = await request.close().timeout(_sizeProbeTimeout);
-    if (response.statusCode == HttpStatus.ok) {
-      final length = response.contentLength;
-      return length > 0 ? length : null;
-    }
-    if (!head && response.statusCode == HttpStatus.partialContent) {
-      final range = response.headers.value(HttpHeaders.contentRangeHeader);
-      if (range == null) return null;
-      final slash = range.lastIndexOf('/');
-      if (slash < 0) return null;
-      final total = int.tryParse(range.substring(slash + 1).trim());
-      return total != null && total > 0 ? total : null;
-    }
-    return null;
-  }
+  }) => probeRemoteFileSize(
+    client,
+    uri,
+    headers,
+    head: head,
+    timeout: _sizeProbeTimeout,
+  );
 
   static const _sizeProbeTimeout = Duration(seconds: 5);
 
@@ -1245,4 +1227,83 @@ class Downloader {
     final entry = ref.read(downloadEntryStateProvider).getById(id);
     ref.read(sharedStorageHandleProvider).open(entry.dest);
   }
+}
+
+bool _isMarkupContentType(String? type) {
+  if (type == null || type.isEmpty) return false;
+  return type.startsWith('text/') ||
+      type == 'application/json' ||
+      type == 'application/xml' ||
+      type == 'application/xhtml+xml';
+}
+
+/// Probes the byte length of [uri] via HEAD or a 1-byte Range GET.
+///
+/// The full probe (connection setup and header read) is bounded by [timeout],
+/// and markup or compressed `200 OK` answers yield `null` so soft error pages
+/// or compressed wire sizes never reject a valid file on disk.
+@visibleForTesting
+Future<int?> probeRemoteFileSize(
+  HttpClient client,
+  Uri uri,
+  Map<String, String> headers, {
+  required bool head,
+  Duration timeout = const Duration(seconds: 5),
+}) {
+  Future<int?> run() async {
+    final request = head ? await client.headUrl(uri) : await client.getUrl(uri);
+    request.followRedirects = true;
+    // The worker fetches media anonymously; the probe keeps the same request
+    // and only adds the headers hotlink protection checks while preserving any
+    // jar cookies attached by the client overrides.
+    headers.forEach((name, value) {
+      if (name.toLowerCase() == HttpHeaders.cookieHeader) {
+        final existing = request.headers[HttpHeaders.cookieHeader]?.join('; ');
+        final merged = mergeCookieHeaders(existing, value);
+        if (merged.isNotEmpty) {
+          request.headers.set(HttpHeaders.cookieHeader, merged);
+        }
+      } else {
+        request.headers.set(name, value);
+      }
+    });
+    request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+    if (!head) {
+      request.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+    }
+
+    final response = await request.close();
+    final contentType = response
+        .headers[HttpHeaders.contentTypeHeader]
+        ?.firstOrNull
+        ?.split(';')
+        .first
+        .trim()
+        .toLowerCase();
+    if (_isMarkupContentType(contentType)) return null;
+
+    if (response.statusCode == HttpStatus.ok) {
+      final encoding = response.headers[HttpHeaders.contentEncodingHeader]
+          ?.join(',')
+          .trim()
+          .toLowerCase();
+      if (encoding != null && encoding.isNotEmpty && encoding != 'identity') {
+        return null;
+      }
+      final length = response.contentLength;
+      return length > 0 ? length : null;
+    }
+    if (!head && response.statusCode == HttpStatus.partialContent) {
+      final range =
+          response.headers[HttpHeaders.contentRangeHeader]?.firstOrNull;
+      if (range == null) return null;
+      final slash = range.lastIndexOf('/');
+      if (slash < 0) return null;
+      final total = int.tryParse(range.substring(slash + 1).trim());
+      return total != null && total > 0 ? total : null;
+    }
+    return null;
+  }
+
+  return run().timeout(timeout);
 }

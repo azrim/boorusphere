@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:boorusphere/utils/http/base.dart';
+import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 
@@ -36,10 +37,13 @@ class CustomHttpClient extends BaseHttpClient {
 
     final cookies = await cookieJar.loadForRequest(req.uri);
     if (cookies.isNotEmpty) {
-      req.headers.set(
-        HttpHeaders.cookieHeader,
+      final merged = mergeCookieHeaders(
         CookieManager.getCookies(cookies),
+        req.headers[HttpHeaders.cookieHeader]?.join('; '),
       );
+      if (merged.isNotEmpty) {
+        req.headers.set(HttpHeaders.cookieHeader, merged);
+      }
     }
     return req;
   }
@@ -52,5 +56,30 @@ class CustomHttpClient extends BaseHttpClient {
   @override
   Future<HttpClientRequest> getUrl(Uri url) {
     return injectHeaders(super.getUrl(url));
+  }
+
+  @override
+  Future<HttpClientRequest> head(String host, int port, String path) {
+    return injectHeaders(super.head(host, port, path));
+  }
+
+  @override
+  Future<HttpClientRequest> headUrl(Uri url) {
+    return injectHeaders(super.headUrl(url));
+  }
+
+  @override
+  Future<HttpClientRequest> open(
+    String method,
+    String host,
+    int port,
+    String path,
+  ) {
+    return injectHeaders(super.open(method, host, port, path));
+  }
+
+  @override
+  Future<HttpClientRequest> openUrl(String method, Uri url) {
+    return injectHeaders(super.openUrl(method, url));
   }
 }

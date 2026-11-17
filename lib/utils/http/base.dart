@@ -124,13 +124,28 @@ class BaseHttpClient implements HttpClient {
   }
 
   @override
-  Duration? connectionTimeout;
+  Duration? get connectionTimeout => client.connectionTimeout;
 
   @override
-  int? maxConnectionsPerHost;
+  set connectionTimeout(Duration? value) {
+    client.connectionTimeout = value;
+  }
 
   @override
-  String? userAgent;
+  int? get maxConnectionsPerHost => client.maxConnectionsPerHost;
+
+  @override
+  set maxConnectionsPerHost(int? value) {
+    client.maxConnectionsPerHost = value;
+  }
+
+  @override
+  String? get userAgent => client.userAgent;
+
+  @override
+  set userAgent(String? value) {
+    client.userAgent = value;
+  }
 
   @override
   set authenticate(
