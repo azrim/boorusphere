@@ -94,8 +94,19 @@ class Downloader {
     );
   }
 
-  /// Try to get file from the cached_network_image disk cache
+  /// Returns a local file from the media cache or the image disk cache.
   Future<File?> _getCachedFile(String url) async {
+    try {
+      final hit = await ref
+          .read(mediaCacheProvider)
+          .lookup(url)
+          .timeout(const Duration(seconds: 2));
+      if (hit != null && hit.existsSync()) {
+        return hit;
+      }
+    } catch (e) {
+      mainLog.e('Downloader: Failed to read media cache for $url', e);
+    }
     try {
       final info = await BooruCacheManager.instance.getFileFromCache(url);
       final file = info?.file;
@@ -125,8 +136,19 @@ class Downloader {
     DownloadEntry? entry;
 
     try {
+      var sourceFile = cachedFile;
+      if (!sourceFile.existsSync()) {
+        final relocated = await ref
+            .read(mediaCacheProvider)
+            .lookup(url)
+            .timeout(const Duration(seconds: 2), onTimeout: () => null);
+        if (relocated == null || !relocated.existsSync()) {
+          return null;
+        }
+        sourceFile = relocated;
+      }
       // Copy the cached file to downloads
-      await cachedFile.copy(destPath);
+      await sourceFile.copy(destPath);
 
       // Verify the file was copied
       if (!destFile.existsSync()) {
@@ -226,6 +248,14 @@ class Downloader {
   }
 
   Future<void> _evictCache(String url) async {
+    try {
+      await ref
+          .read(mediaCacheProvider)
+          .remove(url)
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+    } catch (e) {
+      mainLog.e('Downloader: failed to evict media cache for $url', e);
+    }
     try {
       await BooruCacheManager.instance.removeFile(url);
     } catch (e) {

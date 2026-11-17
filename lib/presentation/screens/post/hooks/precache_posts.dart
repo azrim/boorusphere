@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -37,22 +41,30 @@ class _PrecachePostsState extends HookState<_Precacher, _PrecachePostsHook> {
     if (!(post.content.isPhoto || post.content.isGif) || !context.mounted) {
       return;
     }
-    // The neighbour is drawn full-bleed in the viewer, so the viewport is the
-    // ceiling for its decode. Without it a 4000 px original decodes at source
-    // size and a handful of preloads evicts every visible page.
-    final size = MediaQuery.sizeOf(context);
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final image = CachedNetworkImageProvider(
-      og ? post.originalFile : post.content.url,
-      headers: hook.ref.read(
-        postHeadersFactoryProvider(postHeadersKeyOf(post)),
-      ),
-      maxWidth: (size.width * dpr).round(),
-      maxHeight: (size.height * dpr).round(),
+    final url = og ? post.originalFile : post.content.url;
+    if (url.isEmpty) return;
+
+    try {
+      final cached = await hook.ref
+          .read(mediaCacheProvider)
+          .lookup(url)
+          .timeout(const Duration(seconds: 2));
+      if (cached != null) return;
+    } on Object catch (_) {}
+
+    if (!context.mounted) return;
+    final headers = hook.ref.read(
+      postHeadersFactoryProvider(postHeadersKeyOf(post, mediaUrl: url)),
     );
-    if (context.mounted) {
-      await precacheImage(image, context);
-    }
+    final manager = CachedNetworkImageProvider.defaultCacheManager;
+    final stream = manager is ImageCacheManager
+        ? manager.getImageFile(url, headers: headers)
+        : manager.getFileStream(url, headers: headers);
+    try {
+      await for (final _ in stream) {
+        if (!context.mounted) break;
+      }
+    } on Object catch (_) {}
   }
 
   Iterable<Post> _postsInRange(int curr, int range) {
@@ -67,10 +79,10 @@ class _PrecachePostsState extends HookState<_Precacher, _PrecachePostsHook> {
     return {...prev, ...next};
   }
 
-  void _precachePosts(i, showOG) {
+  void _precachePosts(int i, bool showOG) {
     if (!context.mounted) return;
-    for (var post in _postsInRange(i, hook.range)) {
-      _precacheImagePost(post, showOG);
+    for (final post in _postsInRange(i, hook.range)) {
+      unawaited(_precacheImagePost(post, showOG));
     }
   }
 

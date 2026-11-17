@@ -283,6 +283,10 @@ class EnhancedPostViewer extends HookConsumerWidget {
       contentSettingStateProvider.select((it) => it.loadOriginal),
     );
     final precachePosts = usePrecachePosts(ref, posts);
+    useEffect(() {
+      precachePosts(controller.page, loadOriginal);
+      return null;
+    }, [loadOriginal]);
 
     final isVerticalMode = swipeMode == SwipeMode.vertical;
     final isLargeScreen = MediaQuery.sizeOf(context).width > 600;
@@ -570,11 +574,10 @@ class EnhancedPostViewer extends HookConsumerWidget {
                             });
 
                             context.scaffoldMessenger.hideCurrentSnackBar();
+                            precachePosts(index, loadOriginal);
                           },
                           itemCount: postsList.length,
                           itemBuilder: (context, index) {
-                            precachePosts(index, loadOriginal);
-
                             final post = postsList[index];
                             final widget = PostMedia(
                               key: ValueKey(

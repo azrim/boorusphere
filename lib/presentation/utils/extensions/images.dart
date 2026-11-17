@@ -1,7 +1,29 @@
 import 'dart:async';
 
+import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/presentation/utils/entity/pixel_size.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
+
+/// Resolves pixel dimensions of [url] from [mediaCache] when available,
+/// falling back to [CachedNetworkImageProvider].
+Future<PixelSize> resolveCachedPixelSize({
+  required MediaCache mediaCache,
+  required String url,
+  required Map<String, String> headers,
+}) async {
+  try {
+    final cached = await mediaCache
+        .lookup(url)
+        .timeout(const Duration(seconds: 2));
+    if (cached != null) {
+      return await FileImage(cached).resolvePixelSize();
+    }
+  } on Object catch (_) {
+    // Fall through to the network provider when the local file cannot decode.
+  }
+  return CachedNetworkImageProvider(url, headers: headers).resolvePixelSize();
+}
 
 extension ImageProviderExt<T> on ImageProvider {
   /// Pixel dimensions of the image behind this provider.

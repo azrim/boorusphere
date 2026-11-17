@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:auto_route/auto_route.dart';
+import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
@@ -25,7 +26,6 @@ import 'package:boorusphere/presentation/widgets/sheet_row.dart';
 import 'package:boorusphere/presentation/widgets/sheet_shell.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/url_validator.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -434,7 +434,9 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
 
   Widget _sheetBody(Post post) {
     final headers = ref.watch(
-      postHeadersFactoryProvider(postHeadersKeyOf(post)),
+      postHeadersFactoryProvider(
+        postHeadersKeyOf(post, mediaUrl: post.sampleFile),
+      ),
     );
 
     return Column(
@@ -768,7 +770,7 @@ class _LinksPanel extends StatelessWidget {
 
 /// The sample row resolves the image's real pixel size once, so switching
 /// panels does not re-request the header of an image that has not changed.
-class _SampleLinkRow extends StatefulWidget {
+class _SampleLinkRow extends ConsumerStatefulWidget {
   const _SampleLinkRow({
     required this.post,
     required this.headers,
@@ -780,21 +782,28 @@ class _SampleLinkRow extends StatefulWidget {
   final bool resolve;
 
   @override
-  State<_SampleLinkRow> createState() => _SampleLinkRowState();
+  ConsumerState<_SampleLinkRow> createState() => _SampleLinkRowState();
 }
 
-class _SampleLinkRowState extends State<_SampleLinkRow> {
-  late Future<PixelSize> _size = _resolve();
+class _SampleLinkRowState extends ConsumerState<_SampleLinkRow> {
+  late Future<PixelSize> _size;
+
+  @override
+  void initState() {
+    super.initState();
+    _size = _resolve();
+  }
 
   Future<PixelSize> _resolve() {
     final post = widget.post;
     if (widget.resolve &&
         (post.content.isPhoto || post.content.isGif) &&
         !post.sampleSize.hasPixels) {
-      return CachedNetworkImageProvider(
-        post.sampleFile,
+      return resolveCachedPixelSize(
+        mediaCache: ref.read(mediaCacheProvider),
+        url: post.sampleFile,
         headers: widget.headers,
-      ).resolvePixelSize();
+      );
     }
 
     return Future.value(post.sampleSize);
@@ -804,6 +813,8 @@ class _SampleLinkRowState extends State<_SampleLinkRow> {
   void didUpdateWidget(covariant _SampleLinkRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.post.sampleFile != widget.post.sampleFile ||
+        postHeadersSignature(oldWidget.headers) !=
+            postHeadersSignature(widget.headers) ||
         (!oldWidget.resolve && widget.resolve)) {
       _size = _resolve();
     }
