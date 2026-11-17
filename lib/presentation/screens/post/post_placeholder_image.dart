@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
+import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +33,9 @@ class PostPlaceholderImage extends StatelessWidget {
     final cacheHeight = (context.mqSize.height * context.mqDpr).round();
 
     return CachedNetworkImage(
+      key: ValueKey(
+        'placeholder_${post.previewFile}_${postHeadersSignature(headers)}',
+      ),
       imageUrl: post.previewFile,
       httpHeaders: headers,
       fit: BoxFit.contain,

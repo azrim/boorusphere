@@ -23,10 +23,36 @@ String createReferer(String url) {
 /// value that only depends on two URLs.
 typedef PostHeadersKey = ({String refererUrl, String mediaUrl});
 
-PostHeadersKey postHeadersKeyOf(Post post) {
+PostHeadersKey postHeadersKeyOf(Post post, {String? mediaUrl}) {
+  final target = mediaUrl != null && mediaUrl.isNotEmpty
+      ? mediaUrl
+      : post.content.url;
   return (
-    refererUrl: post.postUrl.isEmpty ? post.content.url : post.postUrl,
-    mediaUrl: post.content.url,
+    refererUrl: post.postUrl.isEmpty ? target : post.postUrl,
+    mediaUrl: target,
+  );
+}
+
+/// Identity of the headers a `CachedNetworkImage` sends.
+///
+/// `CachedNetworkImageProvider` compares only URL, scale and target size, so
+/// an image widget rebuilt with a solved clearance keeps its failed state
+/// unless its widget key tracks the headers that gate the request.
+int postHeadersSignature(Map<String, String>? headers) {
+  if (headers == null || headers.isEmpty) return 0;
+  String? header(String name) {
+    final direct = headers[name];
+    if (direct != null) return direct;
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == name) return entry.value;
+    }
+    return null;
+  }
+
+  return Object.hash(
+    header(HttpHeaders.userAgentHeader),
+    header(HttpHeaders.cookieHeader),
+    header(HttpHeaders.refererHeader),
   );
 }
 

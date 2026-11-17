@@ -101,7 +101,9 @@ class DownloadEntryView extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final servers = ref.watch(serverStateProvider);
     final headers = ref.watch(
-      postHeadersFactoryProvider(postHeadersKeyOf(entry.post)),
+      postHeadersFactoryProvider(
+        postHeadersKeyOf(entry.post, mediaUrl: entry.post.previewFile),
+      ),
     );
     // Scoped to this entry: watching the whole list rebuilt every row for each
     // percent tick of any running download.
@@ -247,6 +249,9 @@ class DownloadImagePreview extends HookWidget {
         Radius.circular(DesignTokens.radiusSm),
       ),
       child: CachedNetworkImage(
+        key: ValueKey(
+          'dlThumb_${entry.post.previewFile}_${postHeadersSignature(headers)}',
+        ),
         imageUrl: entry.post.previewFile,
         httpHeaders: headers,
         width: size,

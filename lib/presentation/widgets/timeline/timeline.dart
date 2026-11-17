@@ -855,9 +855,6 @@ class _ThumbnailImage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final headers = ref.watch(
-      postHeadersFactoryProvider(postHeadersKeyOf(post)),
-    );
     // limit timeline thumbnail to 18:9
     final isLong = post.aspectRatio < 0.5;
     final cacheWidth = cacheBaseWidth;
@@ -875,9 +872,14 @@ class _ThumbnailImage extends ConsumerWidget {
         ? post.sampleFile
         : post.previewFile;
 
+    final headers = ref.watch(
+      postHeadersFactoryProvider(postHeadersKeyOf(post, mediaUrl: url)),
+    );
+
     final image = AspectRatio(
       aspectRatio: isLong ? 0.5 : post.aspectRatio,
       child: CachedNetworkImage(
+        key: ValueKey('thumb_${url}_${postHeadersSignature(headers)}'),
         imageUrl: url,
         httpHeaders: headers,
         fit: BoxFit.cover,
