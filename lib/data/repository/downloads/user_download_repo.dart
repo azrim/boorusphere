@@ -479,6 +479,15 @@ Future<void> _syncProgresses(
       continue;
     }
 
+    // A rejected APK whose native row survived a crash keeps its failed
+    // verdict so restart cannot surface corrupt bytes as ready to install.
+    if (entry != null &&
+        entry.post.isReserved &&
+        progress.status.isFailed &&
+        status.isDownloaded) {
+      continue;
+    }
+
     if (status != progress.status || task.progress != progress.progress) {
       updates[progress.id] = progress.copyWith(
         status: status,

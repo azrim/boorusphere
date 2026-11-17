@@ -10,6 +10,7 @@ import 'package:boorusphere/data/repository/downloads/entity/download_status.dar
 import 'package:boorusphere/data/repository/version/entity/app_version.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
+import 'package:boorusphere/utils/apk_file.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -72,9 +73,9 @@ class AppUpdater extends _$AppUpdater {
 
       final apkFile = File(path.join(latest.savedDir, fileName));
       if (latest.status == DownloadTaskStatus.complete &&
-          (!apkFile.existsSync() || apkFile.lengthSync() < 4)) {
+          !isValidApkFile(apkFile)) {
         mainLog.w(
-          'AppUpdater: restored completed APK is missing or empty, clearing',
+          'AppUpdater: restored completed APK is missing or invalid, clearing',
         );
         await clear();
         return;
@@ -233,7 +234,7 @@ class AppUpdater extends _$AppUpdater {
     final cacheDir = await getExternalCacheDirectories();
     final rootDir = cacheDir?.firstOrNull ?? await getTemporaryDirectory();
     final apk = File(path.join(rootDir.path, 'apk', entry.dest));
-    if (!apk.existsSync() || apk.lengthSync() < 4) {
+    if (!isValidApkFile(apk)) {
       mainLog.w('AppUpdater: APK missing or corrupt on install, clearing');
       await clear();
       return;

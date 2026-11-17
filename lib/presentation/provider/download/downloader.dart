@@ -17,6 +17,7 @@ import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/download_setting_state.dart';
 import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
+import 'package:boorusphere/utils/apk_file.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:boorusphere/utils/logger.dart';
@@ -61,6 +62,14 @@ class Downloader {
   /// Ids whose resume call is still in the channel, so a second tap cannot
   /// start a second native task for the same paused download.
   final _resuming = <String>{};
+
+  /// In-flight [settleCompleted] calls keyed by task id so concurrent callers
+  /// (e.g. a listener event and [pause]) share one validation pass.
+  final _settling = <String, Future<bool>>{};
+
+  /// Original download URLs remembered across [FlutterDownloader.remove] when
+  /// [settleCompleted] rejects a task, so [retry] can re-enqueue variant URLs.
+  final _rejectedUrls = <String, String>{};
 
   static final _notifications = FlutterLocalNotificationsPlugin();
   static bool _notificationsInitialized = false;
@@ -287,6 +296,7 @@ class Downloader {
       // Resolved once so the cache copy and the queued task write the same
       // path, and so the entry reports the name the file actually got.
       final folder = _folderFor(post);
+      if (folder.isNotEmpty) sharedStorageHandle.createSubDir(folder);
       fileName = claimFileName(
         fileUrl,
         folder: folder,
@@ -351,8 +361,15 @@ class Downloader {
         .replaceAll(RegExp(r'([^a-zA-Z0-9\s\.\(\)_\-]+)'), '_')
         .replaceFirst(RegExp(r'^\.+'), '');
     final dot = sanitized.lastIndexOf('.');
-    final stem = (dot > 0 ? sanitized.substring(0, dot) : sanitized).trim();
-    final ext = dot > 0 ? sanitized.substring(dot) : '';
+    var stem = (dot > 0 ? sanitized.substring(0, dot) : sanitized).trim();
+    var ext = dot > 0 ? sanitized.substring(dot) : '';
+    if (ext.length > 16) {
+      stem = '$stem$ext';
+      ext = '';
+    }
+    if (stem.length > 180) {
+      stem = stem.substring(0, 180).trim();
+    }
     final base = stem.isEmpty ? 'image' : stem;
 
     final taken = ref
@@ -361,6 +378,7 @@ class Downloader {
         .map((it) => p.basename(it.dest))
         .toSet();
     final sharedStorageHandle = ref.read(sharedStorageHandleProvider);
+    if (folder.isNotEmpty) sharedStorageHandle.createSubDir(folder);
 
     bool isCandidateTaken(String candidate) {
       if (taken.contains(candidate) || _reservedNames.contains(candidate)) {
@@ -378,7 +396,7 @@ class Downloader {
       } on PathExistsException {
         return true;
       } on FileSystemException {
-        return true;
+        return false;
       } catch (_) {
         return false;
       }
@@ -525,20 +543,28 @@ class Downloader {
     final entry = ref.read(downloadEntryStateProvider).getById(id);
     if (entry.id.isEmpty) return false;
 
-    final task = _hasNativeTask(id) ? await _taskById(id) : null;
-    if (task != null && task.status == DownloadTaskStatus.complete) {
-      await settleCompleted(
+    final currentProgress = ref.read(downloadProgressStateProvider).getById(id);
+    var task = _hasNativeTask(id) ? await _taskById(id) : null;
+    if (task != null &&
+        task.status == DownloadTaskStatus.complete &&
+        !currentProgress.status.isFailed &&
+        !currentProgress.status.isCanceled) {
+      if (await settleCompleted(
         DownloadProgress(
           id: id,
           status: DownloadStatus.downloaded,
           progress: 100,
           timestamp: DateTime.now().millisecondsSinceEpoch,
         ),
-      );
-      return true;
+      )) {
+        return true;
+      }
+      task = null;
     }
     String? newId;
-    if (task != null) {
+    if (task != null &&
+        (task.status == DownloadTaskStatus.failed ||
+            task.status == DownloadTaskStatus.canceled)) {
       try {
         newId = await FlutterDownloader.retry(taskId: id);
       } catch (e, stack) {
@@ -660,25 +686,6 @@ class Downloader {
 
   static const _sizeProbeTimeout = Duration(seconds: 5);
 
-  bool _isValidApk(File file) {
-    if (!file.existsSync() || file.lengthSync() < 4) return false;
-    try {
-      final raf = file.openSync();
-      try {
-        final header = raf.readSync(4);
-        return header.length == 4 &&
-            header[0] == 0x50 &&
-            header[1] == 0x4b &&
-            header[2] == 0x03 &&
-            header[3] == 0x04;
-      } finally {
-        raf.closeSync();
-      }
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// Applies the completion checks to [progress] and records the outcome.
   ///
   /// The native worker reports any HTTP 200 body as complete, and a pause that
@@ -691,7 +698,20 @@ class Downloader {
   ///
   /// Reports whether the row was settled as downloaded. A [knownSize] already
   /// read from the server skips the probe.
-  Future<bool> settleCompleted(
+  Future<bool> settleCompleted(DownloadProgress progress, {int? knownSize}) {
+    final existing = _settling[progress.id];
+    if (existing != null) return existing;
+
+    final future = _settleCompleted(progress, knownSize: knownSize);
+    _settling[progress.id] = future;
+    return future.whenComplete(() {
+      if (identical(_settling[progress.id], future)) {
+        _settling.remove(progress.id);
+      }
+    });
+  }
+
+  Future<bool> _settleCompleted(
     DownloadProgress progress, {
     int? knownSize,
   }) async {
@@ -703,11 +723,41 @@ class Downloader {
 
     final storage = ref.read(sharedStorageHandleProvider);
 
-    Future<void> reject(String reason) async {
+    Future<void> reject(
+      String reason, {
+      File? extraFile,
+      String? taskUrl,
+    }) async {
       mainLog.w('Downloader: $reason, marking the download as failed');
-      // Keeping the bytes would let the platform retry append to them: the
-      // worker resumes from whatever length the destination already has.
-      await _deleteLocalContent(entry.dest);
+      if (extraFile != null) {
+        await _deleteFile(extraFile);
+      }
+      if (!entry.post.isReserved) {
+        // Keeping the bytes would let the platform retry append to them: the
+        // worker resumes from whatever length the destination already has.
+        await _deleteLocalContent(entry.dest);
+      }
+      if (_hasNativeTask(progress.id)) {
+        var recordedUrl = taskUrl;
+        if (recordedUrl == null || recordedUrl.isEmpty) {
+          recordedUrl = (await _taskById(progress.id))?.url;
+        }
+        if (recordedUrl != null && recordedUrl.isNotEmpty) {
+          _rejectedUrls[progress.id] = recordedUrl;
+        }
+        try {
+          await FlutterDownloader.remove(
+            taskId: progress.id,
+            shouldDeleteContent: true,
+          );
+        } catch (e, stack) {
+          mainLog.e(
+            'Downloader: failed to clear rejected task ${progress.id}',
+            e,
+            stack,
+          );
+        }
+      }
       await progressState.update(
         DownloadProgress(
           id: progress.id,
@@ -742,15 +792,37 @@ class Downloader {
         return false;
       }
 
-      await storage.rescanFile(entry.dest);
+      try {
+        await storage.rescanFile(entry.dest);
+      } catch (e) {
+        mainLog.e('Downloader: failed to scan ${entry.dest}', e);
+      }
     } else {
       final task = await _taskById(progress.id);
-      if (task != null) {
-        final apkFile = File(p.join(task.savedDir, entry.dest));
-        if (!apkFile.existsSync() || !_isValidApk(apkFile)) {
-          await reject('APK at ${apkFile.path} is invalid or incomplete');
-          return false;
-        }
+      if (task == null) {
+        await reject('APK task ${progress.id} is missing');
+        return false;
+      }
+      final apkFile = File(p.join(task.savedDir, entry.dest));
+      if (!isValidApkFile(apkFile)) {
+        await reject(
+          'APK at ${apkFile.path} is invalid or incomplete',
+          extraFile: apkFile,
+          taskUrl: task.url,
+        );
+        return false;
+      }
+      final expectedSize = knownSize ?? await expectedSizeOf(progress.id);
+      final actualSize = apkFile.existsSync() ? apkFile.lengthSync() : null;
+      if (expectedSize != null &&
+          actualSize != null &&
+          actualSize != expectedSize) {
+        await reject(
+          '${entry.dest} has $actualSize bytes, the server reports $expectedSize',
+          extraFile: apkFile,
+          taskUrl: task.url,
+        );
+        return false;
       }
     }
 
@@ -760,7 +832,9 @@ class Downloader {
     final latestProgress = ref
         .read(downloadProgressStateProvider)
         .getById(progress.id);
-    if (latestProgress.status.isCanceled) return false;
+    if (latestProgress.status.isCanceled || latestProgress.status.isFailed) {
+      return false;
+    }
 
     final recorded = ref.read(downloadEntryStateProvider);
     if (recorded.getById(progress.id).id.isEmpty) return false;
@@ -930,11 +1004,34 @@ class Downloader {
     }
 
     final latest = ref.read(downloadProgressStateProvider).getById(id);
-    if (latest.status.isDownloaded) return;
+    if (latest.status.isDownloaded ||
+        latest.status.isFailed ||
+        latest.status.isCanceled) {
+      return;
+    }
 
     final task = await _taskById(id);
+    final afterLookup = ref.read(downloadProgressStateProvider).getById(id);
+    if (afterLookup.status.isDownloaded ||
+        afterLookup.status.isFailed ||
+        afterLookup.status.isCanceled) {
+      return;
+    }
+    if (ref.read(downloadEntryStateProvider).getById(id).id.isEmpty) return;
+
     if (task != null && task.status != DownloadTaskStatus.undefined) {
       final status = downloadStatusOf(task.status);
+      if (status.isDownloaded) {
+        await settleCompleted(
+          DownloadProgress(
+            id: id,
+            status: DownloadStatus.downloaded,
+            progress: 100,
+            timestamp: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+        return;
+      }
       // If the task in SQLite is still running, FlutterDownloaderPlugin.pause
       // has signaled cancellation but the worker has not exited inputStream.read
       // yet. Do not overwrite the paused status with downloading.
@@ -967,7 +1064,7 @@ class Downloader {
           DownloadProgress(
             id: id,
             status: DownloadStatus.paused,
-            progress: latest.progress,
+            progress: afterLookup.progress,
             timestamp: DateTime.now().millisecondsSinceEpoch,
           ),
         );
@@ -1052,10 +1149,13 @@ class Downloader {
   Future<bool> _reenqueue(DownloadEntry entry, {DownloadTask? task}) async {
     if (entry.post.isReserved) return false;
 
-    task ??= await _taskById(entry.id);
+    task ??= _hasNativeTask(entry.id) ? await _taskById(entry.id) : null;
+    final rejectedUrl = _rejectedUrls[entry.id];
     final url = task != null && task.url.isNotEmpty
         ? task.url
-        : _postFileUrl(entry.post);
+        : (rejectedUrl != null && rejectedUrl.isNotEmpty
+              ? rejectedUrl
+              : _postFileUrl(entry.post));
     if (url.isEmpty) {
       mainLog.w('Downloader: no URL left to restart ${entry.id}');
       return false;
@@ -1076,12 +1176,18 @@ class Downloader {
       await _deleteLocalContent(entry.dest);
     }
 
-    final newId = await download(entry.post, url: url, preferCache: false);
+    final newId = await download(
+      entry.post,
+      url: url,
+      preferCache: false,
+      replacingId: entry.id,
+    );
     if (newId == null) {
       mainLog.w('Downloader: failed to restart ${entry.id}');
       return false;
     }
 
+    _rejectedUrls.remove(entry.id);
     // The replacement record is in place; the old one goes last so a failed
     // start above left the user something to retry from.
     await ref.read(downloadEntryStateProvider.notifier).remove(entry.id);
@@ -1169,6 +1275,7 @@ class Downloader {
       // a pending download at the next boot.
       await FlutterDownloader.remove(taskId: id, shouldDeleteContent: false);
     }
+    _rejectedUrls.remove(id);
     await ref.read(downloadEntryStateProvider.notifier).remove(id);
   }
 
