@@ -7,6 +7,8 @@ import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
 import 'package:boorusphere/data/repository/downloads/user_download_repo.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as p;
@@ -302,5 +304,184 @@ void main() {
 
       expect(entryBox.keys, ['local']);
     });
+  });
+
+  group('UserDownloadsRepo.clearEntries', () {
+    const downloaderChannel = MethodChannel('vn.hunghd/downloader');
+    late List<Map<String, Object?>> nativeTasks;
+    late List<({String id, bool shouldDelete})> removedCalls;
+
+    setUp(() async {
+      nativeTasks = [];
+      removedCalls = [];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(downloaderChannel, (call) async {
+        switch (call.method) {
+          case 'initialize':
+            return null;
+          case 'loadTasks':
+            return nativeTasks;
+          case 'remove':
+            final args = Map<String, Object?>.from(call.arguments as Map);
+            final id = args['task_id']! as String;
+            final shouldDelete =
+                args['should_delete_content'] as bool? ?? false;
+            removedCalls.add((id: id, shouldDelete: shouldDelete));
+            if (shouldDelete) {
+              final task = nativeTasks
+                  .where((it) => it['task_id'] == id)
+                  .firstOrNull;
+              if (task != null) {
+                final f = File(
+                  p.join(
+                    task['saved_dir']! as String,
+                    task['file_name']! as String,
+                  ),
+                );
+                if (f.existsSync()) f.deleteSync();
+              }
+            }
+            nativeTasks.removeWhere((it) => it['task_id'] == id);
+            return null;
+          default:
+            return null;
+        }
+      });
+      if (!FlutterDownloader.initialized) {
+        await FlutterDownloader.initialize();
+      }
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(downloaderChannel, null);
+    });
+
+    test(
+      'deletes partial content for incomplete tasks while keeping completed files and updater APKs',
+      () async {
+        final dir = Directory(p.join(root.path, 'Danbooru'))
+          ..createSync(recursive: true);
+        final doneFile = File(p.join(dir.path, 'done.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+        final pausedFile = File(p.join(dir.path, 'paused.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8]);
+        final runningFile = File(p.join(dir.path, 'running.jpg'))
+          ..writeAsBytesSync([0xFF]);
+        final localPartial = File(p.join(dir.path, 'orphan_paused.jpg'))
+          ..writeAsBytesSync([0xFF]);
+
+        await entryBox.putAll({
+          't-done': const DownloadEntry(
+            id: 't-done',
+            post: post,
+            dest: 'Danbooru/done.jpg',
+          ),
+          't-paused': const DownloadEntry(
+            id: 't-paused',
+            post: post,
+            dest: 'Danbooru/paused.jpg',
+          ),
+          't-running': const DownloadEntry(
+            id: 't-running',
+            post: post,
+            dest: 'Danbooru/running.jpg',
+          ),
+          't-orphan-paused': const DownloadEntry(
+            id: 't-orphan-paused',
+            post: post,
+            dest: 'Danbooru/orphan_paused.jpg',
+          ),
+          't-apk': const DownloadEntry(
+            id: 't-apk',
+            post: Post.appReserved,
+            dest: 'update.apk',
+          ),
+        });
+        await progressBox.putAll({
+          't-done': const DownloadProgress(
+            id: 't-done',
+            status: DownloadStatus.downloaded,
+            progress: 100,
+          ),
+          't-paused': const DownloadProgress(
+            id: 't-paused',
+            status: DownloadStatus.paused,
+            progress: 50,
+          ),
+          't-running': const DownloadProgress(
+            id: 't-running',
+            status: DownloadStatus.downloading,
+            progress: 25,
+          ),
+          't-orphan-paused': const DownloadProgress(
+            id: 't-orphan-paused',
+            status: DownloadStatus.paused,
+            progress: 10,
+          ),
+        });
+
+        nativeTasks.addAll([
+          {
+            'task_id': 't-done',
+            'status': DownloadTaskStatus.complete.index,
+            'progress': 100,
+            'url': 'https://example.test/done.jpg',
+            'file_name': 'done.jpg',
+            'saved_dir': dir.path,
+            'time_created': 1,
+            'allow_cellular': true,
+          },
+          {
+            'task_id': 't-paused',
+            'status': DownloadTaskStatus.paused.index,
+            'progress': 50,
+            'url': 'https://example.test/paused.jpg',
+            'file_name': 'paused.jpg',
+            'saved_dir': dir.path,
+            'time_created': 2,
+            'allow_cellular': true,
+          },
+          {
+            'task_id': 't-running',
+            'status': DownloadTaskStatus.running.index,
+            'progress': 25,
+            'url': 'https://example.test/running.jpg',
+            'file_name': 'running.jpg',
+            'saved_dir': dir.path,
+            'time_created': 3,
+            'allow_cellular': true,
+          },
+          {
+            'task_id': 't-apk',
+            'status': DownloadTaskStatus.running.index,
+            'progress': 40,
+            'url': 'https://example.test/update.apk',
+            'file_name': 'update.apk',
+            'saved_dir': root.path,
+            'time_created': 4,
+            'allow_cellular': true,
+          },
+        ]);
+
+        final kept = await repo.clearEntries();
+
+        expect(kept, {'t-apk'});
+        expect(entryBox.keys, ['t-apk']);
+        expect(
+          removedCalls,
+          containsAll([
+            (id: 't-done', shouldDelete: false),
+            (id: 't-paused', shouldDelete: true),
+            (id: 't-running', shouldDelete: true),
+          ]),
+        );
+        expect(doneFile.existsSync(), isTrue);
+        expect(pausedFile.existsSync(), isFalse);
+        expect(runningFile.existsSync(), isFalse);
+        expect(localPartial.existsSync(), isFalse);
+      },
+    );
   });
 }

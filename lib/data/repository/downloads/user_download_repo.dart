@@ -70,12 +70,15 @@ class UserDownloadsRepo implements DownloadsRepo {
     // tasks this repo never recorded. Removing those would leave their owner
     // pointing at a row that no longer exists, so only the ids with an entry
     // here are removed.
-    final owned = entryBox.keys.toSet();
+    final entries = entryBox.values.toList();
+    final owned = {for (final entry in entries) entry.id};
     // The update APK is tracked here as well, and its entry is hidden from the
     // downloads list. APK tasks belong to the updater, which clears them on
     // its own (see `AppUpdater.clear`), so they are left alone here: removing
     // one would cancel an update the user cannot see.
     final kept = <String>{};
+    final completedTaskIds = <String>{};
+    final incompleteTaskIds = <String>{};
     try {
       final tasks = await FlutterDownloader.loadTasks();
       if (tasks != null) {
@@ -89,13 +92,18 @@ class UserDownloadsRepo implements DownloadsRepo {
             mainLog.d('Downloads: keeping ${task.taskId} (${task.filename})');
             continue;
           }
+          if (task.status == DownloadTaskStatus.complete) {
+            completedTaskIds.add(task.taskId);
+          } else {
+            incompleteTaskIds.add(task.taskId);
+          }
           removable.add(task);
         }
         await Future.wait(
           removable.map(
             (task) => FlutterDownloader.remove(
               taskId: task.taskId,
-              shouldDeleteContent: false,
+              shouldDeleteContent: task.status != DownloadTaskStatus.complete,
             ),
           ),
         );
@@ -104,7 +112,50 @@ class UserDownloadsRepo implements DownloadsRepo {
       mainLog.e('Downloads: failed to clear native tasks', e, stack);
     }
 
-    // Clearing drops the records only: the files belong to the user, and
+    // Only completed user media stays on disk when clearing history; partial
+    // files belonging to in-flight or paused tasks are deleted.
+    final protectedDests = <String>{
+      for (final entry in entries)
+        if (entry.dest.isNotEmpty &&
+            (kept.contains(entry.id) ||
+                completedTaskIds.contains(entry.id) ||
+                (progressBox.get(entry.id)?.status.isDownloaded ?? false)))
+          entry.dest,
+    };
+    final droppedIncompleteDests = <String>{};
+    for (final entry in entries) {
+      if (kept.contains(entry.id) ||
+          entry.post.isReserved ||
+          entry.dest.isEmpty ||
+          protectedDests.contains(entry.dest)) {
+        continue;
+      }
+      final status = progressBox.get(entry.id)?.status ?? DownloadStatus.empty;
+      final isIncomplete =
+          incompleteTaskIds.contains(entry.id) ||
+          status.isPending ||
+          status.isDownloading ||
+          status.isPaused;
+      if (isIncomplete) {
+        droppedIncompleteDests.add(entry.dest);
+      }
+    }
+    if (droppedIncompleteDests.isNotEmpty) {
+      final dir = await _downloadDir();
+      if (dir != null) {
+        for (final dest in droppedIncompleteDests) {
+          try {
+            final file = File(path.join(dir, dest));
+            if (file.existsSync()) await file.delete();
+          } catch (e) {
+            mainLog.w('Downloads: failed to remove partial $dest', e);
+          }
+          await deleteDownloadSidecar(root: dir, dest: dest);
+        }
+      }
+    }
+
+    // Clearing drops the records only: completed files belong to the user, and
     // deleting one is an explicit action on its entry. The kept entries stay
     // recorded for the same reason their tasks were left in the plugin.
     await entryBox.deleteAll(entryBox.keys.where((key) => !kept.contains(key)));

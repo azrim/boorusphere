@@ -340,9 +340,11 @@ class _EntryPopupMenu extends ConsumerWidget {
               value: 'resume',
               child: Text(context.t.downloads.resume),
             ),
-          if (progress.status.isDownloading || progress.status.isPaused)
+          if (progress.status.isDownloading ||
+              progress.status.isPaused ||
+              progress.status.isPending)
             PopupMenuItem(value: 'cancel', child: Text(context.t.cancel)),
-          if (isFileExists)
+          if (progress.status.isDownloaded && isFileExists)
             PopupMenuItem(
               value: 'delete-file',
               child: Text(context.t.downloads.deleteFile),

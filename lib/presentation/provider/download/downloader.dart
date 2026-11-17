@@ -1245,6 +1245,18 @@ class Downloader {
     final progress = ref.read(downloadProgressStateProvider).getById(id);
     if (progress.status.isDownloaded) return;
 
+    if (task != null && task.status == DownloadTaskStatus.paused) {
+      final entry = ref.read(downloadEntryStateProvider).getById(id);
+      if (!entry.post.isReserved && entry.dest.isNotEmpty) {
+        final hasSibling = ref
+            .read(downloadEntryStateProvider)
+            .any((it) => it.id != id && it.dest == entry.dest);
+        if (!hasSibling) {
+          await _deleteLocalContent(entry.dest);
+        }
+      }
+    }
+
     await ref
         .read(downloadProgressStateProvider.notifier)
         .update(
@@ -1282,6 +1294,7 @@ class Downloader {
   /// Deletes the file behind [entry], keeping its record so the row can still
   /// offer a redownload.
   Future<void> deleteContent(DownloadEntry entry) async {
+    _rejectedUrls.remove(entry.id);
     // Cache and batch rows were never in the plugin, so only the file is left
     // to remove.
     if (!_hasNativeTask(entry.id)) {
@@ -1302,6 +1315,22 @@ class Downloader {
     // reconciliation prunes tasks whose file never landed: a leftover file is
     // removed by its path instead.
     await _deleteLocalContent(entry.dest);
+
+    final latest = ref.read(downloadProgressStateProvider).getById(entry.id);
+    if (latest.status.isPending ||
+        latest.status.isDownloading ||
+        latest.status.isPaused) {
+      await ref
+          .read(downloadProgressStateProvider.notifier)
+          .update(
+            DownloadProgress(
+              id: entry.id,
+              status: DownloadStatus.canceled,
+              progress: latest.progress,
+              timestamp: DateTime.now().millisecondsSinceEpoch,
+            ),
+          );
+    }
   }
 
   Future<void> _deleteLocalContent(String dest) async {

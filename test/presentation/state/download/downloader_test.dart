@@ -549,4 +549,84 @@ void main() {
       );
     });
   });
+
+  group('Downloader.cancel & deleteContent', () {
+    test('cancel on paused download removes its partial file', () async {
+      const post = Post(
+        id: 10,
+        serverId: 'danbooru',
+        originalFile: 'https://cdn.example.test/paused.jpg',
+      );
+      repo.entries['t-paused'] = const DownloadEntry(
+        id: 't-paused',
+        post: post,
+        dest: 'paused.jpg',
+      );
+      repo.progresses['t-paused'] = const DownloadProgress(
+        id: 't-paused',
+        status: DownloadStatus.paused,
+        progress: 40,
+        timestamp: 10,
+      );
+      native.seedTask(
+        id: 't-paused',
+        status: DownloadTaskStatus.paused.index,
+        url: 'https://cdn.example.test/paused.jpg',
+        fileName: 'paused.jpg',
+        savedDir: storage.path,
+        progress: 40,
+      );
+      final partial = File(p.join(storage.path, 'paused.jpg'))
+        ..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+
+      await downloader().cancel(id: 't-paused');
+
+      expect(partial.existsSync(), isFalse);
+      expect(
+        container
+            .read(downloadProgressStateProvider)
+            .getById('t-paused')
+            .status,
+        DownloadStatus.canceled,
+      );
+    });
+
+    test(
+      'deleteContent on paused entry marks progress canceled after removing file',
+      () async {
+        const post = Post(
+          id: 11,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/del.jpg',
+        );
+        const entry = DownloadEntry(id: 't-del', post: post, dest: 'del.jpg');
+        repo.entries['t-del'] = entry;
+        repo.progresses['t-del'] = const DownloadProgress(
+          id: 't-del',
+          status: DownloadStatus.paused,
+          progress: 55,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-del',
+          status: DownloadTaskStatus.paused.index,
+          url: 'https://cdn.example.test/del.jpg',
+          fileName: 'del.jpg',
+          savedDir: storage.path,
+          progress: 55,
+        );
+        final partial = File(p.join(storage.path, 'del.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+
+        await downloader().deleteContent(entry);
+
+        expect(partial.existsSync(), isFalse);
+        expect(native.tasks.containsKey('t-del'), isFalse);
+        expect(
+          container.read(downloadProgressStateProvider).getById('t-del').status,
+          DownloadStatus.canceled,
+        );
+      },
+    );
+  });
 }

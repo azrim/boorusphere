@@ -245,6 +245,13 @@ class Boorusphere extends HookConsumerWidget {
           final downloader = ref.read(downloaderProvider);
 
           if (!progress.status.isDownloaded) {
+            if (ref
+                .read(downloadEntryStateProvider)
+                .getById(progress.id)
+                .id
+                .isEmpty) {
+              return;
+            }
             await ref
                 .read(downloadProgressStateProvider.notifier)
                 .update(progress);
