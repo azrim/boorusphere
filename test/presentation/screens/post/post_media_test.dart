@@ -10,6 +10,7 @@ import 'package:boorusphere/data/repository/favorite_post/user_favorite_post_rep
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/data/repository/setting/user_setting_repo.dart';
 import 'package:boorusphere/data/repository/version/entity/app_version.dart';
+import 'package:boorusphere/data/repository/web_clearance/web_clearance_repo.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/domain/repository/env_repo.dart';
 import 'package:boorusphere/domain/repository/version_repo.dart';
@@ -27,6 +28,10 @@ import 'package:boorusphere/presentation/screens/post/post_media.dart';
 import 'package:cached_network_image/cached_network_image.dart'
     hide DownloadProgress;
 import 'package:dio/dio.dart';
+// `LocalFileSystem` avoids `File.runtimeType == File`, which memory-maps files
+// on Windows via `ImmutableBuffer.fromFilePath` and blocks temp cleanup.
+// ignore: depend_on_referenced_packages
+import 'package:file/local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart' as cache;
@@ -51,8 +56,14 @@ class _FakeAppLock extends AppLock {
 }
 
 class _FakeContentSettings extends ContentSettingState {
+  _FakeContentSettings([
+    this._setting = const ContentSetting(volumeKeyNavigation: true),
+  ]);
+
+  final ContentSetting _setting;
+
   @override
-  ContentSetting build() => const ContentSetting(volumeKeyNavigation: true);
+  ContentSetting build() => _setting;
 }
 
 class _FakeWakelock extends WakelockPlusPlatformInterface {
@@ -72,17 +83,23 @@ class MockVersionRepo extends Mock implements VersionRepo {}
 /// provider plugin has no answer in widget tests. This stub keeps the surface
 /// on the network path the retry banner covers.
 class _StubMediaCache extends MediaCache {
-  _StubMediaCache()
+  _StubMediaCache({this.hit})
     : super(
         client: Dio(),
         directory: () async => throw UnsupportedError('no directory'),
       );
 
-  @override
-  Future<File?> lookup(String url) async => null;
+  final File? hit;
+  final cacheCalls = <String>[];
 
   @override
-  Future<File?> cache(String url, Map<String, String> headers) async => null;
+  Future<File?> lookup(String url) async => hit;
+
+  @override
+  Future<File?> cache(String url, Map<String, String> headers) async {
+    cacheCalls.add(url);
+    return null;
+  }
 }
 
 /// The real [FullscreenState] reads `envRepoProvider` from its own dispose
@@ -99,6 +116,7 @@ void main() {
   late HiveTestContainer hiveContainer;
   late MockEnvRepo envRepo;
   late MockVersionRepo versionRepo;
+  late _MockImageCache imageCache;
 
   Post makePost({
     required int id,
@@ -154,12 +172,15 @@ void main() {
   });
 
   setUp(() {
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
     // The default 500 ms update interval arms a repeating Timer that would
     // outlive the test; deferring to a post-frame callback instead keeps the
     // fake clock clean.
     VisibilityDetectorController.instance.updateInterval = Duration.zero;
 
-    final imageCache = _MockImageCache();
+    imageCache = _MockImageCache();
     when(
       () => imageCache.getImageFile(
         any(),
@@ -170,6 +191,7 @@ void main() {
         maxWidth: any(named: 'maxWidth'),
       ),
     ).thenAnswer((_) => const Stream.empty());
+    when(() => imageCache.removeFile(any())).thenAnswer((_) async {});
     // Assign without reading the lazy default: constructing it starts disk
     // and path-provider work. Each test in this isolate installs a fresh fake.
     CachedNetworkImageProvider.defaultCacheManager = imageCache;
@@ -195,6 +217,9 @@ void main() {
     bool viewer = false,
     bool reducedMotion = false,
     List<NavigatorObserver> navigatorObservers = const [],
+    MediaCache? mediaCache,
+    ContentSetting? contentSetting,
+    WebClearanceRepo? clearanceRepo,
   }) {
     final body = viewer
         ? EnhancedPostViewer(initial: 0, posts: [post, unknownPost])
@@ -207,11 +232,17 @@ void main() {
       overrides: [
         appLockProvider.overrideWith(_FakeAppLock.new),
         settingsRepoProvider.overrideWithValue(UserSettingsRepo(null)),
-        contentSettingStateProvider.overrideWith(_FakeContentSettings.new),
+        contentSettingStateProvider.overrideWith(
+          () => _FakeContentSettings(
+            contentSetting ?? const ContentSetting(volumeKeyNavigation: true),
+          ),
+        ),
         envRepoProvider.overrideWithValue(envRepo),
         versionRepoProvider.overrideWithValue(versionRepo),
         fullscreenStateProvider.overrideWith(_FakeFullscreenState.new),
-        mediaCacheProvider.overrideWithValue(_StubMediaCache()),
+        mediaCacheProvider.overrideWithValue(mediaCache ?? _StubMediaCache()),
+        if (clearanceRepo != null)
+          webClearanceRepoProvider.overrideWithValue(clearanceRepo),
       ],
       child: TranslationProvider(
         child: MaterialApp(
@@ -484,4 +515,129 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'cold photo view does not trigger a duplicate MediaCache download',
+    (tester) async {
+      final mediaCache = _StubMediaCache();
+      await tester.pumpWidget(harness(imagePost, mediaCache: mediaCache));
+      await tester.pump();
+      await tester.pump();
+
+      expect(mediaCache.cacheCalls, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'retry banner stays visible after unblurring a corrupt cached file',
+    (tester) async {
+      final tempDir = Directory.systemTemp.createTempSync(
+        'post_media_corrupt_',
+      );
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      final corrupt = const LocalFileSystem().file(
+        '${tempDir.path}/corrupt.jpg',
+      )..writeAsBytesSync(const [0xFF, 0xD8, 0xFF, 0x00], flush: true);
+      const explicitPost = Post(
+        id: 4,
+        serverId: 'test',
+        originalFile: 'https://example.com/explicit.jpg',
+        sampleFile: 'https://example.com/explicit-sample.jpg',
+        previewFile: 'https://example.com/explicit-preview.jpg',
+        rateValue: 'e',
+        width: 100,
+        height: 100,
+      );
+
+      await tester.pumpWidget(
+        harness(
+          explicitPost,
+          viewer: true,
+          mediaCache: _StubMediaCache(hit: corrupt),
+          contentSetting: const ContentSetting(
+            blurExplicit: true,
+            blurTimelineOnly: false,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+      for (var i = 0; i < 20 && find.text(t.retry).evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+
+      expect(find.text(t.retry), findsOneWidget);
+      expect(find.text(t.unblur), findsOneWidget);
+
+      await tester.tap(find.text(t.unblur));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(t.unblur), findsNothing);
+      expect(find.text(t.retry), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'bumping clearanceRevision re-requests a failed photo with solved headers',
+    (tester) async {
+      final clearanceRepo = WebClearanceRepo(null);
+      final capturedHeaders = <Map<String, String>>[];
+      when(
+        () => imageCache.getImageFile(
+          imagePost.sampleFile,
+          key: any(named: 'key'),
+          headers: any(named: 'headers'),
+          withProgress: any(named: 'withProgress'),
+          maxHeight: any(named: 'maxHeight'),
+          maxWidth: any(named: 'maxWidth'),
+        ),
+      ).thenAnswer((invocation) {
+        final headers =
+            invocation.namedArguments[#headers] as Map<String, String>? ?? {};
+        capturedHeaders.add(Map<String, String>.from(headers));
+        if (capturedHeaders.length == 1) {
+          return Stream.error(Exception('403'));
+        }
+        return const Stream.empty();
+      });
+
+      await tester.pumpWidget(harness(imagePost, clearanceRepo: clearanceRepo));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(capturedHeaders, hasLength(1));
+      expect(find.text(t.retry), findsOneWidget);
+
+      await clearanceRepo.save(
+        host: 'example.com',
+        userAgent: 'SolvedBrowser/1.0',
+        cookies: 'cf_clearance=xyz',
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PostMedia)),
+      );
+      container.read(clearanceRevisionProvider.notifier).bump();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(capturedHeaders, hasLength(2));
+      expect(capturedHeaders.last['user-agent'], 'SolvedBrowser/1.0');
+      expect(capturedHeaders.last['cookie'], 'cf_clearance=xyz');
+      expect(find.text(t.retry), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

@@ -171,9 +171,14 @@ class _PostImage extends HookConsumerWidget {
     final contentSetting = ref.watch(contentSettingStateProvider);
     final shouldBlurExplicit =
         contentSetting.blurExplicit && !contentSetting.blurTimelineOnly;
-    final headers = ref.watch(
-      postHeadersFactoryProvider(postHeadersKeyOf(post)),
+    final imageUrl = useMemoized(
+      () => contentSetting.loadOriginal ? post.originalFile : post.content.url,
+      [post.originalFile, post.content.url, contentSetting.loadOriginal],
     );
+    final headers = ref.watch(
+      postHeadersFactoryProvider(postHeadersKeyOf(post, mediaUrl: imageUrl)),
+    );
+    final headerSignature = postHeadersSignature(headers);
     final isBlur = useState(post.rating.isExplicit && shouldBlurExplicit);
     final transformController = useTransformationController();
     final zoomAnimator = useAnimationController(
@@ -195,11 +200,7 @@ class _PostImage extends HookConsumerWidget {
     // Only the status pill reads the load state, so it lives in a notifier:
     // rebuilding the zoomable image subtree on every progress tick is wasted
     // work while a large sample downloads.
-    final loadState = useMemoized(
-      () => ValueNotifier<_PostImageLoadState>(
-        const _PostImageLoadState.loading(null),
-      ),
-    );
+    final loadState = useMemoized(_LoadStateNotifier.new);
     useEffect(() => loadState.dispose, [loadState]);
 
     final deviceRatio = MediaQuery.sizeOf(context).aspectRatio;
@@ -271,82 +272,61 @@ class _PostImage extends HookConsumerWidget {
       return () => resetSignal.removeListener(resetZoom);
     }, [resetSignal, transformController, zoomAnimator]);
 
-    final imageUrl = useMemoized(
-      () => contentSetting.loadOriginal ? post.originalFile : post.content.url,
-      [post.originalFile, post.content.url, contentSetting.loadOriginal],
-    );
-
     // The local copy the media cache holds for this URL, if any. A hit skips
-    // the network widget entirely; a miss falls back to it and asks the cache
-    // to pull the file in the background, so the next view is local.
+    // the network widget entirely; a miss falls back to it and adopts the
+    // image cache's bytes into the media cache once painted so the next view
+    // is local without pulling the file twice.
     final cachedFile = useState<File?>(null);
-    // The URL this build wants. A lookup waits behind every other cache
-    // operation and can answer after the page moved to another one (a
-    // load-original toggle while it waits); both sides of a captured
-    // comparison age together, so the current value is kept here.
+    final probeDone = useState(false);
+    final adoptedAfterPaint = useRef(false);
+    // The URL this build wants. A lookup waits behind other cache operations
+    // and can answer after the page moved to another URL; the current value
+    // is kept here so stale probes are dropped.
     final wantedUrl = useRef<String?>(null);
     wantedUrl.value = imageUrl;
+
     useEffect(() {
       cachedFile.value = null;
+      probeDone.value = false;
+      adoptedAfterPaint.value = false;
+      var cancelled = false;
       final cache = ref.read(mediaCacheProvider);
       final url = imageUrl;
-      late final Timer watchdog;
-      unawaited(
-        cache
-            .lookup(url)
-            .timeout(const Duration(seconds: 2))
-            .then((file) {
-              watchdog.cancel();
-              // Serving the stale answer would point this page's file image
-              // at the previous URL's bytes.
-              if (file != null && context.mounted && wantedUrl.value == url) {
-                cachedFile.value = file;
-              }
-            })
-            .catchError((Object _) {}),
-      );
-      // The lookup has its own deadline; the timer only stops a stuck
-      // repository call from holding the completer's error callback.
-      watchdog = Timer(const Duration(seconds: 3), () {});
-      return watchdog.cancel;
-    }, [imageUrl]);
 
-    // A miss costs a network load, so the viewer asks the cache to fetch the
-    // same bytes in the background. The cache bounds its own concurrency and
-    // simply declines when it is busy.
-    //
-    // The bytes this page's own network widget stores land in the image
-    // cache, so the adopt runs twice: once up front (a previous view already
-    // left the file there and this view skips the download entirely) and
-    // once once this page's own download has painted (the file moves to the
-    // media cache and the next view is local). Only one copy survives on
-    // disk either way: adoption moves the file on one volume and drops the
-    // image cache's row on a copy.
-    final adoptAttempts = useRef(0);
-    useEffect(() {
-      adoptAttempts.value = 0;
-      return null;
-    }, [imageUrl]);
-    Future<void> adoptWhenReady() async {
-      if (adoptAttempts.value++ > 2) return;
-      final cache = ref.read(mediaCacheProvider);
-      final url = imageUrl;
-      try {
-        final file = await cache.adoptFromImageCache(url);
-        if (file != null && context.mounted && wantedUrl.value == url) {
-          cachedFile.value = file;
+      Future<void> probe() async {
+        File? hit;
+        try {
+          hit = await cache.lookup(url).timeout(const Duration(seconds: 2));
+          if (hit == null && !cancelled) {
+            hit = await cache
+                .adoptFromImageCache(url)
+                .timeout(const Duration(seconds: 2));
+          }
+        } on Object catch (_) {}
+        if (cancelled || !context.mounted || wantedUrl.value != url) {
+          return;
         }
-      } on Object catch (_) {
-        // Nothing adoptable is a normal outcome, not a failure.
+        cachedFile.value = hit;
+        probeDone.value = true;
       }
-    }
 
-    useEffect(() {
-      if (cachedFile.value != null) return null;
-      unawaited(adoptWhenReady());
-      unawaited(ref.read(mediaCacheProvider).cache(imageUrl, headers));
-      return null;
-    }, [imageUrl, headers, cachedFile.value]);
+      unawaited(probe());
+      return () {
+        cancelled = true;
+      };
+    }, [imageUrl, retryNonce.value]);
+
+    // Moves the painted network image into the media cache for future visits
+    // while leaving the active CachedNetworkImage mounted so its already
+    // decoded frame stays on screen without a blank flash or a second decode.
+    Future<void> adoptPaintedImage() async {
+      if (adoptedAfterPaint.value) return;
+      adoptedAfterPaint.value = true;
+      final cache = ref.read(mediaCacheProvider);
+      try {
+        await cache.adoptFromImageCache(imageUrl);
+      } on Object catch (_) {}
+    }
 
     // The load state is only about the resource it last reported, so a new URL
     // must not inherit the previous one's verdict.
@@ -367,14 +347,19 @@ class _PostImage extends HookConsumerWidget {
       stallTimer.value?.cancel();
       stallTimer.value = Timer(_kImageStallTimeout, () {
         if (loadState.value case _PostImageLoading()) {
-          loadState.value = const _PostImageLoadState.failed();
+          loadState.schedule(const _PostImageLoadState.failed());
         }
       });
     }
 
-    void beginLoad() {
+    void beginLoad({bool immediate = false}) {
       firstFrameSeen.value = false;
-      loadState.value = const _PostImageLoadState.loading(null);
+      const loading = _PostImageLoadState.loading(null);
+      if (immediate) {
+        loadState.setNow(loading);
+      } else {
+        loadState.schedule(loading);
+      }
       armStallWatch();
     }
 
@@ -382,6 +367,39 @@ class _PostImage extends HookConsumerWidget {
       beginLoad();
       return () => stallTimer.value?.cancel();
     }, [imageUrl]);
+
+    useEffect(() {
+      if (!firstFrameSeen.value && cachedFile.value == null) {
+        adoptedAfterPaint.value = false;
+        beginLoad();
+      }
+      return null;
+    }, [headerSignature]);
+
+    Future<void> retryLoad() async {
+      final url = imageUrl;
+      final previousFile = cachedFile.value;
+      cachedFile.value = null;
+      probeDone.value = false;
+      adoptedAfterPaint.value = false;
+      beginLoad(immediate: true);
+
+      if (previousFile != null) {
+        await FileImage(previousFile).evict();
+      }
+      try {
+        await CachedNetworkImage.evictFromCache(url);
+      } on Object catch (_) {}
+      try {
+        await ref
+            .read(mediaCacheProvider)
+            .remove(url)
+            .timeout(const Duration(seconds: 2), onTimeout: () {});
+      } on Object catch (_) {}
+
+      if (!context.mounted || wantedUrl.value != url) return;
+      retryNonce.value += 1;
+    }
 
     void handleDoubleTap() {
       if (zoomAnimator.isAnimating) {
@@ -473,23 +491,41 @@ class _PostImage extends HookConsumerWidget {
                   label: post.describeTags.isEmpty
                       ? '#${post.id}'
                       : post.describeTags,
-                  child: cachedFile.value != null
+                  child: !probeDone.value
+                      ? PostPlaceholderImage(
+                          post: post,
+                          shouldBlur: isBlur.value,
+                          headers: headers,
+                        )
+                      : cachedFile.value != null
                       ? Builder(
                           builder: (context) {
-                            stallTimer.value?.cancel();
-                            firstFrameSeen.value = true;
-                            _scheduleLoadState(
-                              loadState,
-                              const _PostImageLoadState.completed(),
-                            );
                             final image = Image.file(
                               cachedFile.value!,
+                              key: ValueKey(
+                                'postFile_${cachedFile.value!.path}_${retryNonce.value}',
+                              ),
                               fit: BoxFit.contain,
                               width: double.infinity,
                               height: double.infinity,
+                              frameBuilder: (context, child, frame, _) {
+                                if (frame == null) {
+                                  return PostPlaceholderImage(
+                                    post: post,
+                                    shouldBlur: isBlur.value,
+                                    headers: headers,
+                                  );
+                                }
+                                stallTimer.value?.cancel();
+                                firstFrameSeen.value = true;
+                                loadState.schedule(
+                                  const _PostImageLoadState.completed(),
+                                );
+                                return child;
+                              },
                               errorBuilder: (_, _, _) {
-                                _scheduleLoadState(
-                                  loadState,
+                                stallTimer.value?.cancel();
+                                loadState.schedule(
                                   const _PostImageLoadState.failed(),
                                 );
                                 return PostPlaceholderImage(
@@ -509,7 +545,7 @@ class _PostImage extends HookConsumerWidget {
                         )
                       : CachedNetworkImage(
                           key: ValueKey(
-                            'postImage_${post.viewId}_${contentSetting.loadOriginal}_${retryNonce.value}_${createdAt.value}',
+                            'postImage_${post.viewId}_${contentSetting.loadOriginal}_${retryNonce.value}_${headerSignature}_${createdAt.value}',
                           ),
                           imageUrl: imageUrl,
                           httpHeaders: headers,
@@ -517,16 +553,12 @@ class _PostImage extends HookConsumerWidget {
                           imageBuilder: (context, provider) {
                             stallTimer.value?.cancel();
                             firstFrameSeen.value = true;
-                            _scheduleLoadState(
-                              loadState,
+                            loadState.schedule(
                               const _PostImageLoadState.completed(),
                             );
-                            // The bytes have landed in the image cache by now;
-                            // moving them into the media cache makes the next
-                            // view local without a second download. The painted
-                            // image is unaffected: the provider's decode is
-                            // already in memory.
-                            unawaited(adoptWhenReady());
+                            // Moves the stored bytes to the media cache for
+                            // future visits without tearing down this image.
+                            unawaited(adoptPaintedImage());
                             // The network widget builds its own image from the same
                             // provider object handed to this builder, so both resolve
                             // to one cache entry and one decode. Sizing that internal
@@ -553,8 +585,7 @@ class _PostImage extends HookConsumerWidget {
                             if (!firstFrameSeen.value) {
                               // Bytes moved, so the watch starts again from now.
                               armStallWatch();
-                              _scheduleLoadState(
-                                loadState,
+                              loadState.schedule(
                                 _PostImageLoadState.loading(progress.progress),
                               );
                             }
@@ -566,8 +597,7 @@ class _PostImage extends HookConsumerWidget {
                           },
                           errorWidget: (context, url, error) {
                             stallTimer.value?.cancel();
-                            _scheduleLoadState(
-                              loadState,
+                            loadState.schedule(
                               const _PostImageLoadState.failed(),
                             );
                             return PostPlaceholderImage(
@@ -634,26 +664,7 @@ class _PostImage extends HookConsumerWidget {
                 builder: (context, state, _) => _PostMediaStatus(
                   state: state,
                   hideProgress: isBlur.value,
-                  onRetry: () {
-                    CachedNetworkImage.evictFromCache(imageUrl);
-                    // A cached copy that fails to decode is dropped too:
-                    // serving it again would fail the same way.
-                    unawaited(
-                      ref
-                          .read(mediaCacheProvider)
-                          .remove(imageUrl)
-                          .timeout(
-                            const Duration(seconds: 2),
-                            onTimeout: () {},
-                          ),
-                    );
-                    cachedFile.value = null;
-                    retryNonce.value += 1;
-                    // The retry key changes but `imageUrl` does not, so the URL
-                    // effect will not re-open the loading phase; do it here or
-                    // the new attempt would run without a pill or a watchdog.
-                    beginLoad();
-                  },
+                  onRetry: () => unawaited(retryLoad()),
                 ),
               ),
             ),
@@ -743,16 +754,45 @@ class _PostImageGestureOverlay extends StatelessWidget {
   }
 }
 
-/// A [VerticalDragGestureRecognizer] that synchronously rejects itself
-void _scheduleLoadState(
-  ValueNotifier<_PostImageLoadState> notifier,
-  _PostImageLoadState next,
-) {
-  if (notifier.value == next) return;
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (notifier.value == next) return;
-    notifier.value = next;
-  });
+/// Coalesces load-state updates from image callbacks onto a single post-frame
+/// commit and ignores updates after the owning widget disposes.
+class _LoadStateNotifier extends ValueNotifier<_PostImageLoadState> {
+  _LoadStateNotifier() : super(const _PostImageLoadState.loading(null));
+
+  bool _disposed = false;
+  _PostImageLoadState? _pending;
+  bool _callbackScheduled = false;
+
+  void setNow(_PostImageLoadState next) {
+    if (_disposed) return;
+    _pending = null;
+    if (value != next) {
+      value = next;
+    }
+  }
+
+  void schedule(_PostImageLoadState next) {
+    if (_disposed) return;
+    final effective = _pending ?? value;
+    if (effective == next) return;
+    _pending = next;
+    if (_callbackScheduled) return;
+    _callbackScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _callbackScheduled = false;
+      final target = _pending;
+      _pending = null;
+      if (_disposed || target == null || value == target) return;
+      value = target;
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _pending = null;
+    super.dispose();
+  }
 }
 
 @immutable
