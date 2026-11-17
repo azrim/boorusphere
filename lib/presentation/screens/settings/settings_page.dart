@@ -755,6 +755,7 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
   /// Kept out of the queue on its own, so an action can re-read the size
   /// without waiting for itself to finish.
   Future<void> _readStats() async {
+    if (!mounted) return;
     try {
       final stats = await ref.read(mediaCacheProvider).stats();
       if (!mounted) return;
@@ -776,8 +777,11 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
     );
     if (!confirmed || !mounted) return;
 
+    final mediaCache = ref.read(mediaCacheProvider);
     await _actions.run(() async {
-      showToast(context, t.clearing);
+      if (mounted) {
+        showToast(context, t.clearing);
+      }
       var failed = false;
       // One store refusing to empty must not skip the others, and a run that
       // could not finish has to end with something other than "cleared".
@@ -795,11 +799,12 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
         mainLog.w('CacheSection: failed to empty the memory cache', e, stack);
       }
       try {
-        await ref.read(mediaCacheProvider).clear();
+        await mediaCache.clear();
       } catch (e, stack) {
         failed = true;
         mainLog.w('CacheSection: failed to empty the video cache', e, stack);
       }
+      if (!mounted) return;
       await _readStats();
       if (!mounted) return;
       showToast(
@@ -827,19 +832,16 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
     if (picked == null || !mounted) return;
 
     final limit = picked.value * 1024 * 1024;
+    final contentNotifier = ref.read(contentSettingStateProvider.notifier);
+    final mediaCache = ref.read(mediaCacheProvider);
+    final formattedSize = _formatMegabytes(context, picked.value);
     await _actions.run(() async {
-      await ref
-          .read(contentSettingStateProvider.notifier)
-          .setMediaCacheMaxBytes(limit);
-      await ref.read(mediaCacheProvider).applyMaxBytes(limit);
+      await contentNotifier.setMediaCacheMaxBytes(limit);
+      await mediaCache.applyMaxBytes(limit);
+      if (!mounted) return;
       await _readStats();
       if (mounted) {
-        showToast(
-          context,
-          t.settings.cache.limitDone(
-            size: _formatMegabytes(context, picked.value),
-          ),
-        );
+        showToast(context, t.settings.cache.limitDone(size: formattedSize));
       }
     });
   }

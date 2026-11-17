@@ -52,15 +52,32 @@ void installImageCache() {
 /// Removes the image cache older builds stored through the package default.
 ///
 /// Nothing reads it any more; leaving it would keep its files in the cache
-/// directory until the system trims it. The legacy manager is emptied instead
-/// of deleting the directory so its database rows go with the files.
-Future<void> discardLegacyImageCache() async {
+/// directory until the system trims it. The legacy manager empties its
+/// database rows and is disposed before the directory and any untracked files
+/// are removed.
+Future<void> discardLegacyImageCache({
+  Future<Directory> Function()? temporaryDirectory,
+  BaseCacheManager Function()? createLegacyManager,
+}) async {
   try {
-    final root = await getTemporaryDirectory();
+    final root = await (temporaryDirectory ?? getTemporaryDirectory)();
     final legacy = Directory(p.join(root.path, DefaultCacheManager.key));
-    if (!legacy.existsSync() || legacy.listSync().isEmpty) return;
-    await DefaultCacheManager().emptyCache();
-    mainLog.i('Cache: removed the legacy image cache');
+    if (!legacy.existsSync()) return;
+    final hadFiles = legacy.listSync().isNotEmpty;
+    if (hadFiles) {
+      final manager = (createLegacyManager ?? DefaultCacheManager.new)();
+      try {
+        await manager.emptyCache();
+      } finally {
+        await manager.dispose();
+      }
+    }
+    if (legacy.existsSync()) {
+      await legacy.delete(recursive: true);
+    }
+    if (hadFiles) {
+      mainLog.i('Cache: removed the legacy image cache');
+    }
   } catch (e, stack) {
     mainLog.w('Cache: failed to remove the legacy image cache', e, stack);
   }

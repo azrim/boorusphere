@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
+import 'package:boorusphere/presentation/provider/cache.dart';
 import 'package:dio/dio.dart';
 // The `FileInfo` the cache manager returns wraps the package's own `File`
 // type; `LocalFileSystem` is how a real path becomes one in a test.
@@ -19,6 +20,8 @@ import 'package:path/path.dart' as p;
 class _FakeImageCacheManager implements BaseCacheManager {
   final files = <String, File>{};
   final removed = <String>[];
+  var emptied = 0;
+  var disposed = 0;
 
   // One instance is enough for the run; a const one keeps the lint quiet
   // without changing what the stub hands back.
@@ -45,6 +48,16 @@ class _FakeImageCacheManager implements BaseCacheManager {
   Future<void> removeFile(String key) async {
     removed.add(key);
     files.remove(key);
+  }
+
+  @override
+  Future<void> emptyCache() async {
+    emptied++;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposed++;
   }
 
   @override
@@ -786,5 +799,48 @@ void main() {
     expect(MediaCache.budgetFrom(500 * mb), 500 * mb);
     expect(MediaCache.budgetFrom(2048 * mb), 2048 * mb);
     expect(MediaCache.budgetFrom(4096 * mb), 2048 * mb);
+  });
+
+  group('discardLegacyImageCache', () {
+    test(
+      'empties, disposes, and deletes the legacy directory including untracked files',
+      () async {
+        final tempRoot = await Directory.systemTemp.createTemp('legacy_cache_');
+        addTearDown(() {
+          if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
+        });
+        final legacy = Directory(p.join(tempRoot.path, DefaultCacheManager.key))
+          ..createSync(recursive: true);
+        final orphan = File(p.join(legacy.path, 'orphan.bin'))
+          ..writeAsBytesSync(const [1, 2, 3, 4], flush: true);
+
+        final created = <_FakeImageCacheManager>[];
+        await discardLegacyImageCache(
+          temporaryDirectory: () async => tempRoot,
+          createLegacyManager: () {
+            final manager = _FakeImageCacheManager();
+            created.add(manager);
+            return manager;
+          },
+        );
+
+        expect(created, hasLength(1));
+        expect(created.single.emptied, 1);
+        expect(created.single.disposed, 1);
+        expect(orphan.existsSync(), isFalse);
+        expect(legacy.existsSync(), isFalse);
+
+        await discardLegacyImageCache(
+          temporaryDirectory: () async => tempRoot,
+          createLegacyManager: () {
+            final manager = _FakeImageCacheManager();
+            created.add(manager);
+            return manager;
+          },
+        );
+
+        expect(created, hasLength(1));
+      },
+    );
   });
 }
