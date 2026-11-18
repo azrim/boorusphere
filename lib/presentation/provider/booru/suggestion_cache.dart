@@ -69,6 +69,15 @@ class SuggestionCache {
     _server = null;
   }
 
+  /// Forgets the answers remembered for [serverId].
+  ///
+  /// An edited server (another engine, address or credential) is a different
+  /// source, so its old suggestions must not be replayed for it.
+  void forgetServer(String serverId) {
+    if (_server != serverId) return;
+    _entries.clear();
+  }
+
   /// Drops everything when the reader has moved to another server.
   void _scopeTo(String serverId) {
     if (_server == serverId) return;

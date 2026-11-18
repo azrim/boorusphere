@@ -1,5 +1,7 @@
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/domain/provider.dart';
+import 'package:boorusphere/presentation/provider/booru/suggestion_cache.dart';
+import 'package:boorusphere/presentation/provider/booru/tag_info_cache.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -80,6 +82,11 @@ class ServerState extends _$ServerState {
     final repo = ref.read(serverRepoProvider);
     await repo.edit(from, to);
     state = repo.servers;
+
+    // The id survives an edit, so answers remembered under it would keep
+    // describing the old engine, address or credentials.
+    ref.read(suggestionCacheProvider).forgetServer(from.id);
+    ref.read(tagInfoCacheProvider).forgetServer(from.id);
   }
 
   Future<void> reset() async {

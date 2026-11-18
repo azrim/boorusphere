@@ -61,6 +61,15 @@ class TagInfoCache {
 
   void clear() => _entries.clear();
 
+  /// Forgets every answer recorded for [serverId].
+  ///
+  /// An edited server (another engine, address or credential) is a different
+  /// source, so the descriptions it answered before must not be replayed.
+  void forgetServer(String serverId) {
+    final prefix = '$serverId\u0000';
+    _entries.removeWhere((key, _) => key.startsWith(prefix));
+  }
+
   /// Tag names are case-insensitive, the way the engines answer them; the
   /// server keeps its own scope so the same word on two boorus never collides.
   static String _keyOf(String serverId, String tag) =>
