@@ -36,6 +36,35 @@ class BooruCacheManager extends CacheManager with ImageCacheManager {
       );
 
   static final BooruCacheManager instance = BooruCacheManager._();
+
+  /// Removes [url] from the store together with the resized copies derived
+  /// from it.
+  ///
+  /// A widget that passes `maxWidthDiskCache`/`maxHeightDiskCache` stores its
+  /// variant under a `resized_...` key beside the original, and [removeFile]
+  /// only drops the base key. Without the variants a retry would still be
+  /// answered from the old bytes, and their disk space would stay until the
+  /// stale sweep.
+  Future<void> evictWithVariants(String url) async {
+    await removeFile(url);
+    try {
+      final repo = config.repo;
+      await repo.open();
+      for (final object in await repo.getAllObjects()) {
+        if (!object.key.startsWith('resized') || object.url != url) continue;
+        final file = await config.fileSystem.createFile(object.relativePath);
+        if (file.existsSync()) await file.delete();
+        final id = object.id;
+        if (id != null) await repo.delete(id);
+      }
+    } on Object catch (e) {
+      mainLog.w(
+        'Cache: failed to remove the resized copies of '
+        '${MediaCache.keyFor(url)}',
+        e,
+      );
+    }
+  }
 }
 
 /// Points every network image at [BooruCacheManager].

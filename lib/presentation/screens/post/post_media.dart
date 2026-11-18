@@ -8,6 +8,7 @@ import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
+import 'package:boorusphere/presentation/provider/cache.dart';
 import 'package:boorusphere/presentation/provider/fullscreen_state.dart';
 import 'package:boorusphere/presentation/provider/settings/content_setting_state.dart';
 import 'package:boorusphere/presentation/screens/post/hooks/video_post.dart';
@@ -388,7 +389,8 @@ class _PostImage extends HookConsumerWidget {
         await FileImage(previousFile).evict();
       }
       try {
-        await CachedNetworkImage.evictFromCache(url);
+        await BooruCacheManager.instance.evictWithVariants(url);
+        await CachedNetworkImageProvider(url).evict();
       } on Object catch (_) {}
       try {
         await ref

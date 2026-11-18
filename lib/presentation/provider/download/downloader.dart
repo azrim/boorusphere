@@ -267,7 +267,7 @@ class Downloader {
       mainLog.e('Downloader: failed to evict media cache for $url', e);
     }
     try {
-      await BooruCacheManager.instance.removeFile(url);
+      await BooruCacheManager.instance.evictWithVariants(url);
     } catch (e) {
       mainLog.e('Downloader: failed to evict the cached $url', e);
     }
