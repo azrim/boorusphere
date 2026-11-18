@@ -802,45 +802,45 @@ void main() {
   });
 
   group('discardLegacyImageCache', () {
-    test(
-      'empties, disposes, and deletes the legacy directory including untracked files',
-      () async {
-        final tempRoot = await Directory.systemTemp.createTemp('legacy_cache_');
-        addTearDown(() {
-          if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
-        });
-        final legacy = Directory(p.join(tempRoot.path, DefaultCacheManager.key))
-          ..createSync(recursive: true);
-        final orphan = File(p.join(legacy.path, 'orphan.bin'))
-          ..writeAsBytesSync(const [1, 2, 3, 4], flush: true);
+    test('empties and deletes the legacy directory including untracked files, '
+        'leaving the default manager open', () async {
+      final tempRoot = await Directory.systemTemp.createTemp('legacy_cache_');
+      addTearDown(() {
+        if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
+      });
+      final legacy = Directory(p.join(tempRoot.path, DefaultCacheManager.key))
+        ..createSync(recursive: true);
+      final orphan = File(p.join(legacy.path, 'orphan.bin'))
+        ..writeAsBytesSync(const [1, 2, 3, 4], flush: true);
 
-        final created = <_FakeImageCacheManager>[];
-        await discardLegacyImageCache(
-          temporaryDirectory: () async => tempRoot,
-          createLegacyManager: () {
-            final manager = _FakeImageCacheManager();
-            created.add(manager);
-            return manager;
-          },
-        );
+      final created = <_FakeImageCacheManager>[];
+      await discardLegacyImageCache(
+        temporaryDirectory: () async => tempRoot,
+        createLegacyManager: () {
+          final manager = _FakeImageCacheManager();
+          created.add(manager);
+          return manager;
+        },
+      );
 
-        expect(created, hasLength(1));
-        expect(created.single.emptied, 1);
-        expect(created.single.disposed, 1);
-        expect(orphan.existsSync(), isFalse);
-        expect(legacy.existsSync(), isFalse);
+      expect(created, hasLength(1));
+      expect(created.single.emptied, 1);
+      // Disposing would leave the package's singleton with a closed
+      // database for the rest of the session.
+      expect(created.single.disposed, 0);
+      expect(orphan.existsSync(), isFalse);
+      expect(legacy.existsSync(), isFalse);
 
-        await discardLegacyImageCache(
-          temporaryDirectory: () async => tempRoot,
-          createLegacyManager: () {
-            final manager = _FakeImageCacheManager();
-            created.add(manager);
-            return manager;
-          },
-        );
+      await discardLegacyImageCache(
+        temporaryDirectory: () async => tempRoot,
+        createLegacyManager: () {
+          final manager = _FakeImageCacheManager();
+          created.add(manager);
+          return manager;
+        },
+      );
 
-        expect(created, hasLength(1));
-      },
-    );
+      expect(created, hasLength(1));
+    });
   });
 }

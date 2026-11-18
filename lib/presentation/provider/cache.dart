@@ -53,8 +53,10 @@ void installImageCache() {
 ///
 /// Nothing reads it any more; leaving it would keep its files in the cache
 /// directory until the system trims it. The legacy manager empties its
-/// database rows and is disposed before the directory and any untracked files
-/// are removed.
+/// database rows before the directory and any untracked files are removed. It
+/// is the package's process-wide singleton, so it is left open: closing it
+/// would hand a closed database to whatever reaches for the default manager
+/// later in the session.
 Future<void> discardLegacyImageCache({
   Future<Directory> Function()? temporaryDirectory,
   BaseCacheManager Function()? createLegacyManager,
@@ -65,12 +67,7 @@ Future<void> discardLegacyImageCache({
     if (!legacy.existsSync()) return;
     final hadFiles = legacy.listSync().isNotEmpty;
     if (hadFiles) {
-      final manager = (createLegacyManager ?? DefaultCacheManager.new)();
-      try {
-        await manager.emptyCache();
-      } finally {
-        await manager.dispose();
-      }
+      await (createLegacyManager ?? DefaultCacheManager.new)().emptyCache();
     }
     if (legacy.existsSync()) {
       await legacy.delete(recursive: true);
