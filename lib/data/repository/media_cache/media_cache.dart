@@ -71,11 +71,28 @@ class MediaCache {
   /// transfer cannot land bytes in a directory that is being emptied.
   final _cancelTokens = <String, CancelToken>{};
 
+  /// Names of the temp files the running transfers are writing. A cancelled
+  /// transfer keeps draining its socket for a while, so its partial must not
+  /// be pruned while it is still open, and it still takes a slot of
+  /// [maxConcurrentDownloads].
+  final _activeTemps = <String>{};
+  int _activeTransfers = 0;
+
+  /// Distinguishes the temp file of one transfer from another's for the same
+  /// URL: a transfer that is still draining after a cancel must not delete the
+  /// partial a newer transfer is writing.
+  int _transferSeq = 0;
+
   Directory? _dir;
   bool _loaded = false;
   int _revision = 0;
   int _clearedRevision = 0;
   final _removedRevisions = <String, int>{};
+
+  /// Revisions of the [cache] calls still running. A removal mark older than
+  /// every one of them can no longer answer a revision check, so it is dropped
+  /// instead of keeping one entry per cancelled URL for the whole session.
+  final _pendingStarts = <int>[];
 
   /// Serializes index reads and writes: two evictions or a touch and a store
   /// landing at once would otherwise write a stale entry map back.
@@ -151,38 +168,46 @@ class MediaCache {
   Future<File?> cache(String url, Map<String, String> headers) async {
     final key = keyFor(url);
     final startedAt = ++_revision;
-    File? hit;
+    _pendingStarts.add(startedAt);
     try {
-      hit = await lookup(url);
-    } catch (e) {
-      // An unreadable cache is no reason to skip the download: this call is
-      // the one that may be able to rewrite it.
-      mainLog.w('MediaCache: failed to read the cache for $url', e);
-    }
-    if (hit != null) return hit;
+      File? hit;
+      try {
+        hit = await lookup(url);
+      } catch (e) {
+        // An unreadable cache is no reason to skip the download: this call is
+        // the one that may be able to rewrite it.
+        mainLog.w('MediaCache: failed to read the cache for $key', e);
+      }
+      if (hit != null) return hit;
 
-    final removedAt = _removedRevisions[key] ?? 0;
-    if (_clearedRevision > startedAt || removedAt > startedAt) {
-      return null;
-    }
+      final removedAt = _removedRevisions[key] ?? 0;
+      if (_clearedRevision > startedAt || removedAt > startedAt) {
+        return null;
+      }
 
-    final pending = _inflight[key];
-    if (pending != null) return pending;
-    if (_inflight.length >= maxConcurrentDownloads) return null;
+      final pending = _inflight[key];
+      if (pending != null) return await pending;
+      if (_activeTransfers >= maxConcurrentDownloads) return null;
 
-    final token = CancelToken();
-    _cancelTokens[key] = token;
-    final future = _download(key, url, headers, token);
-    _inflight[key] = future;
-    try {
-      return await future;
+      final token = CancelToken();
+      _cancelTokens[key] = token;
+      _activeTransfers++;
+      final future = _download(key, url, headers, token);
+      _inflight[key] = future;
+      try {
+        return await future;
+      } finally {
+        _activeTransfers--;
+        if (identical(_inflight[key], future)) {
+          _inflight.remove(key)?.ignore();
+        }
+        if (identical(_cancelTokens[key], token)) {
+          _cancelTokens.remove(key);
+        }
+      }
     } finally {
-      if (identical(_inflight[key], future)) {
-        _inflight.remove(key)?.ignore();
-      }
-      if (identical(_cancelTokens[key], token)) {
-        _cancelTokens.remove(key);
-      }
+      _pendingStarts.remove(startedAt);
+      _trimRemovedRevisions();
     }
   }
 
@@ -193,6 +218,7 @@ class MediaCache {
   Future<void> remove(String url) async {
     final key = keyFor(url);
     _removedRevisions[key] = ++_revision;
+    _trimRemovedRevisions();
     _cancelTokens.remove(key)?.cancel();
     _inflight.remove(key)?.ignore();
     await _exclusive(() async {
@@ -220,6 +246,7 @@ class MediaCache {
   void cancel(String url) {
     final key = keyFor(url);
     _removedRevisions[key] = ++_revision;
+    _trimRemovedRevisions();
     _cancelTokens.remove(key)?.cancel();
     _inflight.remove(key)?.ignore();
   }
@@ -301,7 +328,7 @@ class MediaCache {
         return null;
       } on Object catch (e, stack) {
         mainLog.w(
-          'MediaCache: failed to adopt the cached file for $url',
+          'MediaCache: failed to adopt the cached file for $key',
           e,
           stack,
         );
@@ -341,7 +368,8 @@ class MediaCache {
       return adopted;
     } on Object catch (e) {
       mainLog.w(
-        'MediaCache: nothing to adopt from the image cache for $url',
+        'MediaCache: nothing to adopt from the image cache for '
+        '${keyFor(url)}',
         e,
       );
       return null;
@@ -432,6 +460,7 @@ class MediaCache {
     CancelToken token,
   ) async {
     File? temp;
+    String? tempName;
     try {
       final uri = Uri.tryParse(url);
       if (uri == null || (!uri.isScheme('http') && !uri.isScheme('https'))) {
@@ -466,7 +495,11 @@ class MediaCache {
       if (declared > maxBytes) return null;
 
       final extension = _extensionFor(uri, contentType);
-      temp = File(p.join(dir.path, '$key.part$extension'));
+      // A transfer of the same URL can still be draining after a cancel; the
+      // sequence keeps this one's partial on a path of its own.
+      tempName = '$key.${++_transferSeq}.part$extension';
+      temp = File(p.join(dir.path, tempName));
+      _activeTemps.add(tempName);
       if (temp.existsSync()) await temp.delete();
 
       final sink = temp.openWrite();
@@ -493,12 +526,12 @@ class MediaCache {
       // the announced length would still pass as media and then stop
       // midway. A short transfer is rejected here and fetched again.
       if (declared >= 0 && received != declared) {
-        mainLog.w('MediaCache: body for $url ended at $received of $declared');
+        mainLog.w('MediaCache: body for $key ended at $received of $declared');
         return null;
       }
 
       if (!isMediaFile(temp)) {
-        mainLog.w('MediaCache: response for $url is not media');
+        mainLog.w('MediaCache: response for $key is not media');
         return null;
       }
 
@@ -559,14 +592,14 @@ class MediaCache {
       return dest;
     } on DioException catch (e) {
       if (!CancelToken.isCancel(e)) {
-        mainLog.w('MediaCache: failed to fetch $url', e);
+        mainLog.w('MediaCache: failed to fetch $key', e);
       }
       return null;
     } on FileSystemException catch (e) {
-      mainLog.w('MediaCache: failed to write the cache for $url', e);
+      mainLog.w('MediaCache: failed to write the cache for $key', e);
       return null;
     } catch (e, stack) {
-      mainLog.w('MediaCache: failed to cache $url', e, stack);
+      mainLog.w('MediaCache: failed to cache $key', e, stack);
       return null;
     } finally {
       final leftover = temp;
@@ -577,6 +610,7 @@ class MediaCache {
           // A partial left behind is pruned on the next load.
         }
       }
+      if (tempName != null) _activeTemps.remove(tempName);
     }
   }
 
@@ -599,6 +633,20 @@ class MediaCache {
         mainLog.w('MediaCache: failed to evict ${entry.file}', e);
       }
     }
+  }
+
+  /// Drops removal marks no revision check can reach any more.
+  ///
+  /// A mark is only ever compared against the start of a [cache] call still
+  /// running, so the ones older than every such call are dead weight: keeping
+  /// them would grow the map by one entry per cancelled URL for the session.
+  void _trimRemovedRevisions() {
+    if (_removedRevisions.isEmpty) return;
+    var oldest = _revision;
+    for (final started in _pendingStarts) {
+      if (started < oldest) oldest = started;
+    }
+    _removedRevisions.removeWhere((_, revision) => revision < oldest);
   }
 
   Future<void> _ensureLoaded() async {
@@ -655,7 +703,7 @@ class MediaCache {
       final base = p.basename(entity.path);
       if (base == _indexName) continue;
       if (keep.contains(base)) continue;
-      if (_cancelTokens.keys.any((k) => base.startsWith('$k.part'))) continue;
+      if (_activeTemps.contains(base)) continue;
       try {
         await entity.delete();
       } catch (e) {

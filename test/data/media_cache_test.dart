@@ -390,6 +390,55 @@ void main() {
     expect((await cache.stats()).count, 0);
   });
 
+  test('a cancelled transfer leaves the file of a newer one alone', () async {
+    const url = 'https://cdn.test/file/1.mp4';
+    final bytes = _mp4();
+    final bodies = <StreamController<Uint8List>>[];
+    final started = [Completer<void>(), Completer<void>()];
+    var requestIndex = 0;
+    final adapter = _FakeAdapter((_) {
+      final index = requestIndex++;
+      final body = StreamController<Uint8List>();
+      bodies.add(body);
+      started[index].complete();
+      return ResponseBody(
+        body.stream,
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['video/mp4'],
+          Headers.contentLengthHeader: ['1024'],
+        },
+      );
+    });
+    final cache = buildCache(_dio(adapter));
+
+    final first = cache.cache(url, {});
+    await started[0].future;
+    bodies[0].add(Uint8List.sublistView(bytes, 0, 512));
+    await Future<void>.delayed(Duration.zero);
+    cache.cancel(url);
+
+    final second = cache.cache(url, {});
+    await started[1].future;
+    bodies[1].add(Uint8List.sublistView(bytes, 0, 512));
+    await Future<void>.delayed(Duration.zero);
+
+    // The cancelled transfer drains only now: its cleanup must not delete the
+    // partial the newer transfer is still writing.
+    bodies[0].add(Uint8List.sublistView(bytes, 512, 1024));
+    await bodies[0].close();
+    expect(await first, isNull);
+
+    bodies[1].add(Uint8List.sublistView(bytes, 512, 1024));
+    await bodies[1].close();
+
+    final stored = await second;
+    expect(stored, isNotNull);
+    expect(stored!.readAsBytesSync(), bytes);
+    expect(await cache.lookup(url), isNotNull);
+    expect((await cache.stats()).count, 1);
+  });
+
   test('clear stops a transfer that is still running', () async {
     const url = 'https://cdn.test/file/1.mp4';
     final body = StreamController<Uint8List>();
