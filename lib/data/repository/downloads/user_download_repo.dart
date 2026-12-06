@@ -8,12 +8,12 @@ import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
 import 'package:boorusphere/domain/repository/downloads_repo.dart';
+import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:boorusphere/pigeon/storage_util.pi.dart';
 import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/media_file.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart' as sqflite;
@@ -24,11 +24,14 @@ class UserDownloadsRepo implements DownloadsRepo {
     required this.progressBox,
     Future<String?> Function()? downloadDir,
     Future<Set<String>> Function()? nativeTaskIds,
+    NativeDownloader? nativeDownloader,
   }) : _downloadDir = downloadDir ?? _downloadDirOrNull,
-       _nativeTaskIds = nativeTaskIds ?? _loadNativeTaskIds;
+       _nativeDownloader = nativeDownloader ?? NativeDownloader(),
+       _nativeTaskIdsOverride = nativeTaskIds;
 
   final Box<DownloadEntry> entryBox;
   final Box<DownloadProgress> progressBox;
+  final NativeDownloader _nativeDownloader;
 
   /// Where the media files live, resolved for an import. Injected so a test
   /// can point at a temporary folder instead of the platform storage.
@@ -36,7 +39,13 @@ class UserDownloadsRepo implements DownloadsRepo {
 
   /// Ids of the native tasks this install still tracks. A restored record
   /// must not replace one of them: the running task owns its row.
-  final Future<Set<String>> Function() _nativeTaskIds;
+  final Future<Set<String>> Function()? _nativeTaskIdsOverride;
+
+  Future<Set<String>> _nativeTaskIds() {
+    final override = _nativeTaskIdsOverride;
+    if (override != null) return override();
+    return _loadNativeTaskIds(_nativeDownloader);
+  }
 
   @override
   Iterable<DownloadEntry> getEntries() => entryBox.values;
@@ -83,34 +92,32 @@ class UserDownloadsRepo implements DownloadsRepo {
     final completedTaskIds = <String>{};
     final incompleteTaskIds = <String>{};
     try {
-      final tasks = await FlutterDownloader.loadTasks();
-      if (tasks != null) {
-        final removable = <DownloadTask>[];
-        for (final task in tasks) {
-          if (!owned.contains(task.taskId)) {
-            continue;
-          }
-          if (_isUpdaterTask(task.filename)) {
-            kept.add(task.taskId);
-            mainLog.d('Downloads: keeping ${task.taskId} (${task.filename})');
-            continue;
-          }
-          if (task.status == DownloadTaskStatus.complete) {
-            completedTaskIds.add(task.taskId);
-          } else {
-            incompleteTaskIds.add(task.taskId);
-          }
-          removable.add(task);
+      final tasks = await _nativeDownloader.loadTasks();
+      final removable = <NativeDownloadTask>[];
+      for (final task in tasks) {
+        if (!owned.contains(task.taskId)) {
+          continue;
         }
-        await Future.wait(
-          removable.map(
-            (task) => FlutterDownloader.remove(
-              taskId: task.taskId,
-              shouldDeleteContent: task.status != DownloadTaskStatus.complete,
-            ),
-          ),
-        );
+        if (_isUpdaterTask(task.fileName)) {
+          kept.add(task.taskId);
+          mainLog.d('Downloads: keeping ${task.taskId} (${task.fileName})');
+          continue;
+        }
+        if (task.status == NativeDownloadStatus.complete) {
+          completedTaskIds.add(task.taskId);
+        } else {
+          incompleteTaskIds.add(task.taskId);
+        }
+        removable.add(task);
       }
+      await Future.wait(
+        removable.map(
+          (task) => _nativeDownloader.remove(
+            task.taskId,
+            task.status != NativeDownloadStatus.complete,
+          ),
+        ),
+      );
     } catch (e, stack) {
       mainLog.e('Downloads: failed to clear native tasks', e, stack);
     }
@@ -332,9 +339,10 @@ class UserDownloadsRepo implements DownloadsRepo {
   static const String entryKey = 'downloads';
   static const String progressKey = 'download_progresses';
 
-  static Future<void> prepare() async {
+  static Future<void> prepare({NativeDownloader? nativeDownloader}) async {
     final entryBox = await Hive.openBox<DownloadEntry>(entryKey);
     final progressBox = await Hive.openBox<DownloadProgress>(progressKey);
+    final downloader = nativeDownloader ?? NativeDownloader();
     // The boxes above carry everything the rest of the app reads, while the
     // steps below only enrich them. A locked or corrupt native task database,
     // an unreachable storage path or a failing plugin channel has to leave a
@@ -347,13 +355,10 @@ class UserDownloadsRepo implements DownloadsRepo {
       'import native download tasks',
       () => _migrateProgresses(progressBox),
     );
-    await _guard(
-      'initialize the download plugin',
-      FlutterDownloader.initialize,
-    );
+    await _guard('initialize the download worker', downloader.initialize);
     await _guard(
       'reconcile download progress',
-      () => _syncProgresses(entryBox, progressBox),
+      () => _syncProgresses(entryBox, progressBox, downloader),
     );
   }
 }
@@ -414,9 +419,10 @@ Future<String> _downloadDir() async {
 Future<void> _syncProgresses(
   Box<DownloadEntry> entryBox,
   Box<DownloadProgress> progressBox,
+  NativeDownloader downloader,
 ) async {
-  final tasks = await FlutterDownloader.loadTasks();
-  if (tasks == null) return;
+  final tasks = await downloader.loadTasks();
+  if (tasks.isEmpty && entryBox.isEmpty && progressBox.isEmpty) return;
 
   final byId = {for (final task in tasks) task.taskId: task};
   final updates = <String, DownloadProgress>{};
@@ -648,10 +654,10 @@ Future<String?> _downloadDirOrNull() async {
   }
 }
 
-Future<Set<String>> _loadNativeTaskIds() async {
+Future<Set<String>> _loadNativeTaskIds(NativeDownloader downloader) async {
   try {
-    final tasks = await FlutterDownloader.loadTasks();
-    return tasks?.map((it) => it.taskId).toSet() ?? const {};
+    final tasks = await downloader.loadTasks();
+    return tasks.map((it) => it.taskId).toSet();
   } catch (e, stack) {
     mainLog.e('Downloads: failed to read the native tasks', e, stack);
     return const {};

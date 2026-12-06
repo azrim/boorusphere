@@ -14,13 +14,14 @@ import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/domain/repository/downloads_repo.dart';
 import 'package:boorusphere/domain/repository/settings_repo.dart';
 import 'package:boorusphere/domain/repository/version_repo.dart';
+import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:boorusphere/pigeon/storage_util.pi.dart';
 import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
+import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -102,113 +103,127 @@ class _FakeVersionRepo implements VersionRepo {
   Future<AppVersion> fetch() async => current;
 }
 
-class _FakeNativeDownloader {
-  final Map<String, Map<String, Object?>> tasks = {};
+class _FakeNativeDownloader extends NativeDownloader {
+  final Map<String, NativeDownloadTask> tasks = {};
   final List<({String taskId, bool shouldDeleteContent})> removed = [];
-  final List<Map<String, Object?>> enqueued = [];
+  final List<EnqueueDownloadRequest> enqueued = [];
   Future<void> Function(String taskId)? onPause;
   int _nextId = 1;
 
   void seedTask({
     required String id,
-    required int status,
+    required NativeDownloadStatus status,
     required String url,
     required String fileName,
     required String savedDir,
     int progress = 0,
   }) {
-    tasks[id] = {
-      'task_id': id,
-      'status': status,
-      'progress': progress,
-      'url': url,
-      'file_name': fileName,
-      'saved_dir': savedDir,
-      'time_created': 1000,
-      'allow_cellular': true,
-    };
+    tasks[id] = NativeDownloadTask(
+      taskId: id,
+      status: status,
+      progress: progress,
+      url: url,
+      fileName: fileName,
+      savedDir: savedDir,
+      timeCreated: 1000,
+    );
   }
 
-  Future<Object?> handle(MethodCall call) async {
-    switch (call.method) {
-      case 'initialize':
-        return null;
-      case 'enqueue':
-        final args = Map<String, Object?>.from(call.arguments as Map);
-        final id = 'task-${_nextId++}';
-        enqueued.add(args);
-        tasks[id] = {
-          'task_id': id,
-          'status': DownloadTaskStatus.enqueued.index,
-          'progress': 0,
-          'url': args['url'],
-          'file_name': args['file_name'],
-          'saved_dir': args['saved_dir'],
-          'time_created': 2000,
-          'allow_cellular': true,
-        };
-        return id;
-      case 'loadTasks':
-        return tasks.values.toList();
-      case 'remove':
-        final args = Map<String, Object?>.from(call.arguments as Map);
-        final id = args['task_id']! as String;
-        final shouldDelete = args['should_delete_content'] as bool? ?? false;
-        removed.add((taskId: id, shouldDeleteContent: shouldDelete));
-        final task = tasks.remove(id);
-        if (shouldDelete && task != null) {
-          final file = File(
-            p.join(task['saved_dir']! as String, task['file_name']! as String),
-          );
-          if (file.existsSync()) file.deleteSync();
-        }
-        return null;
-      case 'pause':
-        final args = Map<String, Object?>.from(call.arguments as Map);
-        final id = args['task_id']! as String;
-        final hook = onPause;
-        if (hook != null) {
-          await hook(id);
-        }
-        return null;
-      case 'retry':
-        final args = Map<String, Object?>.from(call.arguments as Map);
-        final id = args['task_id']! as String;
-        final task = tasks[id];
-        if (task == null) {
-          throw PlatformException(code: 'invalid_task_id');
-        }
-        final status = task['status']! as int;
-        if (status != DownloadTaskStatus.failed.index &&
-            status != DownloadTaskStatus.canceled.index) {
-          throw PlatformException(code: 'invalid_status');
-        }
-        final newId = 'task-${_nextId++}';
-        tasks.remove(id);
-        tasks[newId] = {
-          ...task,
-          'task_id': newId,
-          'status': DownloadTaskStatus.enqueued.index,
-        };
-        return newId;
-      case 'cancel':
-        final args = Map<String, Object?>.from(call.arguments as Map);
-        final id = args['task_id']! as String;
-        final task = tasks[id];
-        if (task != null) {
-          task['status'] = DownloadTaskStatus.canceled.index;
-        }
-        return null;
-      default:
-        return null;
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<String?> enqueue(EnqueueDownloadRequest request) async {
+    final id = 'task-${_nextId++}';
+    enqueued.add(request);
+    tasks[id] = NativeDownloadTask(
+      taskId: id,
+      status: NativeDownloadStatus.enqueued,
+      progress: 0,
+      url: request.url,
+      fileName: request.fileName,
+      savedDir: request.savedDir,
+      timeCreated: 2000,
+    );
+    return id;
+  }
+
+  @override
+  Future<List<NativeDownloadTask>> loadTasks() async => tasks.values.toList();
+
+  @override
+  Future<List<NativeDownloadTask>> loadApkTasks() async => tasks.values
+      .where((it) => (it.fileName ?? '').toLowerCase().endsWith('.apk'))
+      .toList();
+
+  @override
+  Future<void> remove(String taskId, bool shouldDeleteContent) async {
+    removed.add((taskId: taskId, shouldDeleteContent: shouldDeleteContent));
+    final task = tasks.remove(taskId);
+    if (shouldDeleteContent && task != null) {
+      final file = File(p.join(task.savedDir, task.fileName ?? ''));
+      if (file.existsSync()) file.deleteSync();
     }
   }
+
+  @override
+  Future<void> pause(String taskId) async {
+    final hook = onPause;
+    if (hook != null) {
+      await hook(taskId);
+    }
+  }
+
+  @override
+  Future<String?> resume(String taskId) async => null;
+
+  @override
+  Future<String?> retry(String taskId) async {
+    final task = tasks[taskId];
+    if (task == null) {
+      throw PlatformException(code: 'invalid_task_id');
+    }
+    if (task.status != NativeDownloadStatus.failed &&
+        task.status != NativeDownloadStatus.canceled) {
+      throw PlatformException(code: 'invalid_status');
+    }
+    final newId = 'task-${_nextId++}';
+    tasks.remove(taskId);
+    tasks[newId] = NativeDownloadTask(
+      taskId: newId,
+      status: NativeDownloadStatus.enqueued,
+      progress: task.progress,
+      url: task.url,
+      fileName: task.fileName,
+      savedDir: task.savedDir,
+      timeCreated: task.timeCreated,
+    );
+    return newId;
+  }
+
+  @override
+  Future<void> cancel(String taskId) async {
+    final task = tasks[taskId];
+    if (task != null) {
+      tasks[taskId] = NativeDownloadTask(
+        taskId: task.taskId,
+        status: NativeDownloadStatus.canceled,
+        progress: task.progress,
+        url: task.url,
+        fileName: task.fileName,
+        savedDir: task.savedDir,
+        timeCreated: task.timeCreated,
+      );
+    }
+  }
+
+  @override
+  Future<bool> open(String taskId) async => true;
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const downloaderChannel = MethodChannel('vn.hunghd/downloader');
   const permissionChannel = MethodChannel(
     'flutter.baseflow.com/permissions/methods',
   );
@@ -234,7 +249,6 @@ void main() {
 
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(downloaderChannel, native.handle);
     messenger.setMockMethodCallHandler(permissionChannel, (call) async {
       if (call.method == 'requestPermissions') {
         final codes = call.arguments as List;
@@ -250,13 +264,10 @@ void main() {
       (_) async => <Object?>[null],
     );
 
-    if (!FlutterDownloader.initialized) {
-      await FlutterDownloader.initialize();
-    }
-
     container = ProviderContainer(
       overrides: [
         downloadsRepoProvider.overrideWithValue(repo),
+        nativeDownloaderProvider.overrideWithValue(native),
         sharedStorageHandleProvider.overrideWithValue(storage),
         settingsRepoProvider.overrideWithValue(settingsRepo),
         versionRepoProvider.overrideWithValue(_FakeVersionRepo()),
@@ -269,7 +280,6 @@ void main() {
     container.dispose();
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(downloaderChannel, null);
     messenger.setMockMethodCallHandler(permissionChannel, null);
     messenger.setMockDecodedMessageHandler<Object?>(scanMediaChannel, null);
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
@@ -332,7 +342,7 @@ void main() {
         );
         native.seedTask(
           id: 't1',
-          status: DownloadTaskStatus.complete.index,
+          status: NativeDownloadStatus.complete,
           url: 'https://cdn.example.test/sample.jpg',
           fileName: 'sample.jpg',
           savedDir: storage.path,
@@ -363,7 +373,7 @@ void main() {
         expect(retried, isTrue);
         expect(native.enqueued, hasLength(1));
         expect(
-          native.enqueued.single['url'],
+          native.enqueued.single.url,
           'https://cdn.example.test/sample.jpg',
         );
         expect(
@@ -400,7 +410,7 @@ void main() {
         );
         native.seedTask(
           id: 'apk-1',
-          status: DownloadTaskStatus.complete.index,
+          status: NativeDownloadStatus.complete,
           url: 'https://example.test/$apkName',
           fileName: apkName,
           savedDir: apkDir.path,
@@ -449,7 +459,7 @@ void main() {
         );
         native.seedTask(
           id: 't1',
-          status: DownloadTaskStatus.complete.index,
+          status: NativeDownloadStatus.complete,
           url: 'https://cdn.example.test/bad.jpg',
           fileName: 'bad.jpg',
           savedDir: storage.path,
@@ -500,7 +510,7 @@ void main() {
         );
         native.seedTask(
           id: 't2',
-          status: DownloadTaskStatus.complete.index,
+          status: NativeDownloadStatus.complete,
           url: 'https://cdn.example.test/bad2.jpg',
           fileName: 'bad2.jpg',
           savedDir: storage.path,
@@ -543,7 +553,7 @@ void main() {
 
       expect(retried, isTrue);
       expect(native.enqueued, hasLength(1));
-      expect(native.enqueued.single['file_name'], 'image.jpg');
+      expect(native.enqueued.single.fileName, 'image.jpg');
       expect(
         container.read(downloadEntryStateProvider).single.dest,
         'image.jpg',
@@ -571,7 +581,7 @@ void main() {
       );
       native.seedTask(
         id: 't-paused',
-        status: DownloadTaskStatus.paused.index,
+        status: NativeDownloadStatus.paused,
         url: 'https://cdn.example.test/paused.jpg',
         fileName: 'paused.jpg',
         savedDir: storage.path,
@@ -610,7 +620,7 @@ void main() {
         );
         native.seedTask(
           id: 't-del',
-          status: DownloadTaskStatus.paused.index,
+          status: NativeDownloadStatus.paused,
           url: 'https://cdn.example.test/del.jpg',
           fileName: 'del.jpg',
           savedDir: storage.path,
@@ -651,7 +661,7 @@ void main() {
         );
         native.seedTask(
           id: 't-pausing',
-          status: DownloadTaskStatus.running.index,
+          status: NativeDownloadStatus.running,
           url: 'https://cdn.example.test/pausing.jpg',
           fileName: 'pausing.jpg',
           savedDir: storage.path,
@@ -704,7 +714,7 @@ void main() {
         );
         native.seedTask(
           id: 't-race',
-          status: DownloadTaskStatus.paused.index,
+          status: NativeDownloadStatus.paused,
           url: 'https://cdn.example.test/race.jpg',
           fileName: 'race.jpg',
           savedDir: storage.path,
@@ -779,7 +789,7 @@ void main() {
       );
       native.seedTask(
         id: 't-dup',
-        status: DownloadTaskStatus.failed.index,
+        status: NativeDownloadStatus.failed,
         url: 'https://cdn.example.test/dup.jpg',
         fileName: 'dup.jpg',
         savedDir: storage.path,

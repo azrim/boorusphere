@@ -9,10 +9,11 @@ import 'package:boorusphere/data/repository/downloads/entity/download_progress.d
 import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
 import 'package:boorusphere/data/repository/version/entity/app_version.dart';
 import 'package:boorusphere/domain/provider.dart';
+import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
+import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/utils/apk_file.dart';
 import 'package:boorusphere/utils/logger.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -46,14 +47,11 @@ class AppUpdater extends _$AppUpdater {
   @override
   String build() => '';
 
-  Future<List<DownloadTask>> _apkTasks() async {
-    final tasks = await FlutterDownloader.loadTasksWithRawQuery(
-      query: 'SELECT * FROM task WHERE file_name LIKE \'%.apk\'',
-    );
-    return tasks ?? const [];
+  Future<List<NativeDownloadTask>> _apkTasks() {
+    return ref.read(nativeDownloaderProvider).loadApkTasks();
   }
 
-  /// Picks up the update task the plugin kept across a restart.
+  /// Picks up the update task the worker kept across a restart.
   ///
   /// Without this the button reads "Download" after every start even when the
   /// APK is already on disk, and a tap would delete that file and start over.
@@ -68,11 +66,11 @@ class AppUpdater extends _$AppUpdater {
       final latest = tasks.reduce(
         (a, b) => a.timeCreated >= b.timeCreated ? a : b,
       );
-      final fileName = latest.filename;
+      final fileName = latest.fileName;
       if (fileName == null || fileName.isEmpty) return;
 
       final apkFile = File(path.join(latest.savedDir, fileName));
-      if (latest.status == DownloadTaskStatus.complete &&
+      if (latest.status == NativeDownloadStatus.complete &&
           !isValidApkFile(apkFile)) {
         mainLog.w(
           'AppUpdater: restored completed APK is missing or invalid, clearing',
@@ -129,13 +127,11 @@ class AppUpdater extends _$AppUpdater {
   Future<void> clear() async {
     state = '';
     try {
+      final downloader = ref.read(nativeDownloaderProvider);
       final tasks = await _apkTasks();
       for (final task in tasks) {
         await ref.read(downloadEntryStateProvider.notifier).remove(task.taskId);
-        await FlutterDownloader.remove(
-          taskId: task.taskId,
-          shouldDeleteContent: true,
-        );
+        await downloader.remove(task.taskId, true);
       }
     } catch (e, stack) {
       mainLog.e('AppUpdater: failed to clear the update task', e, stack);
@@ -182,16 +178,20 @@ class AppUpdater extends _$AppUpdater {
       }
 
       final versionRepo = ref.read(versionRepoProvider);
-      final taskId = await FlutterDownloader.enqueue(
-        url: url,
-        fileName: fileName,
-        savedDir: _savedDir,
-        showNotification: true,
-        openFileFromNotification: true,
-        headers: HeadersFactory.builder()
-            .setUserAgent(versionRepo.current)
-            .build(),
-      );
+      final taskId = await ref
+          .read(nativeDownloaderProvider)
+          .enqueue(
+            EnqueueDownloadRequest(
+              url: url,
+              fileName: fileName,
+              savedDir: _savedDir,
+              showNotification: true,
+              openFileFromNotification: true,
+              headers: HeadersFactory.builder()
+                  .setUserAgent(versionRepo.current)
+                  .build(),
+            ),
+          );
       if (taskId == null) return;
 
       await ref
@@ -246,8 +246,8 @@ class AppUpdater extends _$AppUpdater {
     }
 
     try {
-      final success = await FlutterDownloader.open(taskId: taskId);
-      if (success != true) {
+      final success = await ref.read(nativeDownloaderProvider).open(taskId);
+      if (!success) {
         mainLog.w('AppUpdater: open returned $success, clearing');
         await clear();
       }

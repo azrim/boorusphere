@@ -7,8 +7,8 @@ import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
 import 'package:boorusphere/data/repository/downloads/user_download_repo.dart';
+import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as p;
@@ -307,55 +307,41 @@ void main() {
   });
 
   group('UserDownloadsRepo.clearEntries', () {
-    const downloaderChannel = MethodChannel('vn.hunghd/downloader');
-    late List<Map<String, Object?>> nativeTasks;
+    late List<NativeDownloadTask> nativeTasks;
     late List<({String id, bool shouldDelete})> removedCalls;
+    late bool failLoadTasks;
+    late UserDownloadsRepo clearRepo;
 
     setUp(() async {
       nativeTasks = [];
       removedCalls = [];
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(downloaderChannel, (call) async {
-        switch (call.method) {
-          case 'initialize':
-            return null;
-          case 'loadTasks':
-            return nativeTasks;
-          case 'remove':
-            final args = Map<String, Object?>.from(call.arguments as Map);
-            final id = args['task_id']! as String;
-            final shouldDelete =
-                args['should_delete_content'] as bool? ?? false;
-            removedCalls.add((id: id, shouldDelete: shouldDelete));
-            if (shouldDelete) {
-              final task = nativeTasks
-                  .where((it) => it['task_id'] == id)
-                  .firstOrNull;
-              if (task != null) {
-                final f = File(
-                  p.join(
-                    task['saved_dir']! as String,
-                    task['file_name']! as String,
-                  ),
-                );
-                if (f.existsSync()) f.deleteSync();
-              }
+      failLoadTasks = false;
+      final fakeDownloader = _FakeClearDownloader(
+        onLoadTasks: () async {
+          if (failLoadTasks) {
+            throw PlatformException(code: 'db_error');
+          }
+          return List.of(nativeTasks);
+        },
+        onRemove: (id, shouldDelete) async {
+          removedCalls.add((id: id, shouldDelete: shouldDelete));
+          if (shouldDelete) {
+            final task = nativeTasks.where((it) => it.taskId == id).firstOrNull;
+            if (task != null) {
+              final f = File(p.join(task.savedDir, task.fileName ?? ''));
+              if (f.existsSync()) f.deleteSync();
             }
-            nativeTasks.removeWhere((it) => it['task_id'] == id);
-            return null;
-          default:
-            return null;
-        }
-      });
-      if (!FlutterDownloader.initialized) {
-        await FlutterDownloader.initialize();
-      }
-    });
-
-    tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(downloaderChannel, null);
+          }
+          nativeTasks.removeWhere((it) => it.taskId == id);
+        },
+      );
+      clearRepo = UserDownloadsRepo(
+        entryBox: entryBox,
+        progressBox: progressBox,
+        downloadDir: () async => root.path,
+        nativeTaskIds: () async => nativeIds,
+        nativeDownloader: fakeDownloader,
+      );
     });
 
     test(
@@ -423,49 +409,45 @@ void main() {
         });
 
         nativeTasks.addAll([
-          {
-            'task_id': 't-done',
-            'status': DownloadTaskStatus.complete.index,
-            'progress': 100,
-            'url': 'https://example.test/done.jpg',
-            'file_name': 'done.jpg',
-            'saved_dir': dir.path,
-            'time_created': 1,
-            'allow_cellular': true,
-          },
-          {
-            'task_id': 't-paused',
-            'status': DownloadTaskStatus.paused.index,
-            'progress': 50,
-            'url': 'https://example.test/paused.jpg',
-            'file_name': 'paused.jpg',
-            'saved_dir': dir.path,
-            'time_created': 2,
-            'allow_cellular': true,
-          },
-          {
-            'task_id': 't-running',
-            'status': DownloadTaskStatus.running.index,
-            'progress': 25,
-            'url': 'https://example.test/running.jpg',
-            'file_name': 'running.jpg',
-            'saved_dir': dir.path,
-            'time_created': 3,
-            'allow_cellular': true,
-          },
-          {
-            'task_id': 't-apk',
-            'status': DownloadTaskStatus.running.index,
-            'progress': 40,
-            'url': 'https://example.test/update.apk',
-            'file_name': 'update.apk',
-            'saved_dir': root.path,
-            'time_created': 4,
-            'allow_cellular': true,
-          },
+          NativeDownloadTask(
+            taskId: 't-done',
+            status: NativeDownloadStatus.complete,
+            progress: 100,
+            url: 'https://example.test/done.jpg',
+            fileName: 'done.jpg',
+            savedDir: dir.path,
+            timeCreated: 1,
+          ),
+          NativeDownloadTask(
+            taskId: 't-paused',
+            status: NativeDownloadStatus.paused,
+            progress: 50,
+            url: 'https://example.test/paused.jpg',
+            fileName: 'paused.jpg',
+            savedDir: dir.path,
+            timeCreated: 2,
+          ),
+          NativeDownloadTask(
+            taskId: 't-running',
+            status: NativeDownloadStatus.running,
+            progress: 25,
+            url: 'https://example.test/running.jpg',
+            fileName: 'running.jpg',
+            savedDir: dir.path,
+            timeCreated: 3,
+          ),
+          NativeDownloadTask(
+            taskId: 't-apk',
+            status: NativeDownloadStatus.running,
+            progress: 40,
+            url: 'https://example.test/update.apk',
+            fileName: 'update.apk',
+            savedDir: root.path,
+            timeCreated: 4,
+          ),
         ]);
 
-        final kept = await repo.clearEntries();
+        final kept = await clearRepo.clearEntries();
 
         expect(kept, {'t-apk'});
         expect(entryBox.keys, ['t-apk']);
@@ -485,14 +467,9 @@ void main() {
     );
 
     test(
-      'keeps Post.appReserved entries even when native loadTasks returns null',
+      'keeps Post.appReserved entries even when native loadTasks fails',
       () async {
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(downloaderChannel, (call) async {
-          if (call.method == 'loadTasks') return null;
-          return null;
-        });
+        failLoadTasks = true;
 
         await entryBox.putAll({
           'user-1': const DownloadEntry(
@@ -507,11 +484,25 @@ void main() {
           ),
         });
 
-        final kept = await repo.clearEntries();
+        final kept = await clearRepo.clearEntries();
 
         expect(kept, {'apk-1'});
         expect(entryBox.keys, ['apk-1']);
       },
     );
   });
+}
+
+class _FakeClearDownloader extends NativeDownloader {
+  _FakeClearDownloader({required this.onLoadTasks, required this.onRemove});
+
+  final Future<List<NativeDownloadTask>> Function() onLoadTasks;
+  final Future<void> Function(String taskId, bool shouldDeleteContent) onRemove;
+
+  @override
+  Future<List<NativeDownloadTask>> loadTasks() => onLoadTasks();
+
+  @override
+  Future<void> remove(String taskId, bool shouldDeleteContent) =>
+      onRemove(taskId, shouldDeleteContent);
 }

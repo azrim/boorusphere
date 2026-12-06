@@ -10,10 +10,12 @@ import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
 import 'package:boorusphere/domain/provider.dart';
+import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:boorusphere/pigeon/storage_util.pi.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/provider/cache.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
+import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/download_setting_state.dart';
 import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
@@ -22,7 +24,6 @@ import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -71,7 +72,7 @@ class Downloader {
   /// (e.g. a listener event and [pause]) share one validation pass.
   final _settling = <String, Future<bool>>{};
 
-  /// Original download URLs remembered across [FlutterDownloader.remove] when
+  /// Original download URLs remembered across native task removal when
   /// [settleCompleted] rejects a task, so [retry] can re-enqueue variant URLs.
   final _rejectedUrls = <String, String>{};
 
@@ -474,13 +475,16 @@ class Downloader {
       }
     }
 
-    final taskId = await FlutterDownloader.enqueue(
-      url: fileUrl,
-      fileName: fileName,
-      savedDir: savedDir,
-      showNotification: true,
-      openFileFromNotification: true,
-      headers: headers,
+    final nativeDownloader = ref.read(nativeDownloaderProvider);
+    final taskId = await nativeDownloader.enqueue(
+      EnqueueDownloadRequest(
+        url: fileUrl,
+        fileName: fileName,
+        savedDir: savedDir,
+        showNotification: true,
+        openFileFromNotification: true,
+        headers: headers,
+      ),
     );
 
     if (taskId != null) {
@@ -497,10 +501,7 @@ class Downloader {
         // row points. The task and whatever it already wrote are removed.
         mainLog.e('Downloader: failed to record the task $taskId', e, stack);
         try {
-          await FlutterDownloader.remove(
-            taskId: taskId,
-            shouldDeleteContent: true,
-          );
+          await nativeDownloader.remove(taskId, true);
         } catch (e, stack) {
           mainLog.e('Downloader: failed to drop the task $taskId', e, stack);
         }
@@ -555,7 +556,7 @@ class Downloader {
           .getById(id);
       var task = _hasNativeTask(id) ? await _taskById(id) : null;
       if (task != null &&
-          task.status == DownloadTaskStatus.complete &&
+          task.status == NativeDownloadStatus.complete &&
           !currentProgress.status.isFailed &&
           !currentProgress.status.isCanceled) {
         if (await settleCompleted(
@@ -572,10 +573,10 @@ class Downloader {
       }
       String? newId;
       if (task != null &&
-          (task.status == DownloadTaskStatus.failed ||
-              task.status == DownloadTaskStatus.canceled)) {
+          (task.status == NativeDownloadStatus.failed ||
+              task.status == NativeDownloadStatus.canceled)) {
         try {
-          newId = await FlutterDownloader.retry(taskId: id);
+          newId = await ref.read(nativeDownloaderProvider).retry(id);
         } catch (e, stack) {
           mainLog.w('Downloader: the platform cannot retry $id', e, stack);
         }
@@ -758,10 +759,7 @@ class Downloader {
           _rejectedUrls[progress.id] = recordedUrl;
         }
         try {
-          await FlutterDownloader.remove(
-            taskId: progress.id,
-            shouldDeleteContent: true,
-          );
+          await ref.read(nativeDownloaderProvider).remove(progress.id, true);
         } catch (e, stack) {
           mainLog.e(
             'Downloader: failed to clear rejected task ${progress.id}',
@@ -932,9 +930,9 @@ class Downloader {
   /// terminal states a second chance; a row the app already settled is not
   /// touched, so its own answer stands.
   Future<void> catchUp() async {
-    final List<DownloadTask>? tasks;
+    final List<NativeDownloadTask> tasks;
     try {
-      tasks = await FlutterDownloader.loadTasks();
+      tasks = await ref.read(nativeDownloaderProvider).loadTasks();
     } catch (e, stack) {
       mainLog.e(
         'Downloads: failed to read the tasks for the catch-up',
@@ -943,7 +941,6 @@ class Downloader {
       );
       return;
     }
-    if (tasks == null) return;
 
     for (final task in tasks) {
       final progress = ref
@@ -1037,7 +1034,7 @@ class Downloader {
     if (!progress.status.isDownloading) return;
 
     try {
-      await FlutterDownloader.pause(taskId: id);
+      await ref.read(nativeDownloaderProvider).pause(id);
     } catch (e, stack) {
       mainLog.e('Downloader: failed to pause $id', e, stack);
     }
@@ -1058,7 +1055,7 @@ class Downloader {
     }
     if (ref.read(downloadEntryStateProvider).getById(id).id.isEmpty) return;
 
-    if (task != null && task.status != DownloadTaskStatus.undefined) {
+    if (task != null && task.status != NativeDownloadStatus.undefined) {
       final status = downloadStatusOf(task.status);
       if (status.isDownloaded) {
         await settleCompleted(
@@ -1071,9 +1068,9 @@ class Downloader {
         );
         return;
       }
-      // If the task in SQLite is still running, FlutterDownloaderPlugin.pause
-      // has signaled cancellation but the worker has not exited inputStream.read
-      // yet. Do not overwrite the paused status with downloading.
+      // If the task in SQLite is still running, the native pause has signaled
+      // cancellation but the worker has not exited inputStream.read yet. Do
+      // not overwrite the paused status with downloading.
       final effectiveStatus = status.isDownloading
           ? DownloadStatus.paused
           : status;
@@ -1129,7 +1126,7 @@ class Downloader {
 
       String? newId;
       try {
-        newId = await FlutterDownloader.resume(taskId: id);
+        newId = await ref.read(nativeDownloaderProvider).resume(id);
       } catch (e, stack) {
         mainLog.e('Downloader: failed to resume $id', e, stack);
       }
@@ -1139,7 +1136,7 @@ class Downloader {
         // wait rather than re-enqueuing and destroying partial bytes.
         final currentTask = await _taskById(id);
         if (currentTask != null &&
-            currentTask.status == DownloadTaskStatus.running) {
+            currentTask.status == NativeDownloadStatus.running) {
           mainLog.w(
             'Downloader: task $id is still stopping, skipping re-enqueue',
           );
@@ -1185,7 +1182,10 @@ class Downloader {
   ///
   /// Reports whether a replacement download was started. A false leaves the
   /// old record in place, so the user still has something to retry from.
-  Future<bool> _reenqueue(DownloadEntry entry, {DownloadTask? task}) async {
+  Future<bool> _reenqueue(
+    DownloadEntry entry, {
+    NativeDownloadTask? task,
+  }) async {
     if (entry.post.isReserved) return false;
 
     task ??= _hasNativeTask(entry.id) ? await _taskById(entry.id) : null;
@@ -1201,10 +1201,7 @@ class Downloader {
     }
 
     if (task != null) {
-      await FlutterDownloader.remove(
-        taskId: entry.id,
-        shouldDeleteContent: false,
-      );
+      await ref.read(nativeDownloaderProvider).remove(entry.id, false);
     }
     // Whatever the failed attempt left is either partial or not media at all,
     // unless another live entry already points to the same destination.
@@ -1243,10 +1240,9 @@ class Downloader {
     return post.previewFile;
   }
 
-  Future<DownloadTask?> _taskById(String id) async {
+  Future<NativeDownloadTask?> _taskById(String id) async {
     try {
-      final tasks = await FlutterDownloader.loadTasks();
-      if (tasks == null) return null;
+      final tasks = await ref.read(nativeDownloaderProvider).loadTasks();
       for (final task in tasks) {
         if (task.taskId == id) return task;
       }
@@ -1270,13 +1266,13 @@ class Downloader {
     final wasPausedInApp = initialProgress.status.isPaused;
 
     final task = await _taskById(id);
-    if (task != null && task.status == DownloadTaskStatus.complete) {
+    if (task != null && task.status == NativeDownloadStatus.complete) {
       return;
     }
 
     // The task row is left in place: retry() re-enqueues from it, and boot
     // reconciliation reads a canceled row back as canceled.
-    await FlutterDownloader.cancel(taskId: id);
+    await ref.read(nativeDownloaderProvider).cancel(id);
 
     // The task may have completed while the channel call was in flight.
     final progress = ref.read(downloadProgressStateProvider).getById(id);
@@ -1285,7 +1281,7 @@ class Downloader {
     final wasPaused =
         wasPausedInApp ||
         progress.status.isPaused ||
-        (task != null && task.status == DownloadTaskStatus.paused);
+        (task != null && task.status == NativeDownloadStatus.paused);
 
     // Publish canceled before deleting local content so any concurrent
     // settlement pass sees the cancellation and cannot overwrite it or leave an
@@ -1330,7 +1326,7 @@ class Downloader {
     if (_hasNativeTask(id)) {
       // Also drops the native task row, which would otherwise be read back as
       // a pending download at the next boot.
-      await FlutterDownloader.remove(taskId: id, shouldDeleteContent: false);
+      await ref.read(nativeDownloaderProvider).remove(id, false);
     }
     _rejectedUrls.remove(id);
     await ref.read(downloadEntryStateProvider.notifier).remove(id);
@@ -1348,10 +1344,7 @@ class Downloader {
     }
 
     try {
-      await FlutterDownloader.remove(
-        taskId: entry.id,
-        shouldDeleteContent: true,
-      );
+      await ref.read(nativeDownloaderProvider).remove(entry.id, true);
     } catch (e, stack) {
       mainLog.e('Downloader: failed to remove task', e, stack);
     }

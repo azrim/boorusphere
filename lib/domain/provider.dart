@@ -30,6 +30,7 @@ import 'package:boorusphere/domain/repository/settings_repo.dart';
 import 'package:boorusphere/domain/repository/tags_blocker_repo.dart';
 import 'package:boorusphere/domain/repository/version_repo.dart';
 import 'package:boorusphere/pigeon/app_env.pi.dart';
+import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce/hive.dart';
@@ -126,7 +127,11 @@ DownloadsRepo downloadsRepo(Ref ref) {
   final progressBox = _boxOrFallback<DownloadProgress>(
     UserDownloadsRepo.progressKey,
   );
-  return UserDownloadsRepo(entryBox: entryBox, progressBox: progressBox);
+  return UserDownloadsRepo(
+    entryBox: entryBox,
+    progressBox: progressBox,
+    nativeDownloader: ref.watch(nativeDownloaderProvider),
+  );
 }
 
 @riverpod

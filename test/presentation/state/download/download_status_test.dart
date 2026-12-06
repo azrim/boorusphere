@@ -1,31 +1,31 @@
 import 'package:boorusphere/data/repository/downloads/download_status_mapper.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
+import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:boorusphere/presentation/screens/downloads/download_filter.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('every native status has an app status', () {
     final expected = {
-      DownloadTaskStatus.undefined: DownloadStatus.empty,
-      DownloadTaskStatus.enqueued: DownloadStatus.pending,
-      DownloadTaskStatus.running: DownloadStatus.downloading,
-      DownloadTaskStatus.complete: DownloadStatus.downloaded,
-      DownloadTaskStatus.failed: DownloadStatus.failed,
-      DownloadTaskStatus.canceled: DownloadStatus.canceled,
-      DownloadTaskStatus.paused: DownloadStatus.paused,
+      NativeDownloadStatus.undefined: DownloadStatus.empty,
+      NativeDownloadStatus.enqueued: DownloadStatus.pending,
+      NativeDownloadStatus.running: DownloadStatus.downloading,
+      NativeDownloadStatus.complete: DownloadStatus.downloaded,
+      NativeDownloadStatus.failed: DownloadStatus.failed,
+      NativeDownloadStatus.canceled: DownloadStatus.canceled,
+      NativeDownloadStatus.paused: DownloadStatus.paused,
     };
 
-    for (final status in DownloadTaskStatus.values) {
+    for (final status in NativeDownloadStatus.values) {
       expect(downloadStatusOf(status), expected[status], reason: '$status');
     }
   });
 
   test('a paused task can still land on disk without the app', () {
-    expect(isInFlightTask(DownloadTaskStatus.paused), isTrue);
-    expect(isInFlightTask(DownloadTaskStatus.complete), isFalse);
-    expect(isInFlightTask(DownloadTaskStatus.failed), isFalse);
-    expect(isInFlightTask(DownloadTaskStatus.canceled), isFalse);
+    expect(isInFlightTask(NativeDownloadStatus.paused), isTrue);
+    expect(isInFlightTask(NativeDownloadStatus.complete), isFalse);
+    expect(isInFlightTask(NativeDownloadStatus.failed), isFalse);
+    expect(isInFlightTask(NativeDownloadStatus.canceled), isFalse);
   });
 
   test('the paused filter selects only paused rows', () {
