@@ -127,7 +127,9 @@ class HomeContent extends HookConsumerWidget {
       ),
       (previous, next) {
         if (previous == next) return;
-        unawaited(ref.read(pageStateProvider.notifier).load());
+        unawaited(
+          ref.read(pageStateProvider.notifier).load(retryFailed: false),
+        );
       },
     );
 
@@ -156,7 +158,7 @@ class HomeContent extends HookConsumerWidget {
       final before = _blockedNamesFor(previous ?? const {}, session.serverId);
       final after = _blockedNamesFor(next, session.serverId);
       if (listEquals(before, after)) return;
-      unawaited(ref.read(pageStateProvider.notifier).load());
+      unawaited(ref.read(pageStateProvider.notifier).load(retryFailed: false));
     });
 
     // A mode change re-indexes what is on screen: paged lands on the last page
@@ -197,6 +199,7 @@ class HomeContent extends HookConsumerWidget {
     useEffect(() {
       if (servers.isNotEmpty) {
         Future(() {
+          if (!context.mounted) return;
           ref
               .read(pageStateProvider.notifier)
               .update(
@@ -265,6 +268,37 @@ class HomeContent extends HookConsumerWidget {
         settle?.cancel();
       };
     }, [scrollController, feedMode]);
+
+    // When a page in infinite mode leaves fewer visible items than fill the
+    // viewport (small page size or heavy filtering), no scroll event fires on
+    // its own; check after layout so the feed keeps filling until scrollable.
+    useEffect(
+      () {
+        if (feedMode != FeedMode.infinite ||
+            !isData ||
+            !hasVisiblePosts ||
+            !data.hasNext ||
+            data.limitReached) {
+          return null;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted || !scrollController.hasClients) return;
+          if (scrollController.position.extentAfter < 600) {
+            unawaited(ref.read(pageStateProvider.notifier).loadMore());
+          }
+        });
+        return null;
+      },
+      [
+        feedMode,
+        isData,
+        hasVisiblePosts,
+        filteredPosts.length,
+        data.hasNext,
+        data.limitReached,
+        scrollController,
+      ],
+    );
 
     // React to a page change or a new query: scroll back to the top and drop
     // any selection that belonged to the previous results.
