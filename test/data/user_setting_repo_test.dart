@@ -6,8 +6,11 @@ import 'package:boorusphere/domain/provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../utils/hive.dart';
+
+class _MockBox extends Mock implements Box<dynamic> {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,12 +55,43 @@ void main() {
 
       // Every write now fails, which used to drop the whole backup first.
       final repo = UserSettingsRepo(box);
-      await repo.import(jsonEncode({Setting.uiTimelineGrid.name: 2}));
+      expect(
+        await repo.import(jsonEncode({Setting.uiTimelineGrid.name: 2})),
+        isNull,
+      );
 
       final reopened = await Hive.openBox('settings_write_failure');
       addTearDown(reopened.close);
       expect(reopened.get(Setting.uiBlur.name), isTrue);
       expect(reopened.get(Setting.uiTimelineGrid.name), isNull);
+    });
+
+    test('a failed import rolls back in-memory shadow values', () async {
+      final failingBox = _MockBox();
+      when(() => failingBox.get(any())).thenReturn(null);
+      when(
+        () => failingBox.put(any(), any()),
+      ).thenThrow(StateError('disk full'));
+      final repo = UserSettingsRepo(failingBox);
+
+      expect(
+        await repo.import(jsonEncode({Setting.uiTimelineGrid.name: 2})),
+        isNull,
+      );
+      expect(repo.get(Setting.uiTimelineGrid, or: 1), 1);
+    });
+
+    test('a passphrase-only import leaves stored settings intact', () async {
+      final repo = UserSettingsRepo(Hive.box(UserSettingsRepo.key));
+      await repo.put(Setting.uiBlur, true);
+
+      expect(
+        await repo.import(
+          jsonEncode({Setting.backupPassphrase.name: 'ignored'}),
+        ),
+        0,
+      );
+      expect(repo.get(Setting.uiBlur, or: false), isTrue);
     });
 
     test(

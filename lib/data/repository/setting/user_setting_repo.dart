@@ -54,26 +54,46 @@ class UserSettingsRepo implements SettingsRepo {
     // An empty map writes nothing. The exporter still produces one when the
     // settings box could not be read, so emptiness is not proof that the
     // source had no settings, and clearing the local ones would lose them for
-    // nothing.
-    if (map.isEmpty) return 0;
+    // nothing. The same applies when only the unexportable passphrase key is
+    // present.
+    if (map.isEmpty ||
+        !map.keys.any((it) => it != Setting.backupPassphrase.name)) {
+      return 0;
+    }
 
     // The new values are stored before the keys the backup does not mention
     // are dropped: deleting first left the user without any setting when a
-    // write failed halfway through.
+    // write failed halfway through. Roll back in-memory shadows on failure so
+    // a rejected import cannot leak into session reads.
+    final previousMemory = Map<String, Object?>.from(_memory);
+    final importedKeys = <String>{};
     var stored = true;
     var written = 0;
     for (final entry in map.entries) {
       // The passphrase is what opens an encrypted backup, so an archive never
       // carries one and an archive that does cannot replace the local one.
       if (entry.key == Setting.backupPassphrase.name) continue;
-      final ok = await _write('${entry.key}', _decode(entry.key, entry.value));
+      final key = '${entry.key}';
+      final ok = await _write(key, _decode(entry.key, entry.value));
       stored &= ok;
-      if (ok) written++;
+      if (ok) {
+        written++;
+        importedKeys.add(key);
+      }
     }
     // A store that could not take every value is not reported as restored:
     // the rows that did land stay, but the run does not claim this store.
-    if (!stored) return null;
+    if (!stored) {
+      _memory
+        ..clear()
+        ..addAll(previousMemory);
+      return null;
+    }
 
+    _memory.removeWhere(
+      (it, _) =>
+          it != Setting.backupPassphrase.name && !importedKeys.contains(it),
+    );
     final target = box;
     if (target == null) return written;
     final stale = target.keys
