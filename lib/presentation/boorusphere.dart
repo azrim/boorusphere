@@ -243,6 +243,18 @@ class Boorusphere extends HookConsumerWidget {
       ref.read(downloaderHandleProvider).listen((progress) {
         queue.run(() async {
           final downloader = ref.read(downloaderProvider);
+          final current = ref
+              .read(downloadProgressStateProvider)
+              .getById(progress.id);
+
+          // Terminal app-side states (downloaded, canceled, failed) cannot be
+          // rolled back by late or out-of-order worker ticks, and an app-paused
+          // row must not flip back to downloading while the worker unwinds.
+          if (current.status.isDownloaded ||
+              current.status.isCanceled ||
+              current.status.isFailed) {
+            return;
+          }
 
           if (!progress.status.isDownloaded) {
             if (ref
@@ -250,6 +262,10 @@ class Boorusphere extends HookConsumerWidget {
                 .getById(progress.id)
                 .id
                 .isEmpty) {
+              return;
+            }
+            if (current.status.isPaused &&
+                (progress.status.isDownloading || progress.status.isPending)) {
               return;
             }
             await ref
