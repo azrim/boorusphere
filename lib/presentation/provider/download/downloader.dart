@@ -24,7 +24,6 @@ import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -76,37 +75,30 @@ class Downloader {
   /// [settleCompleted] rejects a task, so [retry] can re-enqueue variant URLs.
   final _rejectedUrls = <String, String>{};
 
-  static final _notifications = FlutterLocalNotificationsPlugin();
-  static bool _notificationsInitialized = false;
-
-  static Future<void> _ensureNotificationsInitialized() async {
-    if (_notificationsInitialized) return;
-    const androidSettings = AndroidInitializationSettings(
-      '@drawable/ic_notification',
-    );
-    await _notifications.initialize(
-      settings: const InitializationSettings(android: androidSettings),
-    );
-    _notificationsInitialized = true;
-  }
-
-  Future<void> _showDownloadCompleteNotification(String fileName) async {
-    await _ensureNotificationsInitialized();
-    await _notifications.show(
-      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      title: 'Download complete',
-      body: fileName,
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'download_complete',
-          'Download Complete',
-          channelDescription: 'Notifications for completed downloads',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
-          autoCancel: true,
-        ),
-      ),
-    );
+  Future<void> _notifyStatus({
+    required String id,
+    required String title,
+    required NativeDownloadStatus status,
+    required int progress,
+    String? subtitle,
+    String? filePath,
+  }) async {
+    try {
+      await ref
+          .read(nativeDownloaderProvider)
+          .showNotification(
+            DownloadNotificationRequest(
+              id: id,
+              title: title,
+              status: status,
+              progress: progress,
+              subtitle: subtitle,
+              filePath: filePath,
+            ),
+          );
+    } catch (e) {
+      mainLog.e('Downloader: failed to notify $title', e);
+    }
   }
 
   /// Returns a local file from the media cache or the image disk cache.
@@ -191,19 +183,21 @@ class Downloader {
         mainLog.e('Downloader: failed to scan $destPath', e);
       }
 
-      // Show notification for cached download. The notification reports a
-      // finished record, it is not a condition for having one.
-      try {
-        await _showDownloadCompleteNotification(fileName);
-      } catch (e) {
-        mainLog.e('Downloader: failed to notify $fileName', e);
-      }
-
       // Create a fake task ID for tracking. Microseconds: two copies started in
       // the same millisecond would share an id, and a record with an existing
       // id is replaced instead of added.
       final taskId =
           '$_cacheTaskPrefix${DateTime.now().microsecondsSinceEpoch}';
+
+      // Show notification for cached download. The notification reports a
+      // finished record, it is not a condition for having one.
+      await _notifyStatus(
+        id: taskId,
+        title: fileName,
+        status: NativeDownloadStatus.complete,
+        progress: 100,
+        filePath: destPath,
+      );
 
       entry = DownloadEntry(
         id: taskId,
@@ -775,6 +769,12 @@ class Downloader {
           progress: progress.progress,
           timestamp: progress.timestamp,
         ),
+      );
+      await _notifyStatus(
+        id: progress.id,
+        title: entry.dest.isNotEmpty ? p.basename(entry.dest) : progress.id,
+        status: NativeDownloadStatus.failed,
+        progress: progress.progress.clamp(-1, 100),
       );
     }
 

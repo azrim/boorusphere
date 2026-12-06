@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:boorusphere/data/dio/headers_factory.dart';
@@ -11,9 +12,11 @@ import 'package:boorusphere/data/repository/downloads/entity/download_status.dar
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/domain/repository/version_repo.dart';
+import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
+import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/download_setting_state.dart';
 import 'package:boorusphere/presentation/provider/settings/entity/download_quality.dart';
@@ -105,9 +108,33 @@ class BatchDownloadProvider {
     // queued here cannot land on the path of one started from the post viewer
     // (the native worker appends to an existing file instead of replacing it).
     final downloader = ref?.read(downloaderProvider);
+    final nativeDownloader = ref?.read(nativeDownloaderProvider);
     final servers = ref?.read(serverStateProvider) ?? const <Server>[];
     final groupByServer =
         ref?.read(downloadSettingStateProvider).groupByServer ?? false;
+    final batchId = 'batch_${DateTime.now().microsecondsSinceEpoch}';
+
+    Future<void> notifyBatch({
+      required String title,
+      required NativeDownloadStatus status,
+      required int progress,
+      String? subtitle,
+    }) async {
+      if (nativeDownloader == null) return;
+      try {
+        await nativeDownloader.showNotification(
+          DownloadNotificationRequest(
+            id: batchId,
+            title: title,
+            status: status,
+            progress: progress,
+            subtitle: subtitle,
+          ),
+        );
+      } catch (e) {
+        mainLog.e('BatchDownloadProvider: failed to notify $title', e);
+      }
+    }
 
     try {
       if (!await storage.init()) {
@@ -122,6 +149,12 @@ class BatchDownloadProvider {
       }
 
       final urls = imageUrls.where((it) => it.isNotEmpty).toList();
+      if (urls.isEmpty) {
+        return const BatchDownloadResult(
+          success: false,
+          error: 'No images to download',
+        );
+      }
       final usedNames = <String>{};
 
       // One fraction per queued file: several run at a time, so a single
@@ -148,6 +181,17 @@ class BatchDownloadProvider {
           total: urls.length,
           fraction: fraction,
         ));
+        if (urls.isNotEmpty && settled < urls.length) {
+          final percent = (fraction * 100).round().clamp(0, 100);
+          unawaited(
+            notifyBatch(
+              title: 'Downloading ${urls.length} files',
+              status: NativeDownloadStatus.running,
+              progress: percent,
+              subtitle: '$settled/${urls.length}',
+            ),
+          );
+        }
       }
 
       report();
@@ -204,10 +248,32 @@ class BatchDownloadProvider {
       final failedCount = results.length - saved.length;
 
       if (saved.isEmpty) {
+        await notifyBatch(
+          title: 'Download failed',
+          status: NativeDownloadStatus.failed,
+          progress: 0,
+          subtitle: 'Failed to download ${urls.length} files',
+        );
         return BatchDownloadResult(
           success: false,
           error: 'No files downloaded',
           failedCount: failedCount,
+        );
+      }
+
+      if (failedCount > 0) {
+        await notifyBatch(
+          title: 'Download completed with errors',
+          status: NativeDownloadStatus.failed,
+          progress: 100,
+          subtitle: '${saved.length} saved, $failedCount failed',
+        );
+      } else {
+        await notifyBatch(
+          title: 'Download complete',
+          status: NativeDownloadStatus.complete,
+          progress: 100,
+          subtitle: 'Saved ${saved.length} files',
         );
       }
 
@@ -217,6 +283,12 @@ class BatchDownloadProvider {
         failedCount: failedCount,
       );
     } catch (e) {
+      await notifyBatch(
+        title: 'Download failed',
+        status: NativeDownloadStatus.failed,
+        progress: 0,
+        subtitle: e.toString(),
+      );
       return BatchDownloadResult(success: false, error: e.toString());
     }
   }

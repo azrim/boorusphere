@@ -107,6 +107,7 @@ class _FakeNativeDownloader extends NativeDownloader {
   final Map<String, NativeDownloadTask> tasks = {};
   final List<({String taskId, bool shouldDeleteContent})> removed = [];
   final List<EnqueueDownloadRequest> enqueued = [];
+  final List<DownloadNotificationRequest> notifications = [];
   Future<void> Function(String taskId)? onPause;
   int _nextId = 1;
 
@@ -219,6 +220,11 @@ class _FakeNativeDownloader extends NativeDownloader {
 
   @override
   Future<bool> open(String taskId) async => true;
+
+  @override
+  Future<void> showNotification(DownloadNotificationRequest request) async {
+    notifications.add(request);
+  }
 }
 
 void main() {
@@ -804,5 +810,53 @@ void main() {
       expect(container.read(downloadEntryStateProvider), hasLength(1));
       expect(native.tasks, hasLength(1));
     });
+
+    test(
+      'notifies failure when settleCompleted rejects a non-media file',
+      () async {
+        const post = Post(
+          id: 15,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/bad_notice.jpg',
+        );
+        repo.entries['t-bad'] = const DownloadEntry(
+          id: 't-bad',
+          post: post,
+          dest: 'bad_notice.jpg',
+        );
+        repo.progresses['t-bad'] = const DownloadProgress(
+          id: 't-bad',
+          status: DownloadStatus.downloading,
+          progress: 90,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-bad',
+          status: NativeDownloadStatus.complete,
+          url: 'https://cdn.example.test/bad_notice.jpg',
+          fileName: 'bad_notice.jpg',
+          savedDir: storage.path,
+          progress: 100,
+        );
+        File(
+          p.join(storage.path, 'bad_notice.jpg'),
+        ).writeAsStringSync('<html>error</html>');
+
+        final settled = await downloader().settleCompleted(
+          const DownloadProgress(
+            id: 't-bad',
+            status: DownloadStatus.downloaded,
+            progress: 100,
+            timestamp: 20,
+          ),
+        );
+
+        expect(settled, isFalse);
+        expect(native.notifications, hasLength(1));
+        expect(native.notifications.single.id, 't-bad');
+        expect(native.notifications.single.title, 'bad_notice.jpg');
+        expect(native.notifications.single.status, NativeDownloadStatus.failed);
+      },
+    );
   });
 }

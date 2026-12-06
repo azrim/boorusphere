@@ -34,6 +34,7 @@ import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
+import 'package:boorusphere/presentation/widgets/download_dialog.dart';
 import 'package:boorusphere/presentation/widgets/notice_card.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
@@ -613,6 +614,11 @@ class HomeContent extends HookConsumerWidget {
                           .map((post) => batchSourceUrlOf(post, quality))
                           .where((url) => url.isNotEmpty)
                           .toList();
+
+                      // The permission only gates the notifications, so a denial
+                      // must not keep the batch from running.
+                      await checkNotificationPermission(context);
+                      if (!context.mounted) return;
 
                       // The bar carries the status: it counts the settled files and
                       // moves its own progress line while the batch runs.
