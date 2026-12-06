@@ -19,6 +19,7 @@ import 'package:boorusphere/presentation/provider/data_backup/archive_name.dart'
 import 'package:boorusphere/presentation/provider/data_backup/backup_cipher.dart';
 import 'package:boorusphere/presentation/provider/data_backup/entity/backup_option.dart';
 import 'package:boorusphere/presentation/provider/data_backup/entity/backup_result.dart';
+import 'package:boorusphere/presentation/provider/data_backup/telegram_backup_service.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/favorite_post_state.dart';
 import 'package:boorusphere/presentation/provider/search_history_state.dart';
@@ -507,6 +508,35 @@ class DataBackupState extends _$DataBackupState {
     return true;
   }
 
+  /// Runs a scheduled backup without pushing modal loading/result states to
+  /// the backup page UI, returning the written archive or null if skipped or
+  /// failed.
+  Future<File?> runScheduledBackup({
+    BackupOption option = const BackupOption(),
+    String? passphrase,
+  }) async {
+    if (!option.isValid() || _busy || !storageAvailable) return null;
+    _busy = true;
+    try {
+      final backupFile = await _createBackupFile(
+        option,
+        passphrase: passphrase,
+      );
+      if (backupFile == null) return null;
+      if (option.coversScheduledStores) {
+        await ref
+            .read(periodicBackupSettingStateProvider.notifier)
+            .setLastBackupTime(DateTime.now());
+      }
+      return backupFile;
+    } on Object catch (e, stack) {
+      mainLog.e('DataBackupState: scheduled backup failed', e, stack);
+      return null;
+    } finally {
+      _busy = false;
+    }
+  }
+
   /// Creates a backup file and returns it. Used for both local and Telegram
   /// backups.
   ///
@@ -534,33 +564,42 @@ class DataBackupState extends _$DataBackupState {
     final zipPath = path.join(temp.path, 'data.zip');
     try {
       final encoder = ZipFileEncoder()..create(zipPath);
+      var encoderClosed = false;
+      try {
+        final entries = [
+          _metadata(),
+          if (option.server) server,
+          if (option.blockedTags) blockedTags,
+          if (option.favoritePost) favoritePost,
+          if (option.setting) setting,
+          if (option.searchHistory) searchHistory,
+          // The archive carries the records, never the media: a library of a
+          // few gigabytes would neither fit the maximum size nor survive an
+          // upload. A restored record whose file is missing offers a redownload.
+          if (option.downloadRecords) ref.read(downloadsRepoProvider).export(),
+        ];
 
-      final entries = [
-        _metadata(),
-        if (option.server) server,
-        if (option.blockedTags) blockedTags,
-        if (option.favoritePost) favoritePost,
-        if (option.setting) setting,
-        if (option.searchHistory) searchHistory,
-        // The archive carries the records, never the media: a library of a
-        // few gigabytes would neither fit the maximum size nor survive an
-        // upload. A restored record whose file is missing offers a redownload.
-        if (option.downloadRecords) ref.read(downloadsRepoProvider).export(),
-      ];
+        await Future.wait(
+          entries.map((entry) async {
+            final item = await entry;
+            // An empty store is still written: its presence is what tells a
+            // restore that the source had nothing there, instead of leaving the
+            // target's old data behind as if the choice had never been made.
+            final file = File('${temp.path}/${item.key}.json');
+            await file.writeAsString(jsonEncode(item.value));
+            return encoder.addFile(file);
+          }),
+        );
 
-      await Future.wait(
-        entries.map((entry) async {
-          final item = await entry;
-          // An empty store is still written: its presence is what tells a
-          // restore that the source had nothing there, instead of leaving the
-          // target's old data behind as if the choice had never been made.
-          final file = File('${temp.path}/${item.key}.json');
-          await file.writeAsString(jsonEncode(item.value));
-          return encoder.addFile(file);
-        }),
-      );
-
-      await encoder.close();
+        await encoder.close();
+        encoderClosed = true;
+      } finally {
+        if (!encoderClosed) {
+          try {
+            await encoder.close();
+          } catch (_) {}
+        }
+      }
 
       // The archive is sealed as one blob, so the ZIP is built first and its
       // ciphertext is what gets published.
@@ -581,7 +620,16 @@ class DataBackupState extends _$DataBackupState {
       // same second used to delete each other's archive, and the only copy the
       // user kept was whichever run finished last.
       final backup = freeArchiveFile(dir, time, encrypted ? 'enc' : 'zip');
-      await payload.copy(backup.path);
+      try {
+        await payload.copy(backup.path);
+      } on Object {
+        if (backup.existsSync()) {
+          try {
+            backup.deleteSync();
+          } catch (_) {}
+        }
+        rethrow;
+      }
       _pruneBackups(dir, keep: backup);
       await ref.read(sharedStorageHandleProvider).rescan();
       return backup;
@@ -654,6 +702,23 @@ class DataBackupState extends _$DataBackupState {
     } finally {
       _busy = false;
     }
+  }
+
+  /// Creates a backup and sends it to Telegram, updating the last backup
+  /// timestamp on success. Kept on this keepAlive notifier so an upload outlives
+  /// the settings row that started it.
+  Future<TelegramResult?> backupToTelegram() async {
+    final backupFile = await createBackupForTelegram();
+    if (backupFile == null) return null;
+    final result = await ref
+        .read(telegramBackupServiceProvider.notifier)
+        .sendBackupFile(backupFile);
+    if (result == TelegramResult.success) {
+      await ref
+          .read(periodicBackupSettingStateProvider.notifier)
+          .setLastBackupTime(DateTime.now());
+    }
+    return result;
   }
 
   static const appId = archiveAppId;

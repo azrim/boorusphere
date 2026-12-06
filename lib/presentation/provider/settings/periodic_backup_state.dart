@@ -46,7 +46,7 @@ abstract class PeriodicBackupState with _$PeriodicBackupState {
   }) = _PeriodicBackupState;
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class PeriodicBackupSettingState extends _$PeriodicBackupSettingState {
   /// Bounds the backup-count slider offers, and the range a stored count is
   /// kept inside. A `Slider` asserts that its value is one of its steps, so a

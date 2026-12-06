@@ -207,12 +207,13 @@ class _Content extends HookConsumerWidget {
                       builder: (_) =>
                           const _PassphraseSheet(mode: _PassphraseMode.backup),
                     );
-                    if (result == null) return;
+                    if (result == null || !context.mounted) return;
                     passphrase = result.passphrase;
                     if (result.save) {
                       await ref
                           .read(periodicBackupSettingStateProvider.notifier)
                           .setPassphrase(result.passphrase);
+                      if (!context.mounted) return;
                     }
                   }
                 }
@@ -238,8 +239,10 @@ class _Content extends HookConsumerWidget {
                 final accepted = await ref
                     .read(dataBackupStateProvider.notifier)
                     .restore(
-                      onConfirm: (fileName) =>
-                          _warningDialog(context, fileName),
+                      onConfirm: (fileName) async {
+                        if (!context.mounted) return null;
+                        return _warningDialog(context, fileName);
+                      },
                       onPassphrase: () async {
                         if (!context.mounted) return null;
                         final result = await showSheet<_PassphraseResult>(
@@ -427,9 +430,35 @@ class _LoadingDialog extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final closed = useRef(false);
+
+    void dismiss() {
+      if (closed.value || !context.mounted) return;
+      final route = ModalRoute.of(context);
+      if (route == null || !route.isActive) return;
+      closed.value = true;
+      if (route.isCurrent) {
+        context.navigator.pop();
+      } else {
+        Navigator.of(context).removeRoute(route);
+      }
+    }
+
+    // The run can finish before the dialog's first frame builds (fast failure
+    // or small unencrypted archive), leaving ref.listen with nothing to observe.
+    useEffect(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        if (ref.read(dataBackupStateProvider) is! LoadingBackupResult) {
+          dismiss();
+        }
+      });
+      return null;
+    }, const []);
+
     ref.listen(dataBackupStateProvider, (previous, next) {
       if (next is! LoadingBackupResult) {
-        context.navigator.pop();
+        dismiss();
       }
     });
     // The dialog is the only progress report while the run is in flight, so
@@ -1185,22 +1214,12 @@ class _BackupNowTile extends HookConsumerWidget {
               isLoading.value = true;
               String message;
               try {
-                final backupFile = await ref
-                    .read(dataBackupStateProvider.notifier)
-                    .createBackupForTelegram();
-                if (backupFile == null) {
+                final result = await backupState.backupToTelegram();
+                if (result == null) {
                   // Refused: a run is already in flight, or the archive could
                   // not be written. Nothing left the device.
                   message = failed;
                 } else {
-                  final result = await ref
-                      .read(telegramBackupServiceProvider.notifier)
-                      .sendBackupFile(backupFile);
-                  if (result == TelegramResult.success) {
-                    await ref
-                        .read(periodicBackupSettingStateProvider.notifier)
-                        .setLastBackupTime(DateTime.now());
-                  }
                   message = result == TelegramResult.success ? sent : failed;
                 }
               } on Object catch (e, stack) {

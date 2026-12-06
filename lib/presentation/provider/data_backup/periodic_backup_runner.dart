@@ -1,5 +1,6 @@
 import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
 import 'package:boorusphere/presentation/provider/data_backup/entity/backup_option.dart';
+import 'package:boorusphere/presentation/provider/data_backup/telegram_backup_service.dart';
 import 'package:boorusphere/presentation/provider/settings/periodic_backup_state.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -63,12 +64,24 @@ class PeriodicBackupRunner {
       // The run reports its own failures and stamps the last backup time, so
       // a failed one is retried on the next resume instead of being counted
       // as done.
-      await _ref
+      final backupFile = await _ref
           .read(dataBackupStateProvider.notifier)
-          .backup(
+          .runScheduledBackup(
             option: const BackupOption(),
             passphrase: setting.encryptBackup ? passphrase : null,
           );
+      if (backupFile != null &&
+          setting.telegramEnabled &&
+          _ref
+              .read(periodicBackupSettingStateProvider.notifier)
+              .isTelegramConfigured) {
+        final result = await _ref
+            .read(telegramBackupServiceProvider.notifier)
+            .sendBackupFile(backupFile);
+        if (result != TelegramResult.success) {
+          mainLog.w('PeriodicBackup: Telegram upload failed ($result)');
+        }
+      }
     } finally {
       _running = false;
     }
