@@ -33,13 +33,16 @@ String downloadFolderOf(
 /// outside it. A name that leaves nothing behind reports an empty string, which
 /// callers read as "use the shared root".
 String sanitizeFolderName(String name) {
-  final replaced = name
+  var value = name
       .replaceAll(RegExp(r'[\x00-\x1F\x7F/\\:*?"<>|]'), '_')
       .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceFirst(RegExp(r'^[\.\s]+'), '')
       .trim();
-  final withoutDots = replaced.replaceFirst(RegExp(r'^\.+'), '').trim();
   // One component of a path cannot exceed the filesystem's name limit, and a
   // server alias is user input: a runaway name would only make creation fail.
-  if (withoutDots.length <= 100) return withoutDots;
-  return withoutDots.substring(0, 100).trim();
+  if (value.length > 100) {
+    value = value.substring(0, 100).trim();
+  }
+  if (value == '.' || value == '..') return '';
+  return value;
 }

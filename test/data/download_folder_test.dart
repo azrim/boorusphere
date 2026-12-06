@@ -77,6 +77,9 @@ void main() {
       expect(sanitizeFolderName('..'), '');
       expect(sanitizeFolderName('...hidden'), 'hidden');
       expect(sanitizeFolderName('  .hidden  '), 'hidden');
+      expect(sanitizeFolderName('. .'), '');
+      expect(sanitizeFolderName('. ..'), '');
+      expect(sanitizeFolderName('.. . ..'), '');
     });
 
     test('an empty name asks for the shared root', () {
