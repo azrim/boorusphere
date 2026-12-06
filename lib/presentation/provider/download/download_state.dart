@@ -36,9 +36,18 @@ class DownloadEntryState extends _$DownloadEntryState {
 
   Future<void> remove(String id) async {
     final repo = ref.read(downloadsRepoProvider);
-    await repo.removeEntry(id);
-    await ref.read(downloadProgressStateProvider.notifier).remove(id);
+    final previous = state.firstWhereOrNull((it) => it.id == id);
     state = [...state.where((it) => it.id != id)];
+    try {
+      await repo.removeEntry(id);
+    } catch (_) {
+      if (previous != null &&
+          state.firstWhereOrNull((it) => it.id == id) == null) {
+        state = [...state, previous];
+      }
+      rethrow;
+    }
+    await ref.read(downloadProgressStateProvider.notifier).remove(id);
   }
 
   Future<void> update(String id, DownloadEntry entry) async {
@@ -69,10 +78,11 @@ class DownloadEntryState extends _$DownloadEntryState {
     // The updater APK is kept by the repo, so its progress row has to stay as
     // well; clearing every row would leave the kept entry without a status.
     final kept = await repo.clearEntries();
+    final remaining = {for (final entry in repo.getEntries()) entry.id};
     final progressState = ref.read(downloadProgressStateProvider.notifier);
     final dropped = ref
         .read(downloadProgressStateProvider)
-        .where((it) => !kept.contains(it.id))
+        .where((it) => !kept.contains(it.id) && !remaining.contains(it.id))
         .map((it) => it.id)
         .toList();
     for (final id in dropped) {

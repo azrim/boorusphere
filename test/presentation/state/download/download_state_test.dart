@@ -154,6 +154,42 @@ void main() {
     });
   });
 
+  group('DownloadEntryState.remove', () {
+    test(
+      'drops the record synchronously before the box write completes',
+      () async {
+        repo.seedProgress(
+          const DownloadProgress(id: 'old', status: DownloadStatus.downloaded),
+        );
+
+        final pending = notifier().remove('old');
+        expect(container.read(downloadEntryStateProvider), isEmpty);
+
+        await pending;
+        expect(repo.hasEntry('old'), isFalse);
+        expect(repo.hasProgress('old'), isFalse);
+      },
+    );
+
+    test('rolls back only the failing id when removeEntry throws', () async {
+      await repo.addEntry(const DownloadEntry(id: 'other', dest: 'b.jpg'));
+      container.invalidate(downloadEntryStateProvider);
+      expect(container.read(downloadEntryStateProvider).map((it) => it.id), [
+        'old',
+        'other',
+      ]);
+
+      repo.abortAtWrite = repo.writes.length + 1;
+      await expectLater(notifier().remove('old'), throwsStateError);
+
+      expect(
+        container.read(downloadEntryStateProvider).map((it) => it.id),
+        containsAll(['old', 'other']),
+      );
+      expect(repo.hasEntry('old'), isTrue);
+    });
+  });
+
   group('DownloadEntryState.clear', () {
     test('keeps the progress rows of the entries that stay', () async {
       repo.keptOnClear = {'old'};
