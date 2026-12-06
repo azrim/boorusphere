@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -628,5 +629,170 @@ void main() {
         );
       },
     );
+
+    test(
+      'cancel after pause removes partial file even while native task is still running',
+      () async {
+        const post = Post(
+          id: 12,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/pausing.jpg',
+        );
+        repo.entries['t-pausing'] = const DownloadEntry(
+          id: 't-pausing',
+          post: post,
+          dest: 'pausing.jpg',
+        );
+        repo.progresses['t-pausing'] = const DownloadProgress(
+          id: 't-pausing',
+          status: DownloadStatus.downloading,
+          progress: 50,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-pausing',
+          status: DownloadTaskStatus.running.index,
+          url: 'https://cdn.example.test/pausing.jpg',
+          fileName: 'pausing.jpg',
+          savedDir: storage.path,
+          progress: 50,
+        );
+        final partial = File(p.join(storage.path, 'pausing.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+
+        // Native pause sets resumable while worker is still unwinding (running).
+        await downloader().pause(id: 't-pausing');
+        expect(
+          container
+              .read(downloadProgressStateProvider)
+              .getById('t-pausing')
+              .status,
+          DownloadStatus.paused,
+        );
+
+        await downloader().cancel(id: 't-pausing');
+
+        expect(partial.existsSync(), isFalse);
+        expect(
+          container
+              .read(downloadProgressStateProvider)
+              .getById('t-pausing')
+              .status,
+          DownloadStatus.canceled,
+        );
+      },
+    );
+
+    test(
+      'cancel during settleCompleted prevents reverting to downloaded or leaving sidecar',
+      () async {
+        const post = Post(
+          id: 13,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/race.jpg',
+        );
+        repo.entries['t-race'] = const DownloadEntry(
+          id: 't-race',
+          post: post,
+          dest: 'race.jpg',
+        );
+        repo.progresses['t-race'] = const DownloadProgress(
+          id: 't-race',
+          status: DownloadStatus.paused,
+          progress: 100,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-race',
+          status: DownloadTaskStatus.paused.index,
+          url: 'https://cdn.example.test/race.jpg',
+          fileName: 'race.jpg',
+          savedDir: storage.path,
+          progress: 100,
+        );
+        final file = File(p.join(storage.path, 'race.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
+
+        final scanGate = Completer<void>();
+        var scanCount = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<Object?>(scanMediaChannel, (_) async {
+              scanCount++;
+              if (scanCount == 1) {
+                await scanGate.future;
+              }
+              return <Object?>[null];
+            });
+
+        final settling = downloader().settleCompleted(
+          const DownloadProgress(
+            id: 't-race',
+            status: DownloadStatus.downloaded,
+            progress: 100,
+            timestamp: 20,
+          ),
+          knownSize: 4,
+        );
+
+        await Future<void>.delayed(Duration.zero);
+        final cancelling = downloader().cancel(id: 't-race');
+        await Future<void>.delayed(Duration.zero);
+        scanGate.complete();
+
+        final settled = await settling;
+        await cancelling;
+
+        expect(settled, isFalse);
+        expect(file.existsSync(), isFalse);
+        expect(
+          File(p.join(storage.path, '.metadata', 'race.jpg.json')).existsSync(),
+          isFalse,
+        );
+        expect(
+          container
+              .read(downloadProgressStateProvider)
+              .getById('t-race')
+              .status,
+          DownloadStatus.canceled,
+        );
+      },
+    );
+  });
+
+  group('Downloader.retry concurrency', () {
+    test('ignores overlapping retry calls for the same failed task', () async {
+      const post = Post(
+        id: 14,
+        serverId: 'danbooru',
+        originalFile: 'https://cdn.example.test/dup.jpg',
+      );
+      repo.entries['t-dup'] = const DownloadEntry(
+        id: 't-dup',
+        post: post,
+        dest: 'dup.jpg',
+      );
+      repo.progresses['t-dup'] = const DownloadProgress(
+        id: 't-dup',
+        status: DownloadStatus.failed,
+        progress: 0,
+        timestamp: 10,
+      );
+      native.seedTask(
+        id: 't-dup',
+        status: DownloadTaskStatus.failed.index,
+        url: 'https://cdn.example.test/dup.jpg',
+        fileName: 'dup.jpg',
+        savedDir: storage.path,
+      );
+
+      final results = await Future.wait([
+        downloader().retry(id: 't-dup'),
+        downloader().retry(id: 't-dup'),
+      ]);
+
+      expect(results, [true, false]);
+      expect(container.read(downloadEntryStateProvider), hasLength(1));
+      expect(native.tasks, hasLength(1));
+    });
   });
 }

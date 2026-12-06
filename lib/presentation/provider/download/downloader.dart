@@ -63,6 +63,10 @@ class Downloader {
   /// start a second native task for the same paused download.
   final _resuming = <String>{};
 
+  /// Ids whose retry call is still in flight, so concurrent retries cannot
+  /// spawn duplicate native tasks or entries for the same row.
+  final _retrying = <String>{};
+
   /// In-flight [settleCompleted] calls keyed by task id so concurrent callers
   /// (e.g. a listener event and [pause]) share one validation pass.
   final _settling = <String, Future<bool>>{};
@@ -540,72 +544,80 @@ class Downloader {
   /// moves the record, so the caller's id no longer names the download after
   /// a successful fallback.
   Future<bool> retry({required String id}) async {
-    final entry = ref.read(downloadEntryStateProvider).getById(id);
-    if (entry.id.isEmpty) return false;
+    if (!_retrying.add(id)) return false;
 
-    final currentProgress = ref.read(downloadProgressStateProvider).getById(id);
-    var task = _hasNativeTask(id) ? await _taskById(id) : null;
-    if (task != null &&
-        task.status == DownloadTaskStatus.complete &&
-        !currentProgress.status.isFailed &&
-        !currentProgress.status.isCanceled) {
-      if (await settleCompleted(
-        DownloadProgress(
-          id: id,
-          status: DownloadStatus.downloaded,
-          progress: 100,
-          timestamp: DateTime.now().millisecondsSinceEpoch,
-        ),
-      )) {
+    try {
+      final entry = ref.read(downloadEntryStateProvider).getById(id);
+      if (entry.id.isEmpty) return false;
+
+      final currentProgress = ref
+          .read(downloadProgressStateProvider)
+          .getById(id);
+      var task = _hasNativeTask(id) ? await _taskById(id) : null;
+      if (task != null &&
+          task.status == DownloadTaskStatus.complete &&
+          !currentProgress.status.isFailed &&
+          !currentProgress.status.isCanceled) {
+        if (await settleCompleted(
+          DownloadProgress(
+            id: id,
+            status: DownloadStatus.downloaded,
+            progress: 100,
+            timestamp: DateTime.now().millisecondsSinceEpoch,
+          ),
+        )) {
+          return true;
+        }
+        task = null;
+      }
+      String? newId;
+      if (task != null &&
+          (task.status == DownloadTaskStatus.failed ||
+              task.status == DownloadTaskStatus.canceled)) {
+        try {
+          newId = await FlutterDownloader.retry(taskId: id);
+        } catch (e, stack) {
+          mainLog.w('Downloader: the platform cannot retry $id', e, stack);
+        }
+      }
+      if (newId != null) {
+        // The retried task carries a new id from here on, so nothing would ever
+        // write the row of the old one again. The record moves to the new id
+        // first: a death before the old rows are dropped leaves a duplicate the
+        // boot reconciliation settles, while dropping them first would leave the
+        // running task with nothing pointing at it.
+        await ref
+            .read(downloadEntryStateProvider.notifier)
+            .update(id, entry.copyWith(id: newId));
+        await ref.read(downloadProgressStateProvider.notifier).remove(id);
+
+        // The plugin reports ENQUEUED to nobody, so the moved record would keep
+        // its failed or canceled status until the worker happens to run.
+        final current = ref.read(downloadProgressStateProvider).getById(newId);
+        if (current.status.isEmpty) {
+          await ref
+              .read(downloadProgressStateProvider.notifier)
+              .update(
+                DownloadProgress(
+                  id: newId,
+                  status: DownloadStatus.pending,
+                  progress: 0,
+                  timestamp: DateTime.now().millisecondsSinceEpoch,
+                ),
+              );
+        }
         return true;
       }
-      task = null;
-    }
-    String? newId;
-    if (task != null &&
-        (task.status == DownloadTaskStatus.failed ||
-            task.status == DownloadTaskStatus.canceled)) {
-      try {
-        newId = await FlutterDownloader.retry(taskId: id);
-      } catch (e, stack) {
-        mainLog.w('Downloader: the platform cannot retry $id', e, stack);
-      }
-    }
-    if (newId != null) {
-      // The retried task carries a new id from here on, so nothing would ever
-      // write the row of the old one again. The record moves to the new id
-      // first: a death before the old rows are dropped leaves a duplicate the
-      // boot reconciliation settles, while dropping them first would leave the
-      // running task with nothing pointing at it.
-      await ref
-          .read(downloadEntryStateProvider.notifier)
-          .update(id, entry.copyWith(id: newId));
-      await ref.read(downloadProgressStateProvider.notifier).remove(id);
 
-      // The plugin reports ENQUEUED to nobody, so the moved record would keep
-      // its failed or canceled status until the worker happens to run.
-      final current = ref.read(downloadProgressStateProvider).getById(newId);
-      if (current.status.isEmpty) {
-        await ref
-            .read(downloadProgressStateProvider.notifier)
-            .update(
-              DownloadProgress(
-                id: newId,
-                status: DownloadStatus.pending,
-                progress: 0,
-                timestamp: DateTime.now().millisecondsSinceEpoch,
-              ),
-            );
-      }
-      return true;
+      // The plugin only retries a FAILED or CANCELED row. A download cancelled
+      // before its worker started keeps an ENQUEUED row that no Worker will ever
+      // report, so the platform refuses it and the row here can never recover on
+      // its own. The task is started again from the URL recorded with it, or from
+      // the post when no native row survives.
+      return await _reenqueue(entry, task: task);
+    } finally {
+      _retrying.remove(id);
     }
-
-    // The plugin only retries a FAILED or CANCELED row. A download cancelled
-    // before its worker started keeps an ENQUEUED row that no Worker will ever
-    // report, so the platform refuses it and the row here can never recover on
-    // its own. The task is started again from the URL recorded with it, or from
-    // the post when no native row survives.
-    return _reenqueue(entry, task: task);
   }
 
   /// Length the server reports for the file behind [id], or null when it
@@ -844,6 +856,27 @@ class Downloader {
     // still ties a file on disk to the post it came from. App-owned rows are
     // skipped inside the helper.
     await writeDownloadSidecar(root: storage.path, entry: entry);
+
+    // Re-check after the sidecar write: a concurrent cancel or clear during
+    // that write must neither leave an orphan sidecar for a deleted file nor
+    // publish downloaded over a canceled or removed row.
+    final postSidecarProgress = ref
+        .read(downloadProgressStateProvider)
+        .getById(progress.id);
+    final postSidecarEntry = ref
+        .read(downloadEntryStateProvider)
+        .getById(progress.id);
+    if (postSidecarProgress.status.isCanceled ||
+        postSidecarProgress.status.isFailed ||
+        postSidecarEntry.id.isEmpty) {
+      if (!entry.post.isReserved &&
+          postSidecarEntry.id.isNotEmpty &&
+          !storage.fileExists(entry.dest)) {
+        await deleteDownloadSidecar(root: storage.path, dest: entry.dest);
+      }
+      return false;
+    }
+
     await progressState.update(progress);
     return true;
   }
@@ -870,8 +903,14 @@ class Downloader {
     final expectedSize = await expectedSizeOf(id);
     if (expectedSize == null) return;
 
+    final currentProgress = ref.read(downloadProgressStateProvider).getById(id);
+    if (!currentProgress.status.isPaused) return;
+
+    final currentEntry = ref.read(downloadEntryStateProvider).getById(id);
+    if (currentEntry.id.isEmpty) return;
+
     final storage = ref.read(sharedStorageHandleProvider);
-    if (storage.fileSize(entry.dest) != expectedSize) return;
+    if (storage.fileSize(currentEntry.dest) != expectedSize) return;
 
     await settleCompleted(
       DownloadProgress(
@@ -1224,13 +1263,11 @@ class Downloader {
 
     // Cancelling a finished task would downgrade its row: the native side
     // rejects retrying a completed task, so the entry could never recover.
-    if (ref
-        .read(downloadProgressStateProvider)
-        .getById(id)
-        .status
-        .isDownloaded) {
+    final initialProgress = ref.read(downloadProgressStateProvider).getById(id);
+    if (initialProgress.status.isDownloaded) {
       return;
     }
+    final wasPausedInApp = initialProgress.status.isPaused;
 
     final task = await _taskById(id);
     if (task != null && task.status == DownloadTaskStatus.complete) {
@@ -1245,18 +1282,14 @@ class Downloader {
     final progress = ref.read(downloadProgressStateProvider).getById(id);
     if (progress.status.isDownloaded) return;
 
-    if (task != null && task.status == DownloadTaskStatus.paused) {
-      final entry = ref.read(downloadEntryStateProvider).getById(id);
-      if (!entry.post.isReserved && entry.dest.isNotEmpty) {
-        final hasSibling = ref
-            .read(downloadEntryStateProvider)
-            .any((it) => it.id != id && it.dest == entry.dest);
-        if (!hasSibling) {
-          await _deleteLocalContent(entry.dest);
-        }
-      }
-    }
+    final wasPaused =
+        wasPausedInApp ||
+        progress.status.isPaused ||
+        (task != null && task.status == DownloadTaskStatus.paused);
 
+    // Publish canceled before deleting local content so any concurrent
+    // settlement pass sees the cancellation and cannot overwrite it or leave an
+    // orphan sidecar behind.
     await ref
         .read(downloadProgressStateProvider.notifier)
         .update(
@@ -1267,6 +1300,18 @@ class Downloader {
             timestamp: DateTime.now().millisecondsSinceEpoch,
           ),
         );
+
+    if (wasPaused) {
+      final entry = ref.read(downloadEntryStateProvider).getById(id);
+      if (!entry.post.isReserved && entry.dest.isNotEmpty) {
+        final hasSibling = ref
+            .read(downloadEntryStateProvider)
+            .any((it) => it.id != id && it.dest == entry.dest);
+        if (!hasSibling) {
+          await _deleteLocalContent(entry.dest);
+        }
+      }
+    }
   }
 
   /// Drops the record of [id] and leaves the file on disk.
