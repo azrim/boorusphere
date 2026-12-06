@@ -56,6 +56,10 @@ class SearchBarController extends ChangeNotifier {
   _fetch() {
     if (!isOpen) return;
     _textTimer?.cancel();
+    if (value.trim().isEmpty) {
+      ref.read(suggestionStateProvider.notifier).get('');
+      return;
+    }
     _textTimer = Timer(_debounce, _requestSuggestion);
   }
 
