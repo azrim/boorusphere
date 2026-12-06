@@ -15,7 +15,7 @@ class UiSettingState extends _$UiSettingState {
     final repo = ref.read(settingsRepoProvider);
     return UiSetting(
       blur: repo.get(Setting.uiBlur, or: true),
-      grid: repo.get(Setting.uiTimelineGrid, or: 1),
+      grid: repo.get(Setting.uiTimelineGrid, or: 1).clamp(0, 2).toInt(),
       locale: localeFromStr(repo.get(Setting.uiLanguage, or: '')),
       themeMode: _themeModeFrom(
         repo.get<Object>(Setting.uiThemeMode, or: ThemeMode.system.name),

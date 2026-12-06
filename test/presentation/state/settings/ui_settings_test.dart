@@ -1,5 +1,6 @@
 import 'package:boorusphere/data/repository/setting/entity/setting.dart';
 import 'package:boorusphere/data/repository/setting/user_setting_repo.dart';
+import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/settings/entity/ui_setting.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
@@ -108,11 +109,25 @@ void main() async {
       await box.flush();
       await box.close();
       await UserSettingsRepo.prepare();
+      ref.invalidate(settingsRepoProvider);
 
       final reloaded = UserSettingsRepo(
         Hive.box(UserSettingsRepo.key),
       ).get(Setting.uiColorPalette, or: ColorPalette.system.name);
       expect(ColorPalette.fromName(reloaded), ColorPalette.gruvbox);
+    });
+
+    test('out-of-range timeline grid is clamped on read', () async {
+      final box = Hive.box(UserSettingsRepo.key);
+      await box.put(Setting.uiTimelineGrid.name, -3);
+      await box.flush();
+      ref.invalidate(uiSettingStateProvider);
+      expect(state().grid, 0);
+
+      await box.put(Setting.uiTimelineGrid.name, 99);
+      await box.flush();
+      ref.invalidate(uiSettingStateProvider);
+      expect(state().grid, 2);
     });
   });
 }

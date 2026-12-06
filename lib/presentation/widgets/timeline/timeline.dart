@@ -199,7 +199,9 @@ class Timeline extends ConsumerWidget {
         // sliver is actually handed, which already excludes the caller's grid
         // padding. Counting columns from the screen width instead made the
         // thumbnails decode wider than they render on every device.
-        final columns = (constraints.crossAxisExtent / 200).round() + grid;
+        final columns = ((constraints.crossAxisExtent / 200).round() + grid)
+            .clamp(1, 100)
+            .toInt();
         // The overlays are sized from the width the grid actually hands each
         // tile, so a dense grid shrinks them instead of clipping the labels.
         final tileWidth =
@@ -939,7 +941,7 @@ class TimelineSkeleton extends ConsumerWidget {
         // widths line up with the posts that replace them instead of shifting
         // the whole first screen on load.
         final width = constraints.maxWidth - inset * 2;
-        final columns = (width / 200).round() + grid;
+        final columns = ((width / 200).round() + grid).clamp(1, 100).toInt();
 
         return MasonryGridView.count(
           crossAxisCount: columns,
