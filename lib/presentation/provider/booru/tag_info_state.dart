@@ -53,6 +53,10 @@ Future<TagInfo> tagInfo(Ref ref, TagInfoQuery query) async {
   final info = await ref
       .read(imageboardRepoProvider(server))
       .getTagInfo(query.tag);
+  if (!ref.mounted) return info;
+  if (ref.read(serverStateProvider).getById(server.id) != server) {
+    return info;
+  }
   cache.put(server.id, query.tag, info);
   return info;
 }

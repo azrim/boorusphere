@@ -101,13 +101,14 @@ class SuggestionState extends _$SuggestionState {
           .read(imageboardRepoProvider(server))
           .getSuggestion(word);
       final suggestions = res.toList();
-      // Cache the answer even when the reader has already typed past it: it is
-      // still the answer for this word, and the next revisit should not wait.
-      cache.put(server.id, word, suggestions);
-      // The search bar can close while the answer is on the wire. The element
-      // is gone by then and every write below would throw, including the one
-      // in the catch, whose error escapes this future uncaught.
-      if (!ref.mounted || word != _lastWord) return;
+      // The search bar can close or the server can be edited while the answer is
+      // on the wire. Only cache answers whose server still matches what was
+      // asked, and bail out before touching a disposed element.
+      if (!ref.mounted) return;
+      if (ref.read(serverStateProvider).getById(server.id) == server) {
+        cache.put(server.id, word, suggestions);
+      }
+      if (word != _lastWord) return;
 
       _publish(suggestions, word, server);
     } catch (err, stack) {

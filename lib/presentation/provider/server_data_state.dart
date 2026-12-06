@@ -68,6 +68,8 @@ class ServerState extends _$ServerState {
     final repo = ref.read(serverRepoProvider);
     await repo.remove(data);
     state = repo.servers;
+    ref.read(suggestionCacheProvider).forgetServer(data.id);
+    ref.read(tagInfoCacheProvider).forgetServer(data.id);
 
     // The removed server may be the one the session points at. Leaving its id
     // behind makes every lookup silently fall back to the first server, so the
@@ -93,6 +95,8 @@ class ServerState extends _$ServerState {
     final repo = ref.read(serverRepoProvider);
     await repo.reset();
     state = repo.servers;
+    ref.read(suggestionCacheProvider).clear();
+    ref.read(tagInfoCacheProvider).clear();
     if (state.isNotEmpty) {
       await settings.setLastActiveId(state.first.id);
     }

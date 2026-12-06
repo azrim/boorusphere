@@ -7,6 +7,7 @@ import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/data/repository/tags_blocker/entity/booru_tag.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/domain/repository/imageboards_repo.dart';
+import 'package:boorusphere/presentation/provider/booru/suggestion_cache.dart';
 import 'package:boorusphere/presentation/provider/booru/suggestion_state.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/tags_blocker_state.dart';
@@ -51,8 +52,15 @@ class _FakeRepo implements ImageboardRepo {
 }
 
 class _FakeServerState extends ServerState {
+  Iterable<Server> list = const [_server];
+
   @override
-  Iterable<Server> build() => [_server];
+  Iterable<Server> build() => list;
+
+  void replace(Iterable<Server> next) {
+    list = next;
+    state = next;
+  }
 }
 
 class _FakeTagsBlocker extends TagsBlockerState {
@@ -195,4 +203,40 @@ void main() {
     ]);
     expect(repo.calls, 1);
   });
+
+  test(
+    'in-flight suggestion after server edit is not cached under old server',
+    () async {
+      final repo = _FakeRepo(const {
+        'cat': [Suggestion('old_cat', 5)],
+      });
+      final servers = _FakeServerState();
+      final container = ProviderContainer(
+        overrides: [
+          serverStateProvider.overrideWith(() => servers),
+          tagsBlockerStateProvider.overrideWith(_FakeTagsBlocker.new),
+          suggestionStateProvider.overrideWith(
+            () => SuggestionState(session: const SearchSession(serverId: 'S')),
+          ),
+          imageboardRepoProvider(_server).overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(
+        suggestionStateProvider,
+        (_, _) {},
+        fireImmediately: true,
+      );
+
+      final pending = container
+          .read(suggestionStateProvider.notifier)
+          .get('cat');
+      container.read(suggestionCacheProvider).forgetServer('S');
+      servers.replace([_server.copyWith(homepage: 'https://new.test')]);
+      repo.gate.complete();
+      await pending;
+
+      expect(container.read(suggestionCacheProvider).get('S', 'cat'), isNull);
+    },
+  );
 }

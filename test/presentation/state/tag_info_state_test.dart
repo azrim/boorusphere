@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:boorusphere/data/repository/booru/entity/booru_error.dart';
 import 'package:boorusphere/data/repository/booru/entity/page_option.dart';
 import 'package:boorusphere/data/repository/booru/entity/parsed_page.dart';
@@ -24,12 +26,14 @@ TagInfo _info(String tag, {int posts = 1}) =>
 class _FakeRepo implements ImageboardRepo {
   int calls = 0;
   bool fail = false;
+  Completer<void>? gate;
+  Server serverOverride = _server;
 
   /// Tags the fake was asked about, in order.
   final requested = <String>[];
 
   @override
-  Server get server => _server;
+  Server get server => serverOverride;
 
   @override
   Future<Iterable<Suggestion>> getSuggestion(String query) async => const [];
@@ -42,14 +46,23 @@ class _FakeRepo implements ImageboardRepo {
   Future<TagInfo> getTagInfo(String tag) async {
     calls++;
     requested.add(tag);
+    final pending = gate;
+    if (pending != null) await pending.future;
     if (fail) throw BooruError.unparsable;
     return _info(tag);
   }
 }
 
 class _FakeServerState extends ServerState {
+  Iterable<Server> list = const [_server];
+
   @override
-  Iterable<Server> build() => [_server];
+  Iterable<Server> build() => list;
+
+  void replace(Iterable<Server> next) {
+    list = next;
+    state = next;
+  }
 }
 
 ProviderContainer _container(_FakeRepo repo) {
@@ -201,5 +214,42 @@ void main() {
       );
       expect(repo.calls, 0);
     });
+
+    test(
+      'in-flight fetch after server edit does not poison tagInfoCache',
+      () async {
+        final gate = Completer<void>();
+        final oldRepo = _FakeRepo()..gate = gate;
+        final editedServer = _server.copyWith(homepage: 'https://new.test');
+        final newRepo = _FakeRepo()..serverOverride = editedServer;
+        final servers = _FakeServerState();
+        final container = ProviderContainer(
+          overrides: [
+            serverStateProvider.overrideWith(() => servers),
+            imageboardRepoProvider(_server).overrideWithValue(oldRepo),
+            imageboardRepoProvider(editedServer).overrideWithValue(newRepo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        const query = TagInfoQuery(serverId: 'S', tag: 'cat');
+        final sub = container.listen(
+          tagInfoProvider(query),
+          (_, _) {},
+          fireImmediately: true,
+        );
+        addTearDown(sub.close);
+
+        final firstFuture = container.read(tagInfoProvider(query).future);
+        container.read(tagInfoCacheProvider).forgetServer('S');
+        servers.replace([editedServer]);
+
+        gate.complete();
+        await firstFuture;
+
+        expect(container.read(tagInfoCacheProvider).get('S', 'cat'), isNotNull);
+        expect(newRepo.calls, 1);
+      },
+    );
   });
 }
