@@ -483,5 +483,35 @@ void main() {
         expect(localPartial.existsSync(), isFalse);
       },
     );
+
+    test(
+      'keeps Post.appReserved entries even when native loadTasks returns null',
+      () async {
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(downloaderChannel, (call) async {
+          if (call.method == 'loadTasks') return null;
+          return null;
+        });
+
+        await entryBox.putAll({
+          'user-1': const DownloadEntry(
+            id: 'user-1',
+            post: post,
+            dest: '1.jpg',
+          ),
+          'apk-1': const DownloadEntry(
+            id: 'apk-1',
+            post: Post.appReserved,
+            dest: 'update.apk',
+          ),
+        });
+
+        final kept = await repo.clearEntries();
+
+        expect(kept, {'apk-1'});
+        expect(entryBox.keys, ['apk-1']);
+      },
+    );
   });
 }

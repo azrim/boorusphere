@@ -76,7 +76,10 @@ class UserDownloadsRepo implements DownloadsRepo {
     // downloads list. APK tasks belong to the updater, which clears them on
     // its own (see `AppUpdater.clear`), so they are left alone here: removing
     // one would cancel an update the user cannot see.
-    final kept = <String>{};
+    final kept = <String>{
+      for (final entry in entries)
+        if (entry.post.isReserved) entry.id,
+    };
     final completedTaskIds = <String>{};
     final incompleteTaskIds = <String>{};
     try {
@@ -156,9 +159,16 @@ class UserDownloadsRepo implements DownloadsRepo {
     }
 
     // Clearing drops the records only: completed files belong to the user, and
-    // deleting one is an explicit action on its entry. The kept entries stay
-    // recorded for the same reason their tasks were left in the plugin.
-    await entryBox.deleteAll(entryBox.keys.where((key) => !kept.contains(key)));
+    // deleting one is an explicit action on its entry. Only entries from the
+    // snapshot taken at start are deleted so a concurrent addition is kept, and
+    // reserved entries stay recorded alongside their tasks.
+    await entryBox.deleteAll(
+      owned.where(
+        (key) =>
+            !kept.contains(key) &&
+            !(entryBox.get(key)?.post.isReserved ?? false),
+      ),
+    );
     return kept;
   }
 
@@ -516,7 +526,7 @@ Future<void> _syncProgresses(
       );
       updates[progress.id] = progress.copyWith(
         status: DownloadStatus.failed,
-        progress: task.progress,
+        progress: _normalizeTaskProgress(task.progress, DownloadStatus.failed),
         timestamp: DateTime.now().millisecondsSinceEpoch,
       );
       continue;
@@ -539,10 +549,11 @@ Future<void> _syncProgresses(
       continue;
     }
 
-    if (status != progress.status || task.progress != progress.progress) {
+    final normalizedProgress = _normalizeTaskProgress(task.progress, status);
+    if (status != progress.status || normalizedProgress != progress.progress) {
       updates[progress.id] = progress.copyWith(
         status: status,
-        progress: task.progress,
+        progress: normalizedProgress,
         timestamp: DateTime.now().millisecondsSinceEpoch,
       );
     }
@@ -567,10 +578,11 @@ Future<void> _syncProgresses(
       final usable =
           !status.isDownloaded ||
           await _isCompletedFileUsable(downloadDir, entry);
+      final effectiveStatus = usable ? status : DownloadStatus.failed;
       repaired[entry.id] = DownloadProgress(
         id: entry.id,
-        status: usable ? status : DownloadStatus.failed,
-        progress: task.progress,
+        status: effectiveStatus,
+        progress: _normalizeTaskProgress(task.progress, effectiveStatus),
         timestamp: DateTime.now().millisecondsSinceEpoch,
       );
       continue;
@@ -588,6 +600,13 @@ Future<void> _syncProgresses(
   if (updates.isNotEmpty) await progressBox.putAll(updates);
   if (repaired.isNotEmpty) await progressBox.putAll(repaired);
   if (orphans.isNotEmpty) await progressBox.deleteAll(orphans);
+}
+
+int _normalizeTaskProgress(int progress, DownloadStatus status) {
+  if (progress < 0 || progress > 100) {
+    return status.isDownloaded ? 100 : -1;
+  }
+  return progress;
 }
 
 /// Whether the file a completed task wrote is one the app can show, indexing
