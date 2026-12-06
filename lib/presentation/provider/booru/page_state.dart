@@ -67,6 +67,10 @@ class PageState extends _$PageState {
   /// after the current request landed are applied to the feed.
   bool _reloadPending = false;
 
+  /// Whether the queued reload arrived from a blocker or filter change and must
+  /// discard any failed-step retry target instead of resuming it.
+  bool _reloadClearsRetry = false;
+
   /// Navigation target whose fetch failed, so the next [load] (the retry
   /// button, a pull-to-refresh) resumes the page the user asked for instead of
   /// reloading the one still on screen.
@@ -92,6 +96,7 @@ class PageState extends _$PageState {
     _fetching = false;
     _pendingOption = null;
     _reloadPending = false;
+    _reloadClearsRetry = false;
     _retryTarget = null;
     _retryAppend = false;
     _recordedSearch = null;
@@ -225,16 +230,23 @@ class PageState extends _$PageState {
   /// Used for the first load, retry and pull-to-refresh. An option marked with
   /// `clear` (a new query) restarts from the first page, and so does a result
   /// window that moved under the posts on screen (another page size or rating).
-  Future<void> load() async {
+  Future<void> load({bool retryFailed = true}) async {
     // A caller can hand this over and the page can be gone by the time it
     // runs (a rating picked while the timeline closes).
     if (!ref.mounted) return;
+    if (!retryFailed) {
+      _retryTarget = null;
+      _retryAppend = false;
+    }
     if (!_hasServer()) return;
     if (_fetching) {
       // The request on the wire was built from the settings read when it
       // started, so its answer would leave the feed on that window. Run the
       // reload once the fetch settles.
       _reloadPending = true;
+      if (!retryFailed) {
+        _reloadClearsRetry = true;
+      }
       return;
     }
 
@@ -285,12 +297,15 @@ class PageState extends _$PageState {
       // The page can be popped while the request is on the wire; the element
       // is gone then and every further write would throw.
       if (!ref.mounted) return;
+      var fellBackToFirst = false;
       if ((result == null || result.posts.isEmpty) && _page > 0) {
         // An empty answer for a deep page only proves that page is past the
         // end (or that every one of its entries is filtered). The window can
         // have shifted under a stale index, so ask for the first page before
-        // telling the reader there is nothing to show.
-        _page = 0;
+        // telling the reader there is nothing to show. Keep [_page] unchanged
+        // until the fallback lands so a network throw leaves the displayed
+        // page label consistent with the posts still on screen.
+        fellBackToFirst = true;
         result = await _fetchPage(option, server, 0);
         if (!ref.mounted) return;
       }
@@ -298,11 +313,11 @@ class PageState extends _$PageState {
         // Nothing displayable on the first page. A literal empty response is
         // an empty query; entries the filters removed are a different answer,
         // and the status card names the filter that can bring them back.
+        // Drop stale deep-page posts when the fallback to page 0 also came
+        // back empty so they are never shown labeled as Page 1.
+        if (fellBackToFirst) _page = 0;
         state = FetchResult.error(
-          // Posts fetched with the previous window do not belong to the
-          // window the reader is in now: keeping them would present them as
-          // its first page.
-          windowChanged
+          windowChanged || fellBackToFirst
               ? _emptyWindow(state.data)
               : _alignPageLabel(state.data),
           error: result == null ? BooruError.empty : BooruError.filtered,
@@ -331,7 +346,7 @@ class PageState extends _$PageState {
           // this counter rather than by the index. The feed resets its viewport
           // when it changes; only a restart that landed bumps it, so a failed
           // one leaves the reader where they were.
-          restartSerial: restart
+          restartSerial: restart || fellBackToFirst
               ? state.data.restartSerial + 1
               : state.data.restartSerial,
         ),
@@ -623,12 +638,14 @@ class PageState extends _$PageState {
   /// fetch settled.
   void _drainReload() {
     if (!_reloadPending) return;
+    final clearRetry = _reloadClearsRetry;
     _reloadPending = false;
+    _reloadClearsRetry = false;
     if (!ref.mounted) return;
     // A queued option reloads with the settings current at that point, which
     // is the state this reload would read.
     if (_fetching) return;
-    unawaited(load());
+    unawaited(load(retryFailed: !clearRetry));
   }
 
   /// Fetches [startIndex] (0-based) from [server], skipping pages that yield

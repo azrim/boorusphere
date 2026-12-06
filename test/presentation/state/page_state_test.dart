@@ -165,6 +165,11 @@ class _FakeTagsBlocker extends TagsBlockerState {
     blocked.addAll(tags);
     state = build();
   }
+
+  void unblock(String tag) {
+    blocked.remove(tag);
+    state = build();
+  }
 }
 
 class _FakeSearchHistory extends SearchHistoryState {
@@ -1280,4 +1285,92 @@ void main() {
       greaterThan(afterReload),
     );
   });
+
+  test(
+    'load with retryFailed=false reloads page 0 after a failed infinite append',
+    () async {
+      final repo = _FakeRepo({
+        0: ParsedPage(
+          posts: [
+            _post(1),
+            _post(2, tag: 'blocked'),
+          ],
+          rawCount: 2,
+        ),
+        1: ParsedPage(posts: [_post(3)], rawCount: 1),
+      });
+      final blocker = _FakeTagsBlocker(['blocked']);
+      final container = _container(
+        repo,
+        blocker: blocker,
+        window: _Window(limit: 2),
+        mode: FeedMode.infinite,
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(pageStateProvider.notifier);
+
+      await notifier.load();
+      expect(container.read(pageStateProvider).data.posts.map((it) => it.id), [
+        1,
+      ]);
+
+      repo.failing.add(1);
+      await notifier.loadMore();
+      expect(container.read(pageStateProvider), isA<ErrorFetchResult>());
+
+      repo.failing.clear();
+      blocker.unblock('blocked');
+      repo.requested.clear();
+      await notifier.load(retryFailed: false);
+
+      expect(repo.requested, [0]);
+      expect(container.read(pageStateProvider).data.posts.map((it) => it.id), [
+        1,
+        2,
+      ]);
+    },
+  );
+
+  test(
+    'deep-page reload keeps label aligned on fallback throw and empties on empty fallback',
+    () async {
+      final repo = _FakeRepo({
+        0: ParsedPage(posts: [_post(1)], rawCount: 1),
+        1: ParsedPage(posts: [_post(2)], rawCount: 1),
+        2: ParsedPage(posts: [_post(3)], rawCount: 1),
+      });
+      final container = _container(repo, window: _Window(limit: 1));
+      addTearDown(container.dispose);
+      final notifier = container.read(pageStateProvider.notifier);
+
+      await notifier.load();
+      await notifier.nextPage();
+      await notifier.nextPage();
+      expect(container.read(pageStateProvider).data.pageIndex, 3);
+
+      // Deep page is empty, fallback to page 0 fails with network error:
+      // displayed posts from page 3 remain on screen, so label must stay 3.
+      repo.emptyFrom = 2;
+      repo.failing.add(0);
+      await notifier.load();
+
+      final threw = container.read(pageStateProvider);
+      expect(threw, isA<ErrorFetchResult>());
+      expect(threw.data.posts.map((it) => it.id), [3]);
+      expect(threw.data.pageIndex, 3);
+      expect(threw.data.hasPrev, isTrue);
+
+      // When fallback to page 0 also returns literally empty, stale deep-page
+      // posts must be cleared rather than labeled as Page 1.
+      repo.failing.clear();
+      repo.emptyFrom = 0;
+      await notifier.load();
+
+      final emptied = container.read(pageStateProvider);
+      expect(emptied, isA<ErrorFetchResult>());
+      expect(emptied.data.posts, isEmpty);
+      expect(emptied.data.pageIndex, 1);
+      expect(emptied.data.hasPrev, isFalse);
+    },
+  );
 }
