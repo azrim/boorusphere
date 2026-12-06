@@ -238,7 +238,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
             }
 
             val pendingIntent = if (openFileFromNotification) {
-                buildOpenPendingIntent(savedFilePath, contentType)
+                DownloadNotificationHelper.buildOpenPendingIntent(
+                    context = applicationContext,
+                    notificationId = primaryId,
+                    filePath = savedFilePath,
+                    contentType = contentType,
+                )
             } else {
                 null
             }
@@ -365,20 +370,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
 
     private fun shouldEmitProgress(progress: Int): Boolean {
         if (progress < 0) return lastProgress >= 0
-        return lastProgress == 0 ||
+        if (progress <= lastProgress) return false
+        return lastProgress <= 0 ||
             progress == 100 ||
             progress >= lastProgress + PROGRESS_STEP
-    }
-
-    private fun buildOpenPendingIntent(filePath: String, contentType: String?): PendingIntent? {
-        val intent = DownloadFileIntent.validatedFileIntent(applicationContext, filePath, contentType)
-            ?: return null
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        } else {
-            PendingIntent.FLAG_CANCEL_CURRENT
-        }
-        return PendingIntent.getActivity(applicationContext, primaryId, intent, flags)
     }
 
     private fun isRedirect(code: Int): Boolean {

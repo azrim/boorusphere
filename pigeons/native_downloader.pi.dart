@@ -56,6 +56,24 @@ class EnqueueDownloadRequest {
   final bool openFileFromNotification;
 }
 
+class DownloadNotificationRequest {
+  DownloadNotificationRequest({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.progress,
+    this.subtitle,
+    this.filePath,
+  });
+
+  final String id;
+  final String title;
+  final NativeDownloadStatus status;
+  final int progress;
+  final String? subtitle;
+  final String? filePath;
+}
+
 @HostApi()
 abstract class NativeDownloader {
   void initialize();
@@ -77,6 +95,8 @@ abstract class NativeDownloader {
   void remove(String taskId, bool shouldDeleteContent);
 
   bool open(String taskId);
+
+  void showNotification(DownloadNotificationRequest request);
 }
 
 @FlutterApi()

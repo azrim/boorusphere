@@ -327,6 +327,63 @@ data class EnqueueDownloadRequest (
     return "EnqueueDownloadRequest(url=$url, savedDir=$savedDir, fileName=$fileName, headers=$headers, showNotification=$showNotification, openFileFromNotification=$openFileFromNotification)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class DownloadNotificationRequest (
+  val id: String,
+  val title: String,
+  val status: NativeDownloadStatus,
+  val progress: Long,
+  val subtitle: String? = null,
+  val filePath: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DownloadNotificationRequest {
+      val id = pigeonVar_list[0] as String
+      val title = pigeonVar_list[1] as String
+      val status = pigeonVar_list[2] as NativeDownloadStatus
+      val progress = pigeonVar_list[3] as Long
+      val subtitle = pigeonVar_list[4] as String?
+      val filePath = pigeonVar_list[5] as String?
+      return DownloadNotificationRequest(id, title, status, progress, subtitle, filePath)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      title,
+      status,
+      progress,
+      subtitle,
+      filePath,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DownloadNotificationRequest
+    return NativeDownloaderPigeonUtils.deepEquals(this.id, other.id) && NativeDownloaderPigeonUtils.deepEquals(this.title, other.title) && NativeDownloaderPigeonUtils.deepEquals(this.status, other.status) && NativeDownloaderPigeonUtils.deepEquals(this.progress, other.progress) && NativeDownloaderPigeonUtils.deepEquals(this.subtitle, other.subtitle) && NativeDownloaderPigeonUtils.deepEquals(this.filePath, other.filePath)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NativeDownloaderPigeonUtils.deepHash(this.id)
+    result = 31 * result + NativeDownloaderPigeonUtils.deepHash(this.title)
+    result = 31 * result + NativeDownloaderPigeonUtils.deepHash(this.status)
+    result = 31 * result + NativeDownloaderPigeonUtils.deepHash(this.progress)
+    result = 31 * result + NativeDownloaderPigeonUtils.deepHash(this.subtitle)
+    result = 31 * result + NativeDownloaderPigeonUtils.deepHash(this.filePath)
+    return result
+  }
+  override fun toString(): String {
+    return "DownloadNotificationRequest(id=$id, title=$title, status=$status, progress=$progress, subtitle=$subtitle, filePath=$filePath)"
+  }
+}
 private open class NativeDownloaderPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -343,6 +400,11 @@ private open class NativeDownloaderPigeonCodec : StandardMessageCodec() {
       131.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           EnqueueDownloadRequest.fromList(it)
+        }
+      }
+      132.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          DownloadNotificationRequest.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -362,6 +424,10 @@ private open class NativeDownloaderPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.toList())
       }
+      is DownloadNotificationRequest -> {
+        stream.write(132)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -379,6 +445,7 @@ interface NativeDownloader {
   fun retry(taskId: String): String?
   fun remove(taskId: String, shouldDeleteContent: Boolean)
   fun open(taskId: String): Boolean
+  fun showNotification(request: DownloadNotificationRequest)
 
   companion object {
     /** The codec used by NativeDownloader. */
@@ -549,6 +616,24 @@ interface NativeDownloader {
             val taskIdArg = args[0] as String
             val wrapped: List<Any?> = try {
               listOf(api.open(taskIdArg))
+            } catch (exception: Throwable) {
+              NativeDownloaderPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.boorusphere.NativeDownloader.showNotification$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val requestArg = args[0] as DownloadNotificationRequest
+            val wrapped: List<Any?> = try {
+              api.showNotification(requestArg)
+              listOf(null)
             } catch (exception: Throwable) {
               NativeDownloaderPigeonUtils.wrapError(exception)
             }

@@ -150,7 +150,7 @@ class DownloadTaskDao(private val dbHelper: DownloadTaskDbHelper) {
         headers: String,
         showNotification: Boolean,
         openFileFromNotification: Boolean,
-    ) {
+    ): Int {
         val db = dbHelper.writableDatabase
         val values = ContentValues().apply {
             put(DownloadTaskDbHelper.COL_TASK_ID, taskId)
@@ -171,9 +171,10 @@ class DownloadTaskDao(private val dbHelper: DownloadTaskDbHelper) {
             put(DownloadTaskDbHelper.COL_SAVE_IN_PUBLIC_STORAGE, 0)
             put(DownloadTaskDbHelper.COL_ALLOW_CELLULAR, 1)
         }
+        var rowId = -1L
         db.beginTransaction()
         try {
-            db.insertWithOnConflict(
+            rowId = db.insertWithOnConflict(
                 DownloadTaskDbHelper.TABLE_NAME,
                 null,
                 values,
@@ -183,6 +184,7 @@ class DownloadTaskDao(private val dbHelper: DownloadTaskDbHelper) {
         } finally {
             db.endTransaction()
         }
+        return rowId.toInt()
     }
 
     @Synchronized

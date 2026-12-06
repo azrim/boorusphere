@@ -1,5 +1,6 @@
 package io.chaldeaprjkt.boorusphere.downloader
 
+import DownloadNotificationRequest
 import EnqueueDownloadRequest
 import NativeDownloadStatus
 import NativeDownloadTask
@@ -48,7 +49,7 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
         val taskId = workRequest.id.toString()
         val headersJson = JSONObject(request.headers).toString()
 
-        taskDao.insertTask(
+        val primaryId = taskDao.insertTask(
             taskId = taskId,
             url = request.url,
             status = NativeDownloadStatus.ENQUEUED,
@@ -59,6 +60,18 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
             showNotification = request.showNotification,
             openFileFromNotification = request.openFileFromNotification,
         )
+        if (request.showNotification && primaryId > 0) {
+            DownloadNotificationHelper.ensureChannel(appContext)
+            DownloadNotificationHelper.notify(
+                context = appContext,
+                primaryId = primaryId,
+                title = request.fileName.ifEmpty { request.url },
+                status = NativeDownloadStatus.ENQUEUED,
+                progress = 0,
+                intent = null,
+                finalize = false,
+            )
+        }
         WorkManager.getInstance(appContext).enqueue(workRequest)
         return taskId
     }
@@ -77,6 +90,18 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
             taskDao.updateResumable(taskId, false)
             if (task.status == NativeDownloadStatus.ENQUEUED) {
                 taskDao.updateStatusAndProgress(taskId, NativeDownloadStatus.CANCELED, task.progress)
+                if (task.showNotification) {
+                    DownloadNotificationHelper.ensureChannel(appContext)
+                    DownloadNotificationHelper.notify(
+                        context = appContext,
+                        primaryId = task.primaryId,
+                        title = task.fileName ?: task.url,
+                        status = NativeDownloadStatus.CANCELED,
+                        progress = task.progress,
+                        intent = null,
+                        finalize = true,
+                    )
+                }
                 NativeDownloaderBridge.notifyProgress(
                     taskId,
                     NativeDownloadStatus.CANCELED,
@@ -203,6 +228,38 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
             ?: return false
         appContext.startActivity(intent)
         return true
+    }
+
+    override fun showNotification(request: DownloadNotificationRequest) {
+        DownloadNotificationHelper.ensureChannel(appContext)
+        val task = taskDao.loadTask(request.id)
+        val notificationId = task?.primaryId ?: DownloadNotificationHelper.syntheticIdFor(request.id)
+        val intent = if (request.status == NativeDownloadStatus.COMPLETE &&
+            !request.filePath.isNullOrEmpty()
+        ) {
+            DownloadNotificationHelper.buildOpenPendingIntent(
+                context = appContext,
+                notificationId = notificationId,
+                filePath = request.filePath,
+                contentType = task?.mimeType,
+            )
+        } else {
+            null
+        }
+        val finalize = request.status == NativeDownloadStatus.COMPLETE ||
+            request.status == NativeDownloadStatus.FAILED ||
+            request.status == NativeDownloadStatus.CANCELED ||
+            request.status == NativeDownloadStatus.PAUSED
+        DownloadNotificationHelper.notify(
+            context = appContext,
+            primaryId = notificationId,
+            title = request.title,
+            status = request.status,
+            progress = request.progress.toInt(),
+            intent = intent,
+            finalize = finalize,
+            subtitle = request.subtitle,
+        )
     }
 
     private fun resolveStoredFileName(task: DownloadTaskRecord): String {
