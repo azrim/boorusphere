@@ -1,6 +1,10 @@
 package io.chaldeaprjkt.boorusphere
 
+import NativeDownloader
+import NativeDownloaderCallback
 import android.view.KeyEvent
+import io.chaldeaprjkt.boorusphere.downloader.NativeDownloaderBridge
+import io.chaldeaprjkt.boorusphere.downloader.NativeDownloaderImpl
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -10,11 +14,19 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        AppEnv.setUp(flutterEngine.dartExecutor.binaryMessenger, AndroidAppEnv(this))
-        StorageUtil.setUp(flutterEngine.dartExecutor.binaryMessenger, AndroidStorageUtil(this))
-        SecureScreen.setUp(flutterEngine.dartExecutor.binaryMessenger, this)
-        VolumeKeys.setUp(flutterEngine.dartExecutor.binaryMessenger)
-        PinKdf.setUp(flutterEngine.dartExecutor.binaryMessenger)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        AppEnv.setUp(messenger, AndroidAppEnv(this))
+        StorageUtil.setUp(messenger, AndroidStorageUtil(this))
+        SecureScreen.setUp(messenger, this)
+        VolumeKeys.setUp(messenger)
+        PinKdf.setUp(messenger)
+        NativeDownloader.setUp(messenger, NativeDownloaderImpl(this))
+        NativeDownloaderBridge.setCallback(NativeDownloaderCallback(messenger))
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        NativeDownloaderBridge.setCallback(null)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {

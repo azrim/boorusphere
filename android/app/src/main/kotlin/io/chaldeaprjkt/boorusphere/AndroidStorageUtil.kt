@@ -54,7 +54,7 @@ class AndroidStorageUtil(private val context: Context) : StorageUtil {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             return FileProvider.getUriForFile(
                 context,
-                context.applicationContext.packageName + ".flutter_downloader.provider",
+                context.applicationContext.packageName + ".fileprovider",
                 file
             )
         }

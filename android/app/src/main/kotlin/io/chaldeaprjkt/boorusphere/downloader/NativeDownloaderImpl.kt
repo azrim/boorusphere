@@ -1,0 +1,278 @@
+package io.chaldeaprjkt.boorusphere.downloader
+
+import EnqueueDownloadRequest
+import NativeDownloadStatus
+import NativeDownloadTask
+import NativeDownloader
+import NativeDownloaderException
+import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.Context
+import android.provider.MediaStore
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.Data
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+class NativeDownloaderImpl(context: Context) : NativeDownloader {
+    private val appContext: Context = context.applicationContext
+    private val dbHelper: DownloadTaskDbHelper by lazy {
+        DownloadTaskDbHelper.getInstance(appContext)
+    }
+    private val taskDao: DownloadTaskDao by lazy {
+        DownloadTaskDao(dbHelper)
+    }
+
+    override fun initialize() {
+        DownloadNotificationHelper.ensureChannel(appContext)
+        // Touch the database once so schema migrations run at boot.
+        dbHelper.readableDatabase
+    }
+
+    override fun enqueue(request: EnqueueDownloadRequest): String? {
+        val workRequest = buildWorkRequest(
+            url = request.url,
+            savedDir = request.savedDir,
+            fileName = request.fileName,
+            isResume = false,
+            showNotification = request.showNotification,
+            openFileFromNotification = request.openFileFromNotification,
+        )
+        val taskId = workRequest.id.toString()
+        val headersJson = JSONObject(request.headers).toString()
+
+        taskDao.insertTask(
+            taskId = taskId,
+            url = request.url,
+            status = NativeDownloadStatus.ENQUEUED,
+            progress = 0,
+            fileName = request.fileName,
+            savedDir = request.savedDir,
+            headers = headersJson,
+            showNotification = request.showNotification,
+            openFileFromNotification = request.openFileFromNotification,
+        )
+        WorkManager.getInstance(appContext).enqueue(workRequest)
+        return taskId
+    }
+
+    override fun loadTasks(): List<NativeDownloadTask> {
+        return taskDao.loadAllTasks().map { it.toPigeon() }
+    }
+
+    override fun loadApkTasks(): List<NativeDownloadTask> {
+        return taskDao.loadApkTasks().map { it.toPigeon() }
+    }
+
+    override fun cancel(taskId: String) {
+        val task = taskDao.loadTask(taskId)
+        if (task != null) {
+            taskDao.updateResumable(taskId, false)
+            if (task.status == NativeDownloadStatus.ENQUEUED) {
+                taskDao.updateStatusAndProgress(taskId, NativeDownloadStatus.CANCELED, task.progress)
+                NativeDownloaderBridge.notifyProgress(
+                    taskId,
+                    NativeDownloadStatus.CANCELED,
+                    task.progress,
+                )
+            }
+        }
+        runCatching {
+            WorkManager.getInstance(appContext).cancelWorkById(UUID.fromString(taskId))
+        }
+    }
+
+    override fun pause(taskId: String) {
+        taskDao.updateResumable(taskId, true)
+        runCatching {
+            WorkManager.getInstance(appContext).cancelWorkById(UUID.fromString(taskId))
+        }
+    }
+
+    override fun resume(taskId: String): String? {
+        val task = taskDao.loadTask(taskId)
+            ?: throw NativeDownloaderException("invalid_task_id", "Task $taskId not found")
+        if (task.status != NativeDownloadStatus.PAUSED) {
+            throw NativeDownloaderException("invalid_status", "Only paused tasks can be resumed")
+        }
+        val fileName = resolveStoredFileName(task)
+        val partialFile = File(task.savedDir, fileName)
+        if (!partialFile.exists()) {
+            taskDao.updateResumable(taskId, false)
+            throw NativeDownloaderException("invalid_data", "Partial file missing for $taskId")
+        }
+
+        val workRequest = buildWorkRequest(
+            url = task.url,
+            savedDir = task.savedDir,
+            fileName = fileName,
+            isResume = true,
+            showNotification = task.showNotification,
+            openFileFromNotification = task.openFileFromNotification,
+        )
+        val newTaskId = workRequest.id.toString()
+        taskDao.rekeyTask(
+            currentTaskId = taskId,
+            newTaskId = newTaskId,
+            status = NativeDownloadStatus.RUNNING,
+            progress = task.progress,
+            resumable = false,
+        )
+        NativeDownloaderBridge.notifyProgress(
+            newTaskId,
+            NativeDownloadStatus.RUNNING,
+            task.progress,
+        )
+        WorkManager.getInstance(appContext).enqueue(workRequest)
+        return newTaskId
+    }
+
+    override fun retry(taskId: String): String? {
+        val task = taskDao.loadTask(taskId)
+            ?: throw NativeDownloaderException("invalid_task_id", "Task $taskId not found")
+        if (task.status != NativeDownloadStatus.FAILED &&
+            task.status != NativeDownloadStatus.CANCELED
+        ) {
+            throw NativeDownloaderException(
+                "invalid_status",
+                "Only failed and canceled tasks can be retried",
+            )
+        }
+
+        val fileName = resolveStoredFileName(task)
+        val workRequest = buildWorkRequest(
+            url = task.url,
+            savedDir = task.savedDir,
+            fileName = fileName,
+            isResume = false,
+            showNotification = task.showNotification,
+            openFileFromNotification = task.openFileFromNotification,
+        )
+        val newTaskId = workRequest.id.toString()
+        taskDao.rekeyTask(
+            currentTaskId = taskId,
+            newTaskId = newTaskId,
+            status = NativeDownloadStatus.ENQUEUED,
+            progress = task.progress,
+            resumable = false,
+        )
+        NativeDownloaderBridge.notifyProgress(
+            newTaskId,
+            NativeDownloadStatus.ENQUEUED,
+            task.progress,
+        )
+        WorkManager.getInstance(appContext).enqueue(workRequest)
+        return newTaskId
+    }
+
+    override fun remove(taskId: String, shouldDeleteContent: Boolean) {
+        val task = taskDao.loadTask(taskId) ?: return
+        if (task.status == NativeDownloadStatus.ENQUEUED ||
+            task.status == NativeDownloadStatus.RUNNING
+        ) {
+            runCatching {
+                WorkManager.getInstance(appContext).cancelWorkById(UUID.fromString(taskId))
+            }
+        }
+        if (shouldDeleteContent) {
+            val file = File(task.savedDir, resolveStoredFileName(task))
+            if (file.exists()) {
+                runCatching { deleteInMediaStore(file) }
+                file.delete()
+            }
+        }
+        taskDao.deleteTask(taskId)
+        DownloadNotificationHelper.cancel(appContext, task.primaryId)
+    }
+
+    override fun open(taskId: String): Boolean {
+        val task = taskDao.loadTask(taskId)
+            ?: throw NativeDownloaderException("invalid_task_id", "Task $taskId not found")
+        if (task.status != NativeDownloadStatus.COMPLETE) {
+            throw NativeDownloaderException("invalid_status", "Only completed tasks can be opened")
+        }
+        val filePath = File(task.savedDir, resolveStoredFileName(task)).absolutePath
+        val intent = DownloadFileIntent.validatedFileIntent(appContext, filePath, task.mimeType)
+            ?: return false
+        appContext.startActivity(intent)
+        return true
+    }
+
+    private fun resolveStoredFileName(task: DownloadTaskRecord): String {
+        val stored = task.fileName
+        if (!stored.isNullOrEmpty()) return stored
+        return task.url.substringBefore('?').substringAfterLast('/')
+    }
+
+    private fun buildWorkRequest(
+        url: String,
+        savedDir: String,
+        fileName: String,
+        isResume: Boolean,
+        showNotification: Boolean,
+        openFileFromNotification: Boolean,
+    ): OneTimeWorkRequest {
+        val data = Data.Builder()
+            .putString(DownloadWorker.ARG_URL, url)
+            .putString(DownloadWorker.ARG_SAVED_DIR, savedDir)
+            .putString(DownloadWorker.ARG_FILE_NAME, fileName)
+            .putBoolean(DownloadWorker.ARG_IS_RESUME, isResume)
+            .putBoolean(DownloadWorker.ARG_SHOW_NOTIFICATION, showNotification)
+            .putBoolean(DownloadWorker.ARG_OPEN_FILE_FROM_NOTIFICATION, openFileFromNotification)
+            .build()
+
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        return OneTimeWorkRequestBuilder<DownloadWorker>()
+            .setConstraints(constraints)
+            .addTag(DownloadWorker.WORK_TAG)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10L, TimeUnit.SECONDS)
+            .setInputData(data)
+            .build()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun deleteInMediaStore(file: File) {
+        val resolver: ContentResolver = appContext.contentResolver
+        val selectionArgs = arrayOf(file.absolutePath)
+
+        val imageProjection = arrayOf(MediaStore.Images.Media._ID)
+        resolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            imageProjection,
+            "${MediaStore.Images.Media.DATA} = ?",
+            selectionArgs,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
+                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+                resolver.delete(uri, null, null)
+            }
+        }
+
+        val videoProjection = arrayOf(MediaStore.Video.Media._ID)
+        resolver.query(
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+            videoProjection,
+            "${MediaStore.Video.Media.DATA} = ?",
+            selectionArgs,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID))
+                val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
+                resolver.delete(uri, null, null)
+            }
+        }
+    }
+}
