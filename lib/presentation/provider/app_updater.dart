@@ -201,17 +201,22 @@ class AppUpdater extends _$AppUpdater {
           );
       // The plugin never reports ENQUEUED to Dart, so without this row the
       // About button would keep offering Download while the task waits for a
-      // network, and boot reconciliation would have nothing to settle.
-      await ref
-          .read(downloadProgressStateProvider.notifier)
-          .update(
-            DownloadProgress(
-              id: taskId,
-              status: DownloadStatus.pending,
-              progress: 0,
-              timestamp: DateTime.now().millisecondsSinceEpoch,
-            ),
-          );
+      // network, and boot reconciliation would have nothing to settle. A worker
+      // that already settled while the entry write was in flight keeps its
+      // own status instead of being reset to pending.
+      final current = ref.read(downloadProgressStateProvider).getById(taskId);
+      if (current.status.isEmpty) {
+        await ref
+            .read(downloadProgressStateProvider.notifier)
+            .update(
+              DownloadProgress(
+                id: taskId,
+                status: DownloadStatus.pending,
+                progress: 0,
+                timestamp: DateTime.now().millisecondsSinceEpoch,
+              ),
+            );
+      }
       // Published last: the button only sees the id once its row is readable.
       state = taskId;
     } catch (e, stack) {
