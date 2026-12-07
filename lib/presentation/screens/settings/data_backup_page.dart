@@ -18,6 +18,7 @@ import 'package:boorusphere/presentation/widgets/block_checkbox_tile.dart';
 import 'package:boorusphere/presentation/widgets/confirm_destructive.dart';
 import 'package:boorusphere/presentation/widgets/field_decoration.dart';
 import 'package:boorusphere/presentation/widgets/in_block_note.dart';
+import 'package:boorusphere/presentation/widgets/motion/app_dialog.dart';
 import 'package:boorusphere/presentation/widgets/row_subtitle.dart';
 import 'package:boorusphere/presentation/widgets/sectioned_list.dart';
 import 'package:boorusphere/presentation/widgets/settings_sheet.dart';
@@ -86,7 +87,7 @@ class _Content extends HookConsumerWidget {
     ref.listen<BackupResult?>(dataBackupStateProvider, (prev, next) {
       switch (next) {
         case LoadingBackupResult(:final type):
-          showDialog(
+          showAppDialog(
             context: context,
             // The run cannot be cancelled, so a tap outside must not leave
             // the page without a report of how it ended.
@@ -106,7 +107,7 @@ class _Content extends HookConsumerWidget {
           // the frame keeps this prompt from being dismissed with it.
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!context.mounted) return;
-            showDialog<void>(
+            showAppDialog<void>(
               context: context,
               barrierDismissible: false,
               builder: (context) => PopScope(

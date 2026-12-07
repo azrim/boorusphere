@@ -1,4 +1,5 @@
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/widgets/drag_handle.dart';
@@ -13,15 +14,11 @@ Future<T?> showSheet<T>({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    // A sheet arrives from the edge it is pinned to and leaves the same way,
-    // faster than it came. Reduced motion takes the travel to zero, which is
-    // all this transition has: the framework moves the sheet by laying it out,
-    // so there is no opacity leg to keep.
     sheetAnimationStyle: AnimationStyle(
-      duration: context.motionDuration(DesignTokens.durationNormal),
-      reverseDuration: context.motionDuration(DesignTokens.durationFast),
-      curve: DesignTokens.curveStandard,
-      reverseCurve: DesignTokens.curveAccelerate,
+      duration: context.motionDuration(AppMotion.durationMedium),
+      reverseDuration: context.motionDuration(AppMotion.durationMicro),
+      curve: AppMotion.curveEnter,
+      reverseCurve: AppMotion.curveExit,
     ),
     builder: builder,
   );
@@ -213,7 +210,7 @@ class _SheetTabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final textTheme = context.theme.textTheme;
-    final duration = context.motionDuration(DesignTokens.durationFast);
+    final duration = context.motionDuration(AppMotion.durationMicro);
     final style = textTheme.labelLarge?.copyWith(
       color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
@@ -248,7 +245,7 @@ class _SheetTabButton extends StatelessWidget {
                           children: [
                             AnimatedDefaultTextStyle(
                               duration: duration,
-                              curve: DesignTokens.curveStandard,
+                              curve: AppMotion.curveEnter,
                               style: style ?? const TextStyle(),
                               child: Text(
                                 tab.label,
@@ -272,11 +269,29 @@ class _SheetTabButton extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 2),
-                        AnimatedContainer(
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: selected ? 1.0 : 0.0),
                           duration: duration,
-                          curve: DesignTokens.curveStandard,
-                          height: 2,
-                          color: selected ? scheme.primary : Colors.transparent,
+                          curve: context.motionCurve(AppMotion.curveSpringSoft),
+                          builder: (context, value, child) {
+                            final scaleX = value < 0 ? 0.0 : value;
+                            return Transform(
+                              alignment: Alignment.center,
+                              transform: Matrix4.diagonal3Values(
+                                scaleX,
+                                1.0,
+                                1.0,
+                              ),
+                              child: child,
+                            );
+                          },
+                          child: Container(
+                            height: 2,
+                            decoration: BoxDecoration(
+                              color: scheme.primary,
+                              borderRadius: BorderRadius.circular(1),
+                            ),
+                          ),
                         ),
                       ],
                     ),

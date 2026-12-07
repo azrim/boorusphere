@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_actions.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -394,8 +395,8 @@ class ServerAddPage extends HookConsumerWidget {
         unawaited(
           Scrollable.ensureVisible(
             targetContext,
-            duration: context.motionDuration(DesignTokens.durationNormal),
-            curve: DesignTokens.curveStandard,
+            duration: context.motionDuration(AppMotion.durationMedium),
+            curve: AppMotion.curveEnter,
           ),
         );
       }

@@ -1,4 +1,4 @@
-import 'package:boorusphere/presentation/theme/design_tokens.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/widgets/sheet_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,12 +32,9 @@ Widget _host({bool reducedMotion = false}) {
 }
 
 void main() {
-  /// Opens the sheet and returns the panel's top edge on its first onstage
-  /// frame, before any transition time has been given.
   Future<double> openAndMeasure(WidgetTester tester) async {
     await tester.tap(find.text('open'));
     await tester.pump();
-    // A pushed route is in the tree one frame before it is onstage.
     await tester.pump();
     return tester.getTopLeft(find.text('panel')).dy;
   }
@@ -72,10 +69,8 @@ void main() {
 
     Navigator.of(tester.element(find.text('panel'))).pop();
     await tester.pump();
-    await tester.pump(DesignTokens.durationFast);
+    await tester.pump(AppMotion.durationMicro);
 
-    // The whole height is already travelled in the short window — the same
-    // window that only half-finished the arrival.
     expect(tester.getTopLeft(find.text('panel')).dy, closeTo(600, 0.01));
     await tester.pumpAndSettle();
     expect(find.text('panel'), findsNothing);

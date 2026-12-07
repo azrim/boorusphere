@@ -1,5 +1,6 @@
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/theme/app_actions.dart';
+import 'package:boorusphere/presentation/widgets/motion/app_dialog.dart';
 import 'package:flutter/material.dart';
 
 /// Asks before an action that cannot be undone.
@@ -15,7 +16,7 @@ Future<bool> confirmDestructive(
   required String confirmLabel,
   IconData icon = Icons.delete_outline,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (context) {
       final actions = AppActionRoles.of(context);

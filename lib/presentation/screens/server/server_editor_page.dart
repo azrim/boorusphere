@@ -7,6 +7,7 @@ import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/screens/server/server_add_page.dart';
 import 'package:boorusphere/presentation/screens/server/server_details.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/widgets/block_checkbox_tile.dart';
@@ -206,10 +207,8 @@ class _ServerEditor extends HookConsumerWidget {
                 unawaited(
                   Scrollable.ensureVisible(
                     targetContext,
-                    duration: context.motionDuration(
-                      DesignTokens.durationNormal,
-                    ),
-                    curve: DesignTokens.curveStandard,
+                    duration: context.motionDuration(AppMotion.durationMedium),
+                    curve: AppMotion.curveEnter,
                   ),
                 );
               }

@@ -1,3 +1,4 @@
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:collection/collection.dart';
@@ -41,6 +42,14 @@ class ExpandableGroupListView<T, E> extends StatelessWidget {
             child: ExpansionTile(
               title: groupTitle(group.key),
               initiallyExpanded: expanded,
+              expansionAnimationStyle: AnimationStyle(
+                duration: context.motionDuration(AppMotion.durationMedium),
+                reverseDuration: context.motionDuration(
+                  AppMotion.durationMicro,
+                ),
+                curve: AppMotion.curveEnter,
+                reverseCurve: AppMotion.curveExit,
+              ),
               // Reads as a row of the grouped surface instead of Material's
               // default tile: same inset as every other row, and no divider or
               // elevation around the header.
