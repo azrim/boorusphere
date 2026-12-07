@@ -37,6 +37,7 @@ spacing:
   xl: "32px"
 motion:
   duration:
+    press: "90ms"
     fade: "120ms"
     micro: "180ms"
     medium: "280ms"
@@ -52,7 +53,7 @@ motion:
     spring-soft: "spring (spatial, ~2% overshoot)"
     spring-pop: "spring (spatial, ~6% overshoot)"
     enter: "cubic(0.16, 1.0, 0.3, 1.0) bounded [0,1]"
-    exit: "cubic(0.4, 0.0, 1.0, 1.0) bounded [0,1]"
+    exit: "cubic(0.23, 1.0, 0.32, 1.0) bounded [0,1]"
     shift: "cubic(0.45, 0.0, 0.2, 1.0)"
   distance:
     page-travel: "36dp"
@@ -113,6 +114,8 @@ Four themes ship one polarity only: **Nord** and **Monokai** never had a light v
 - **Outline Variant**: the hairline for generated schemes, lifted from the seed's line until it clears 1.5:1 against the page and the raised blocks it separates.
 - **Primary Container** (#F0DBFF light / #4A0080 dark): Chip fills and badges.
 
+- **Tactile haptics**: `AppHaptics` maps interactive events (`select`, `commit`, `reject`, `contextMenu`, `success`) once through the theme, fired on the commit frame rather than from animation listeners, and gated by Interface → Haptic feedback
+
 ### Named Rules
 
 **The Adaptive Rule.** No widget hard-codes a color. Widgets read `ColorScheme`; hex values live only in `lib/presentation/theme/color_palettes.dart` and the theme builder. An accent used as a *label* on a block, a dialog, a sheet or a selected chip reads `AppActionRoles` instead: the theme's primary and error lifted once against the highest surface tone, so the same role clears the page and every block between while fills keep the palette's own accent. Chrome painted *on* the artwork, where what sits behind it changes with every post, reads `AppMediaChrome` instead: a role set the theme builds once from the palette's own neutral pair, so its foreground is the lightest neutral it owns and its stage, scrim, plates, tracks and label shadows are the darkest, each at a named alpha. A widget asks for a role and never for `Colors.white` or `Colors.black`, which is what lets a curated palette or the Midnight rule change how the viewer reads in one place. The scrim is still what makes the glyph legible, not the scheme; the theme only decides which black and which white that scrim is made of.
@@ -148,6 +151,8 @@ Four themes ship one polarity only: **Nord** and **Monokai** never had a light v
 | `labelSmall` | 11 | medium | +0.2 | Badges, tab counts |
 
 **Numbers line up.** Any count, score, dimension or byte size is set with tabular figures (`AppTextRoles.numeric`), so a column of them does not drift with each digit.
+
+- **Tactile haptics**: `AppHaptics` maps interactive events (`select`, `commit`, `reject`, `contextMenu`, `success`) once through the theme, fired on the commit frame rather than from animation listeners, and gated by Interface → Haptic feedback
 
 ### Named Rules
 
@@ -195,6 +200,8 @@ A step up the ladder does two things at once, never one of them:
 - **Grid items**: no shadow, no border, no elevation. Content is flat; depth comes from the staggered layout itself.
 - **Bottom search bar**: a glass surface rather than an elevated one (`surface` at 72% over a 20 px backdrop blur, no shadow and no edge line). It is the one place blur is structural: the bar floats over moving art and has to stay legible without hiding it.
 
+- **Tactile haptics**: `AppHaptics` maps interactive events (`select`, `commit`, `reject`, `contextMenu`, `success`) once through the theme, fired on the commit frame rather than from animation listeners, and gated by Interface → Haptic feedback
+
 ### Named Rules
 
 **The Four Rungs Rule.** A surface takes one of the four levels above. A shadow, a tone step and a hairline are not interchangeable: a block gets tone (plus the midnight hairline), a floating control gets a shadow, and nothing gets two rungs at once.
@@ -222,6 +229,7 @@ Durations (`AppMotion.duration*`):
 
 | Token | Value | Used for |
 | --- | --- | --- |
+| `durationPress` | 90 ms | Immediate press-down acknowledgment on tactile controls |
 | `durationFade` | 120 ms | The opacity-only leg: what a movement keeps of itself under reduced motion, and the whole of a change that never travelled |
 | `durationMicro` | 180 ms | Micro-interactions and quick departures: the sheet tab underline, the pin dots, a tile being picked, the exit leg of a `durationMedium` arrival |
 | `durationMedium` | 280 ms | Arrivals: a sheet, a dialog, the search panel, overlay chrome, a viewer page step |
@@ -245,7 +253,7 @@ Curves (`AppMotion.curve*`):
 | `curveSpringSoft` | `SpringCurve` (~2% overshoot) | Spatial entrances: menus, dialogs, page travel, chrome, zoom-in. Never on opacity |
 | `curveSpringPop` | `SpringCurve` (~6% overshoot) | Tactile micro-interactions: favorite pop, pin dots, tile selection |
 | `curveEnter` | `Cubic(0.16, 1.0, 0.3, 1.0)`, bounded | Opacity, color, size, and any non-overshoot transition; the reduced-motion curve |
-| `curveExit` | `Cubic(0.4, 0.0, 1.0, 1.0)`, bounded | Departures, the reverse leg of an entrance |
+| `curveExit` | `Cubic(0.23, 1.0, 0.32, 1.0)`, bounded | Brisk ease-out departures, the reverse leg of an entrance |
 | `curveShift` | `Cubic(0.45, 0.0, 0.2, 1.0)` | A covered surface receding under an arriving one; it starts and ends at rest, so it reads as pushed rather than leaving |
 
 Distances and scales (`AppMotion.*`):
@@ -275,6 +283,8 @@ Distances and scales (`AppMotion.*`):
 - **Zoom**: double-tap zoom runs on one controller with a retargetable tween slot and a direction-aware curve: `curveSpringSoft` when zooming in, `curveEnter` when folding back to fit, so the scale never dips below 1.0. A reset reuses the same controller, so an interrupted zoom never leaves a second animation running behind it
 - **Interactive dismiss**: a pull-down on the viewer tracks the finger. The page translates with the drag, scales toward `dismissMinScale` and the stage backdrop dims toward `dismissMinBackdrop`, revealing the grid beneath; the chrome leaves the moment the drag starts. Releasing past the swipe threshold or a 450 px/s fling pops the route (the Hero returns from the dragged rect); a shorter pull springs back on `springTactile`, inheriting the release velocity
 - **Slideshow**: steps pages at the reader's interval (3–15 s) with the same page-step motion as a manual swipe, and stops whenever the viewer is covered
+
+- **Tactile haptics**: `AppHaptics` maps interactive events (`select`, `commit`, `reject`, `contextMenu`, `success`) once through the theme, fired on the commit frame rather than from animation listeners, and gated by Interface → Haptic feedback
 
 ### Named Rules
 
@@ -368,7 +378,7 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
 - **Presentation**: a floating card over a blurred backdrop, `surfaceContainerHigh` fill, 16 px radius, tinted shadow; the `outlineVariant` hairline edge returns only in Midnight
 - **Backdrop**: the whole screen is blurred, thinly (sigma 11) under a 16% veil, so the menu reads as a layer above the app while the grid stays recognisable. Both are painted at full strength from the first frame; the route fades the page, and animating the blur as well multiplied two fades into one late blur. Tap anywhere or press back to dismiss
 - **Rows**: each a tinted icon chip (`secondaryContainer` / `onSecondaryContainer`) plus a label; grouped by intent (select / favorite · download / share / open source) with hairline dividers; disabled rows dim to 38%
-- **Motion**: the card scales from 0.94 and lifts the last `chromeTravel` on `curveSpringSoft`; a menu that appears where the finger already is has no room for a long entrance. Rows fade on `curveEnter` and slide the same distance on `curveSpringSoft`, staggered by interval; the reverse plays on `durationMicro` / `curveExit` on dismiss. Under reduced motion the stagger, travel and scale are gone (every row is in place at once) and the route keeps a `durationFade` fade so the menu still reads as arriving
+- **Motion**: the card scales from the tap anchor corner (`0.94 -> 1.0`) and lifts the last `chromeTravel` on `curveSpringSoft`; a menu that appears where the finger already is has no room for a long entrance. Rows fade on `curveEnter` and slide by `0.6 × chromeTravel` on `curveSpringSoft` with shrinking stagger intervals; on dismiss, all rows exit simultaneously with the card over `durationMicro` / `curveExit` without reverse-staggering. Under reduced motion the stagger, travel and scale are gone (every row is in place at once) and the route keeps a `durationFade` fade so the menu still reads as arriving
 - **Colors**: scheme-only; icon chips and labels come from `ColorScheme`, with no per-action accent colors
 ### Navigation (Home Drawer)
 - **Style**: Navigation drawer, opened by the leading server chip in the search bar or by a swipe anywhere on the grid (a narrow edge zone loses the gesture race to the system back gesture on gesture-nav phones, so the drag zone is the full width while the search bar is closed); rounded right edge, width capped to the viewport
