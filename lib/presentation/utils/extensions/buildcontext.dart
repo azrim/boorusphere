@@ -1,3 +1,4 @@
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:flutter/material.dart';
 
 extension BuildContextExt on BuildContext {
@@ -25,13 +26,21 @@ extension BuildContextExt on BuildContext {
   bool get isLightThemed => brightness == Brightness.light;
 
   /// Whether the platform asks for reduced motion ("Remove animations" on
-  /// Android, Reduce Motion on iOS). Transitions that only translate or scale
-  /// should collapse to an instant change; a short fade may stay, because it
-  /// still communicates the state change without moving the view.
+  /// Android, Reduce Motion on iOS). Spatial movement and scale collapse to an
+  /// instant change while short opacity fades remain to signal state changes.
   bool get reducedMotion => MediaQuery.maybeDisableAnimationsOf(this) ?? false;
 
-  /// [duration], or zero when [reducedMotion] is set. Use it for movement;
-  /// keep a short explicit duration for opacity fades.
+  /// [duration], or [Duration.zero] when [reducedMotion] is enabled.
   Duration motionDuration(Duration duration) =>
       reducedMotion ? Duration.zero : duration;
+
+  /// [duration] for normal motion, or [AppMotion.durationFade] under
+  /// [reducedMotion] so opacity-only transitions stay perceptible.
+  Duration motionFadeDuration([Duration duration = AppMotion.durationFade]) =>
+      reducedMotion ? AppMotion.durationFade : duration;
+
+  /// [curve] for normal motion, or [AppMotion.curveEnter] under
+  /// [reducedMotion] so spring overshoot is suppressed.
+  Curve motionCurve(Curve curve) =>
+      reducedMotion ? AppMotion.curveEnter : curve;
 }
