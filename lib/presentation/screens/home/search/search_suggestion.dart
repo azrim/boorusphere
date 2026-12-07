@@ -43,6 +43,7 @@ class SearchSuggestion extends HookConsumerWidget {
     required this.animator,
     required this.searchBar,
     required this.scrollController,
+    required this.onSettle,
   });
 
   final AnimationController animator;
@@ -52,10 +53,15 @@ class SearchSuggestion extends HookConsumerWidget {
   /// closed, and the list should come back where the reader left it.
   final ScrollController scrollController;
 
+  /// Settles the panel with a velocity-aware spring to open (`true`) or
+  /// dismissed (`false`).
+  final void Function(bool open, double velocityPxPerSec) onSettle;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canBeDragged = useRef(false);
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final dragRange = screenHeight > 0 ? screenHeight * 0.35 : 300.0;
     final isDragging = useRef(false);
     final dragStartY = useRef(0.0);
     final enableBlur = ref.watch(uiSettingStateProvider.select((s) => s.blur));
@@ -89,8 +95,8 @@ class SearchSuggestion extends HookConsumerWidget {
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onVerticalDragStart: (details) {
-                    // Only allow dragging when search is open
                     canBeDragged.value = searchBar.isOpen;
+                    if (canBeDragged.value) animator.stop();
                   },
                   onVerticalDragUpdate: (details) {
                     if (!canBeDragged.value) return;
@@ -98,29 +104,23 @@ class SearchSuggestion extends HookConsumerWidget {
                     final delta = details.primaryDelta;
                     if (delta == null) return;
 
-                    // Only allow downward drag (positive delta)
-                    if (delta > 0) {
-                      // Update animation value based on drag distance
-                      animator.value -= delta / (screenHeight * 0.3);
-                      animator.value = animator.value.clamp(0.0, 1.0);
-                    }
+                    animator.value = (animator.value - delta / dragRange).clamp(
+                      0.0,
+                      1.0,
+                    );
                   },
-                  onVerticalDragEnd: (details) async {
+                  onVerticalDragEnd: (details) {
                     if (!canBeDragged.value) return;
+                    canBeDragged.value = false;
 
                     final velocity = details.velocity.pixelsPerSecond.dy;
-
-                    if (velocity > 300 || animator.value < 0.7) {
-                      // Close search bar
-                      await animator.reverse();
-                      // The screen can go away while the panel settles; the
-                      // controller it would close may already be disposed.
-                      if (!context.mounted) return;
-                      searchBar.close();
-                    } else {
-                      // Snap back to open
-                      await animator.forward();
-                    }
+                    final shouldClose = velocity > 320 || animator.value < 0.72;
+                    onSettle(!shouldClose, velocity);
+                  },
+                  onVerticalDragCancel: () {
+                    if (!canBeDragged.value) return;
+                    canBeDragged.value = false;
+                    onSettle(true, 0);
                   },
                   child: const Padding(
                     padding: EdgeInsets.symmetric(
@@ -144,44 +144,37 @@ class SearchSuggestion extends HookConsumerWidget {
                         if (event.delta.dy > 2) {
                           isDragging.value = true;
                           dragStartY.value = event.position.dy;
+                          animator.stop();
                         }
                       }
 
                       if (isDragging.value) {
                         final delta = event.position.dy - dragStartY.value;
                         if (delta > 0) {
-                          // Update animation value based on drag distance
-                          animator.value = 1.0 - (delta / (screenHeight * 0.3));
-                          animator.value = animator.value.clamp(0.0, 1.0);
+                          animator.value = (1.0 - (delta / dragRange)).clamp(
+                            0.0,
+                            1.0,
+                          );
                         }
                       }
                     },
-                    onPointerUp: (_) async {
+                    onPointerUp: (_) {
                       if (isDragging.value) {
-                        if (animator.value < 0.7) {
-                          await animator.reverse();
-                          // Same as the handle drag: the screen can go away
-                          // while the panel settles, taking the bar's
-                          // controller with it.
-                          if (!context.mounted) return;
-                          searchBar.close();
-                        } else {
-                          await animator.forward();
-                        }
                         isDragging.value = false;
+                        final shouldClose = animator.value < 0.72;
+                        onSettle(!shouldClose, 0);
                       }
                     },
-                    onPointerCancel: (_) async {
+                    onPointerCancel: (_) {
                       if (isDragging.value) {
-                        await animator.forward();
                         isDragging.value = false;
+                        onSettle(true, 0);
                       }
                     },
                     child: CustomScrollView(
                       scrollCacheExtent: const ScrollCacheExtent.pixels(100),
                       controller: scrollController,
-                      physics:
-                          const BouncingScrollPhysics(), // Minimal cache for performance
+                      physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
                         const _SearchHistoryHeader(),
                         const _SearchHistory(),

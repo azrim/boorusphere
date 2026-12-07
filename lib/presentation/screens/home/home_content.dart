@@ -28,6 +28,7 @@ import 'package:boorusphere/presentation/screens/home/search/search_bar.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_bar_controller.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_screen.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -35,6 +36,7 @@ import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
+import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/presentation/widgets/notice_card.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
@@ -474,19 +476,23 @@ class HomeContent extends HookConsumerWidget {
         // the place the bar held.
         Positioned.fill(
           child: AnimatedSwitcher(
-            duration: context.motionDuration(DesignTokens.durationFast),
+            duration: context.motionFadeDuration(AppMotion.durationMicro),
             transitionBuilder: _handoverTransition,
             child: hasSelection
                 ? const SizedBox.shrink(key: ValueKey('search-hidden'))
                 : const SearchScreen(key: ValueKey('search')),
           ),
         ),
-        // Pagination control
-        if (showHint)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: barHeight + DesignTokens.spacingSm,
+        // Long-press discovery hint
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: barHeight + DesignTokens.spacingSm,
+          child: ChromeVisibility(
+            visible: showHint,
+            direction: ChromeHidingDirection.toBottom,
+            scale: true,
+            travelFraction: 0.35,
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -503,69 +509,55 @@ class HomeContent extends HookConsumerWidget {
               ),
             ),
           ),
-        if (!hasSelection && !searchBar.isOpen && !showHint)
-          ValueListenableBuilder<bool>(
-            valueListenable: canBackToTop,
-            builder: (context, canBack, child) {
-              final duration = context.motionDuration(
-                DesignTokens.durationFast,
-              );
-              // Kept mounted while hidden so leaving the deep end of the grid
-              // fades the button out instead of cutting it. The animation is
-              // the only thing that changes; the button itself is `child`.
-              return Positioned(
-                right: DesignTokens.spacingMd,
-                bottom: barHeight + DesignTokens.spacingSm,
-                child: ExcludeSemantics(
-                  excluding: !canBack,
-                  child: IgnorePointer(
-                    ignoring: !canBack,
-                    child: AnimatedOpacity(
-                      opacity: canBack ? 1 : 0,
-                      duration: duration,
-                      child: AnimatedSlide(
-                        offset: canBack ? Offset.zero : const Offset(0, 0.15),
-                        duration: duration,
-                        curve: DesignTokens.curveStandard,
-                        child: child,
-                      ),
-                    ),
-                  ),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: canBackToTop,
+          builder: (context, canBack, child) {
+            final visible =
+                canBack && !hasSelection && !searchBar.isOpen && !showHint;
+            return Positioned(
+              right: DesignTokens.spacingMd,
+              bottom: barHeight + DesignTokens.spacingSm,
+              child: ChromeVisibility(
+                visible: visible,
+                direction: ChromeHidingDirection.toBottom,
+                scale: true,
+                travelFraction: 0.25,
+                child: child!,
+              ),
+            );
+          },
+          child: _BackToTopButton(
+            onTap: () {
+              if (context.reducedMotion) {
+                scrollController.jumpTo(0);
+                return;
+              }
+              unawaited(
+                scrollController.animateTo(
+                  0,
+                  duration: AppMotion.durationLong,
+                  curve: AppMotion.curveEnter,
                 ),
               );
             },
-            child: _BackToTopButton(
-              onTap: () {
-                // A zero-duration animateTo is refused by the scroll activity
-                // (it asserts a positive duration), so reduced motion jumps:
-                // the same destination without the travel.
-                if (context.reducedMotion) {
-                  scrollController.jumpTo(0);
-                  return;
-                }
-                unawaited(
-                  scrollController.animateTo(
-                    0,
-                    duration: DesignTokens.durationSlow,
-                    curve: DesignTokens.curveStandard,
-                  ),
-                );
-              },
-            ),
           ),
-        if (showPagination)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: barHeight + DesignTokens.spacingSm,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: barHeight + DesignTokens.spacingSm,
+          child: ChromeVisibility(
+            visible: showPagination,
+            direction: ChromeHidingDirection.toBottom,
+            travelFraction: 0.3,
             child: Center(
               child: ValueListenableBuilder<bool>(
                 valueListenable: isScrolling,
                 builder: (context, scrolling, child) => AnimatedOpacity(
-                  // While the grid is moving the pill drops back to a quiet
-                  // hint instead of asking for a decision mid-scroll.
                   opacity: scrolling ? 0.3 : 1,
-                  duration: context.motionDuration(DesignTokens.durationFast),
+                  duration: context.motionFadeDuration(AppMotion.durationMicro),
+                  curve: AppMotion.curveEnter,
                   child: child,
                 ),
                 child: _PaginationPill(
@@ -583,6 +575,7 @@ class HomeContent extends HookConsumerWidget {
               ),
             ),
           ),
+        ),
         // Selection action bar
         Positioned(
           bottom:
@@ -590,7 +583,7 @@ class HomeContent extends HookConsumerWidget {
           left: DesignTokens.spacingMd,
           right: DesignTokens.spacingMd,
           child: AnimatedSwitcher(
-            duration: context.motionDuration(DesignTokens.durationFast),
+            duration: context.motionFadeDuration(AppMotion.durationMicro),
             transitionBuilder: _handoverTransition,
             child: hasSelection
                 ? _SelectionActionBar(
@@ -733,22 +726,27 @@ List<String> _blockedNamesFor(Map<int, BooruTag> blockers, String serverId) {
   ]..sort();
 }
 
-/// Fades a child while lifting it the last [DesignTokens.motionChromeTravel]
-/// into place, for chrome that replaces other chrome at the same edge. Under
-/// reduced motion the duration is zero, so the swap is a cut.
+/// Fades a child while lifting it by [AppMotion.chromeTravel] into place, for
+/// chrome that replaces other chrome at the same edge.
 Widget _handoverTransition(Widget child, Animation<double> animation) {
-  // drive() wraps the value without attaching a status listener, so this needs
-  // no owner to dispose it — unlike a CurvedAnimation built per transition.
-  final curved = animation.drive(CurveTween(curve: DesignTokens.curveStandard));
+  final fade = animation.drive(CurveTween(curve: AppMotion.curveEnter));
   return FadeTransition(
-    opacity: curved,
-    child: AnimatedBuilder(
-      animation: curved,
-      builder: (context, inner) => Transform.translate(
-        offset: Offset(0, (1 - curved.value) * DesignTokens.motionChromeTravel),
-        child: inner,
-      ),
-      child: child,
+    opacity: fade,
+    child: Builder(
+      builder: (context) {
+        if (context.reducedMotion) return child;
+        final slide = animation.drive(
+          CurveTween(curve: AppMotion.curveSpringSoft),
+        );
+        return AnimatedBuilder(
+          animation: slide,
+          builder: (context, inner) => Transform.translate(
+            offset: Offset(0, (1 - slide.value) * AppMotion.chromeTravel),
+            child: inner,
+          ),
+          child: child,
+        );
+      },
     ),
   );
 }

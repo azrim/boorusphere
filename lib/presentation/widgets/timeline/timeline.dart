@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/provider/settings/gesture_setting_state
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/theme/tag_category_accents.dart';
 import 'package:boorusphere/presentation/utils/entity/content.dart';
@@ -20,6 +21,7 @@ import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
+import 'package:boorusphere/presentation/widgets/motion/tactile_press.dart';
 import 'package:boorusphere/presentation/widgets/timeline/post_context_menu.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
@@ -289,9 +291,7 @@ class _ThumbnailCard extends HookConsumerWidget {
     );
     // The ring and the corner check are opacity changes, never movement, so
     // reduced motion keeps them at the short fade instead of dropping them.
-    final overlayFade = context.reducedMotion
-        ? DesignTokens.durationFade
-        : DesignTokens.durationFast;
+    final overlayFade = context.motionFadeDuration(AppMotion.durationMicro);
 
     void handleTap() {
       if (enableSelection && ref.read(postSelectionProvider).isNotEmpty) {
@@ -334,176 +334,182 @@ class _ThumbnailCard extends HookConsumerWidget {
             onTap: handleTap,
             onLongPressStart: (details) =>
                 handleLongPress(details.globalPosition),
-            child: AnimatedScale(
-              // Picking a tile settles it back inside its own slot: the reader
-              // is taking hold of an object, not sticking a badge on a
-              // picture. Transform only, so the grid never re-lays out around
-              // a selection.
-              scale: isSelected ? DesignTokens.motionPickScale : 1.0,
-              duration: context.motionDuration(DesignTokens.durationFast),
-              curve: DesignTokens.curveStandard,
-              // Passthrough keeps the grid slot's tight constraints, so the
-              // ring can be a sibling of the clipped thumbnail without
-              // changing the tile's size.
-              child: Stack(
-                fit: StackFit.passthrough,
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(
-                        DesignTokens.radiusMd,
+            child: TactilePress(
+              enabled: !isSelected,
+              pressedScale: 0.96,
+              child: AnimatedScale(
+                // Picking a tile settles it back inside its own slot: the
+                // reader is taking hold of an object rather than sticking a
+                // badge on a picture. Transform only, so the grid never
+                // re-lays out around a selection.
+                scale: isSelected ? AppMotion.pickScale : 1.0,
+                duration: context.motionDuration(AppMotion.durationMicro),
+                curve: context.motionCurve(AppMotion.curveSpringPop),
+                // Passthrough keeps the grid slot's tight constraints, so the
+                // ring can be a sibling of the clipped thumbnail without
+                // changing the tile's size.
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(
+                          DesignTokens.radiusMd,
+                        ),
                       ),
-                    ),
-                    clipBehavior: Clip.hardEdge,
-                    child: Stack(
-                      children: [
-                        Hero(
-                          tag: post.viewId,
-                          curve: DesignTokens.curveStandard,
-                          flightShuttleBuilder: _thumbnailHeroShuttleBuilder,
-                          child: _ThumbnailImage(
-                            post: post,
-                            blurExplicit: blurExplicit,
-                            cacheBaseWidth: cacheBaseWidth,
+                      clipBehavior: Clip.hardEdge,
+                      child: Stack(
+                        children: [
+                          Hero(
+                            tag: post.viewId,
+                            curve: context.motionCurve(
+                              AppMotion.curveSpringSoft,
+                            ),
+                            flightShuttleBuilder: _thumbnailHeroShuttleBuilder,
+                            child: _ThumbnailImage(
+                              post: post,
+                              blurExplicit: blurExplicit,
+                              cacheBaseWidth: cacheBaseWidth,
+                            ),
                           ),
-                        ),
-                        // Neutral gradients keep the overlay labels legible on
-                        // any image.
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: 44 * overlayScale,
-                          child: const IgnorePointer(
-                            child: _OverlayScrim(top: true),
+                          // Neutral gradients keep the overlay labels legible on
+                          // any image.
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 44 * overlayScale,
+                            child: const IgnorePointer(
+                              child: _OverlayScrim(top: true),
+                            ),
                           ),
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          height: 64 * overlayScale,
-                          child: const IgnorePointer(
-                            child: _OverlayScrim(top: false),
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            height: 64 * overlayScale,
+                            child: const IgnorePointer(
+                              child: _OverlayScrim(top: false),
+                            ),
                           ),
-                        ),
-                        // Top-left: score + rating badge, handing its corner to
-                        // the selection check below.
-                        Positioned(
-                          top: DesignTokens.spacingXs,
-                          left: DesignTokens.spacingXs,
-                          right: DesignTokens.spacingXs,
-                          child: IgnorePointer(
-                            child: AnimatedOpacity(
-                              duration: overlayFade,
-                              curve: DesignTokens.curveStandard,
-                              opacity: isSelected ? 0 : 1,
-                              child: _ScoreRatingOverlay(
+                          // Top-left: score + rating badge, handing its corner
+                          // to the selection check below.
+                          Positioned(
+                            top: DesignTokens.spacingXs,
+                            left: DesignTokens.spacingXs,
+                            right: DesignTokens.spacingXs,
+                            child: IgnorePointer(
+                              child: AnimatedOpacity(
+                                duration: overlayFade,
+                                curve: AppMotion.curveEnter,
+                                opacity: isSelected ? 0 : 1,
+                                child: _ScoreRatingOverlay(
+                                  post: post,
+                                  scale: overlayScale,
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Top-right: media file type (PNG / JPG / GIF / MP4 /
+                          // WEBP).
+                          Positioned(
+                            top: DesignTokens.spacingXs,
+                            right: DesignTokens.spacingXs,
+                            child: IgnorePointer(
+                              child: _MediaTypeLabel(
                                 post: post,
                                 scale: overlayScale,
                               ),
                             ),
                           ),
-                        ),
-                        // Top-right: media file type (PNG / JPG / GIF / MP4 /
-                        // WEBP).
-                        Positioned(
-                          top: DesignTokens.spacingXs,
-                          right: DesignTokens.spacingXs,
-                          child: IgnorePointer(
-                            child: _MediaTypeLabel(
-                              post: post,
-                              scale: overlayScale,
-                            ),
-                          ),
-                        ),
-                        // Bottom: tag chip pinned left, dimensions pinned right.
-                        Positioned(
-                          left: DesignTokens.spacingXs,
-                          right: DesignTokens.spacingXs,
-                          bottom: DesignTokens.spacingXs,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.bottomLeft,
-                                  child: _TagChip(
+                          // Bottom: tag chip pinned left, dimensions pinned right.
+                          Positioned(
+                            left: DesignTokens.spacingXs,
+                            right: DesignTokens.spacingXs,
+                            bottom: DesignTokens.spacingXs,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.bottomLeft,
+                                    child: _TagChip(
+                                      post: post,
+                                      scale: overlayScale,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: DesignTokens.spacingSm),
+                                Flexible(
+                                  child: _DimensionsLabel(
                                     post: post,
                                     scale: overlayScale,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: DesignTokens.spacingSm),
-                              Flexible(
-                                child: _DimensionsLabel(
-                                  post: post,
-                                  scale: overlayScale,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        // Selection check. It takes the same corner inset as
-                        // the score it replaces, so the card does not shift
-                        // when the selection starts, and it stays mounted so
-                        // the two cross-fade instead of cutting.
-                        Positioned(
-                          top: DesignTokens.spacingXs,
-                          left: DesignTokens.spacingXs,
-                          child: IgnorePointer(
-                            child: AnimatedOpacity(
-                              duration: overlayFade,
-                              curve: DesignTokens.curveStandard,
-                              opacity: isSelected ? 1 : 0,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: context.theme.colorScheme.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                                padding: const EdgeInsets.all(
-                                  DesignTokens.spacingXs,
-                                ),
-                                child: Icon(
-                                  Icons.check,
-                                  // A curated palette can have a light primary,
-                                  // so the glyph comes from the scheme instead
-                                  // of being white.
-                                  color: context.theme.colorScheme.onPrimary,
-                                  size: DesignTokens.iconInline,
+                          // Selection check. It takes the same corner inset as
+                          // the score it replaces, so the card does not shift
+                          // when the selection starts, and it stays mounted so
+                          // the two cross-fade instead of cutting.
+                          Positioned(
+                            top: DesignTokens.spacingXs,
+                            left: DesignTokens.spacingXs,
+                            child: IgnorePointer(
+                              child: AnimatedOpacity(
+                                duration: overlayFade,
+                                curve: AppMotion.curveEnter,
+                                opacity: isSelected ? 1 : 0,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: context.theme.colorScheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  padding: const EdgeInsets.all(
+                                    DesignTokens.spacingXs,
+                                  ),
+                                  child: Icon(
+                                    Icons.check,
+                                    // A curated palette can have a light primary,
+                                    // so the glyph comes from the scheme instead
+                                    // of being white.
+                                    color: context.theme.colorScheme.onPrimary,
+                                    size: DesignTokens.iconInline,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  // The ring sits outside the clip: a border painted inside it
-                  // would lose half its width to the rounded corner. At zero
-                  // opacity it paints nothing, so an unselected tile carries
-                  // no border cost.
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        duration: overlayFade,
-                        curve: DesignTokens.curveStandard,
-                        opacity: isSelected ? 1 : 0,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              DesignTokens.radiusMd,
-                            ),
-                            border: Border.all(
-                              color: context.theme.colorScheme.primary,
-                              width: _kSelectionBorderWidth,
+                    // The ring sits outside the clip: a border painted inside
+                    // it would lose half its width to the rounded corner. At
+                    // zero opacity it paints nothing, so an unselected tile
+                    // carries no border cost.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          duration: overlayFade,
+                          curve: AppMotion.curveEnter,
+                          opacity: isSelected ? 1 : 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                DesignTokens.radiusMd,
+                              ),
+                              border: Border.all(
+                                color: context.theme.colorScheme.primary,
+                                width: _kSelectionBorderWidth,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -889,7 +895,7 @@ class _ThumbnailImage extends ConsumerWidget {
         memCacheHeight: cacheHeight,
         maxWidthDiskCache: cacheWidth,
         maxHeightDiskCache: cacheHeight,
-        fadeInDuration: DesignTokens.durationFast,
+        fadeInDuration: context.motionFadeDuration(AppMotion.durationMicro),
         placeholder: (context, _) => const _Placeholder(),
         errorWidget: (context, _, __) => const _Placeholder(isFailed: true),
         imageBuilder: shouldBlur
@@ -958,6 +964,7 @@ class TimelineSkeleton extends ConsumerWidget {
               child: Shimmer.fromColors(
                 baseColor: base,
                 highlightColor: highlight,
+                period: AppMotion.durationShimmer,
                 enabled: !context.reducedMotion,
                 // The child is only the surface the gradient is painted onto,
                 // so it takes the shimmer's own base tone. A black here would
@@ -1015,7 +1022,7 @@ class _Placeholder extends StatelessWidget {
         ],
         stops: const <double>[0.0, 0.35, 0.5, 0.65, 1.0],
       ),
-      period: DesignTokens.durationSlow,
+      period: AppMotion.durationShimmer,
       // A shimmer is looping decorative motion; under reduced motion the
       // placeholder keeps its tint and stops sweeping. The child paints that
       // same tint, because it is what stays visible once the sweep is off.

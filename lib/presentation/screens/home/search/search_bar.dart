@@ -5,6 +5,7 @@ import 'package:boorusphere/presentation/provider/settings/server_setting_state.
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_bar_controller.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/booru_rating.dart';
@@ -72,7 +73,14 @@ class HomeSearchBar extends HookConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (searchBar.isOpen) const _OptionBar(),
+                    AnimatedSize(
+                      duration: context.motionDuration(AppMotion.durationMicro),
+                      curve: AppMotion.curveEnter,
+                      alignment: Alignment.bottomCenter,
+                      child: searchBar.isOpen
+                          ? const _OptionBar()
+                          : const SizedBox(width: double.infinity),
+                    ),
                     // The fill belongs to a Material rather than a painted
                     // Container: a decoration above the ink surface would hide
                     // every ripple in the row.
@@ -316,13 +324,18 @@ class _LeadingButton extends ConsumerWidget {
           Scaffold.of(context).openDrawer();
         }
       },
-      child: searchBar.isOpen
-          ? const Icon(Icons.arrow_back_rounded)
-          : Favicon(
-              key: ValueKey(server.homepage),
-              url: server.homepage,
-              iconSize: DesignTokens.iconInline,
-            ),
+      child: AnimatedSwitcher(
+        duration: context.motionFadeDuration(AppMotion.durationMicro),
+        switchInCurve: AppMotion.curveEnter,
+        switchOutCurve: AppMotion.curveExit,
+        child: searchBar.isOpen
+            ? const Icon(Icons.arrow_back_rounded, key: ValueKey('search-back'))
+            : Favicon(
+                key: ValueKey('favicon-${server.homepage}'),
+                url: server.homepage,
+                iconSize: DesignTokens.iconInline,
+              ),
+      ),
     );
   }
 }

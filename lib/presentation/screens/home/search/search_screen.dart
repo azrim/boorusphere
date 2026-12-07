@@ -2,9 +2,10 @@ import 'package:boorusphere/presentation/screens/home/search/search_bar.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_bar_controller.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_suggestion.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
-import 'package:boorusphere/presentation/theme/design_tokens.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -16,54 +17,82 @@ class SearchScreen extends HookConsumerWidget {
     final session = ref.watch(searchSessionProvider);
     final searchBar = ref.watch(searchBarControllerProvider(session));
     final isOpen = searchBar.isOpen;
-    final animator = useAnimationController(
-      duration: context.motionDuration(DesignTokens.durationNormal),
-    );
-    // The controller outlives every build, so its curve wrapper has to as well:
-    // one created here attached a status listener per rebuild and never
-    // removed it.
-    final animation = useMemoized(
-      () =>
-          CurvedAnimation(parent: animator, curve: DesignTokens.curveStandard),
-      [animator],
-    );
-    useEffect(() => animation.dispose, [animation]);
+    final reduced = context.reducedMotion;
+    final animator = useAnimationController(initialValue: isOpen ? 1.0 : 0.0);
+
+    void settlePanel(bool open, {double velocityPxPerSec = 0}) {
+      final target = open ? 1.0 : 0.0;
+      if (reduced) {
+        animator.animateTo(
+          target,
+          duration: AppMotion.durationFade,
+          curve: AppMotion.curveEnter,
+        );
+        return;
+      }
+
+      final height = MediaQuery.sizeOf(context).height;
+      final dragRange = height > 0 ? height * 0.35 : 300.0;
+      // Downward pointer velocity reduces panel progress (towards 0.0).
+      final normalizedVelocity = -velocityPxPerSec / dragRange;
+
+      animator.animateWith(
+        SpringSimulation(
+          AppMotion.springCriticallyDamped,
+          animator.value,
+          target,
+          normalizedVelocity,
+        ),
+      );
+    }
 
     useEffect(() {
-      isOpen ? animator.forward() : animator.reverse();
-    }, [isOpen]);
+      settlePanel(isOpen);
+      return null;
+    }, [isOpen, reduced]);
 
-    // The panel is a full screen of blur, a scroll view and up to twenty-five
-    // rows; once closed it is only off-screen, so it is taken out of the tree.
-    // Mounted on open, unmounted after the reverse settles. The scroll
-    // controller is owned here so the list comes back where it was.
     final dismissed = useListenableSelector(
       animator,
-      () => animator.isDismissed,
+      () => animator.value <= 0.001 && !animator.isAnimating,
     );
     final scrollController = useScrollController();
 
-    // The slot is full-screen and the bar is aligned to its bottom edge, so
-    // the screen has to claim that height itself: with the panel unmounted
-    // while closed, a loose stack shrank to the bar and the shell centred it
-    // in the middle of the page.
     return SizedBox.expand(
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
           if (isOpen || !dismissed)
-            FadeTransition(
-              opacity: Tween<double>(begin: 0.5, end: 1).animate(animation),
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0, 1),
-                  end: const Offset(0, 0),
-                ).animate(animation),
-                child: SearchSuggestion(
-                  animator: animator,
-                  searchBar: searchBar,
-                  scrollController: scrollController,
-                ),
+            AnimatedBuilder(
+              animation: animator,
+              builder: (context, child) {
+                final t = animator.value.clamp(0.0, 1.0);
+                final opacity = reduced
+                    ? AppMotion.curveEnter.transform(t)
+                    : (0.25 + 0.75 * AppMotion.curveEnter.transform(t)).clamp(
+                        0.0,
+                        1.0,
+                      );
+                if (reduced) {
+                  return Opacity(opacity: opacity, child: child);
+                }
+                return Opacity(
+                  opacity: opacity,
+                  child: FractionalTranslation(
+                    translation: Offset(0, 1.0 - t),
+                    child: child,
+                  ),
+                );
+              },
+              child: SearchSuggestion(
+                animator: animator,
+                searchBar: searchBar,
+                scrollController: scrollController,
+                onSettle: (open, velocity) {
+                  settlePanel(open, velocityPxPerSec: velocity);
+                  if (!open) {
+                    searchBar.close();
+                  }
+                },
               ),
             ),
           const HomeSearchBar(),

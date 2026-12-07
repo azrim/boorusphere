@@ -7,6 +7,7 @@ import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_section_header.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_tile.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
@@ -160,124 +161,131 @@ class _ServerRow extends StatelessWidget {
     // The row tap and the per-server menu are two separate actions, so the
     // menu sits outside the merged node. Merging them folds both tap targets
     // into one and leaves edit/remove unreachable from a screen reader.
-    return Material(
-      color: active ? scheme.secondaryContainer : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        side: active
-            ? BorderSide(color: scheme.primary.withValues(alpha: 0.45))
-            : BorderSide.none,
+    return AnimatedContainer(
+      duration: context.motionDuration(AppMotion.durationMicro),
+      curve: AppMotion.curveEnter,
+      decoration: ShapeDecoration(
+        color: active ? scheme.secondaryContainer : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+          side: active
+              ? BorderSide(color: scheme.primary.withValues(alpha: 0.45))
+              : BorderSide.none,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          Expanded(
-            child: MergeSemantics(
-              child: Semantics(
-                selected: active,
-                child: InkWell(
-                  onTap: onTap,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: DesignTokens.spacingSm,
-                        vertical: DesignTokens.spacingXs,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: DesignTokens.iconChipSize,
-                            height: DesignTokens.iconChipSize,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: scheme.surface,
-                              borderRadius: BorderRadius.circular(
-                                DesignTokens.radiusMd,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Row(
+          children: [
+            Expanded(
+              child: MergeSemantics(
+                child: Semantics(
+                  selected: active,
+                  child: InkWell(
+                    onTap: onTap,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 52),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: DesignTokens.spacingSm,
+                          vertical: DesignTokens.spacingXs,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: DesignTokens.iconChipSize,
+                              height: DesignTokens.iconChipSize,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: scheme.surface,
+                                borderRadius: BorderRadius.circular(
+                                  DesignTokens.radiusMd,
+                                ),
+                                // The active chip keeps its accent ring in every
+                                // theme: it marks a state, not a box. A resting
+                                // chip on a black page keeps a hairline because
+                                // its fill is the page tone itself.
+                                border: active
+                                    ? Border.all(
+                                        color: scheme.primary.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                      )
+                                    : flat
+                                    ? Border.all(color: scheme.outlineVariant)
+                                    : null,
                               ),
-                              // The active chip keeps its accent ring in every
-                              // theme: it marks a state, not a box. A resting
-                              // chip on a black page keeps a hairline because
-                              // its fill is the page tone itself.
-                              border: active
-                                  ? Border.all(
-                                      color: scheme.primary.withValues(
-                                        alpha: 0.4,
-                                      ),
-                                    )
-                                  : flat
-                                  ? Border.all(color: scheme.outlineVariant)
-                                  : null,
+                              child: Favicon(
+                                url: server.homepage,
+                                shape: BoxShape.circle,
+                                size: DesignTokens.iconChipSize,
+                                iconSize: DesignTokens.iconAction,
+                              ),
                             ),
-                            child: Favicon(
-                              url: server.homepage,
-                              shape: BoxShape.circle,
-                              size: DesignTokens.iconChipSize,
-                              iconSize: DesignTokens.iconAction,
+                            const SizedBox(width: DesignTokens.spacingMd),
+                            Expanded(
+                              child: Text(
+                                server.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.theme.textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: foreground,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: DesignTokens.spacingMd),
-                          Expanded(
-                            child: Text(
-                              server.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.theme.textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: foreground,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              switch (value) {
-                case 'edit':
-                  onEdit();
-                  break;
-                case 'remove':
-                  onRemove();
-                  break;
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'edit',
-                child: Row(
-                  children: [
-                    const Icon(Icons.edit, size: DesignTokens.iconInline),
-                    const SizedBox(width: DesignTokens.spacingSm),
-                    Text(context.t.edit),
-                  ],
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                switch (value) {
+                  case 'edit':
+                    onEdit();
+                    break;
+                  case 'remove':
+                    onRemove();
+                    break;
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.edit, size: DesignTokens.iconInline),
+                      const SizedBox(width: DesignTokens.spacingSm),
+                      Text(context.t.edit),
+                    ],
+                  ),
                 ),
-              ),
-              PopupMenuItem(
-                value: 'remove',
-                child: Row(
-                  children: [
-                    const Icon(Icons.delete, size: DesignTokens.iconInline),
-                    const SizedBox(width: DesignTokens.spacingSm),
-                    Text(context.t.remove),
-                  ],
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.delete, size: DesignTokens.iconInline),
+                      const SizedBox(width: DesignTokens.spacingSm),
+                      Text(context.t.remove),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-            iconSize: DesignTokens.iconInline,
-            iconColor: active
-                ? scheme.onSecondaryContainer
-                : scheme.onSurfaceVariant,
-            tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-          ),
-          const SizedBox(width: DesignTokens.spacingXs),
-        ],
+              ],
+              iconSize: DesignTokens.iconInline,
+              iconColor: active
+                  ? scheme.onSecondaryContainer
+                  : scheme.onSurfaceVariant,
+              tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+            ),
+            const SizedBox(width: DesignTokens.spacingXs),
+          ],
+        ),
       ),
     );
   }
