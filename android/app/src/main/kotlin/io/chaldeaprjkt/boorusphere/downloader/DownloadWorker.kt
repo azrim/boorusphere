@@ -81,6 +81,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
             DownloadNotificationHelper.ensureChannel(applicationContext)
         }
 
+        if (isStopped) {
+            return finishStopped(taskDao, taskId, actualFileName ?: url, null)
+        }
+
         publish(
             taskDao = taskDao,
             taskId = taskId,
@@ -227,6 +231,17 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
                 return finishStopped(taskDao, taskId, actualFileName, savedFilePath)
             }
 
+            val contentEncoding = conn.contentEncoding?.trim()
+            val isIdentityEncoding = contentEncoding.isNullOrEmpty() ||
+                contentEncoding.equals("identity", ignoreCase = true)
+            if (contentLength > 0L &&
+                isIdentityEncoding &&
+                totalBytes < downloadedBytes + contentLength
+            ) {
+                publishFailure(taskDao, taskId, actualFileName, savedDir, actualFileName)
+                return Result.failure()
+            }
+
             if (isMediaMime(contentType) && isExternalStoragePath(savedFilePath)) {
                 val mime = contentType?.substringBefore(';')?.trim()
                 MediaScannerConnection.scanFile(
@@ -246,6 +261,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
                 )
             } else {
                 null
+            }
+
+            if (isStopped) {
+                return finishStopped(taskDao, taskId, actualFileName, savedFilePath)
             }
 
             publish(
@@ -352,7 +371,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
         intent: PendingIntent?,
         finalize: Boolean,
     ) {
-        if (taskDao.loadTask(taskId) == null) return
+        val current = taskDao.loadTask(taskId) ?: return
+        if (current.status == NativeDownloadStatus.CANCELED &&
+            status != NativeDownloadStatus.CANCELED
+        ) {
+            return
+        }
         taskDao.updateStatusAndProgress(taskId, status, progress)
         if (showNotification) {
             DownloadNotificationHelper.notify(

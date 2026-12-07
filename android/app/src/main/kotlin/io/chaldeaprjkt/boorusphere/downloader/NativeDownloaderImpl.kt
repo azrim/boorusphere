@@ -115,9 +115,30 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
     }
 
     override fun pause(taskId: String) {
+        val task = taskDao.loadTask(taskId)
         taskDao.updateResumable(taskId, true)
         runCatching {
             WorkManager.getInstance(appContext).cancelWorkById(UUID.fromString(taskId))
+        }
+        if (task != null && task.status == NativeDownloadStatus.ENQUEUED) {
+            taskDao.updateStatusAndProgress(taskId, NativeDownloadStatus.PAUSED, task.progress)
+            if (task.showNotification) {
+                DownloadNotificationHelper.ensureChannel(appContext)
+                DownloadNotificationHelper.notify(
+                    context = appContext,
+                    primaryId = task.primaryId,
+                    title = task.fileName ?: task.url,
+                    status = NativeDownloadStatus.PAUSED,
+                    progress = task.progress,
+                    intent = null,
+                    finalize = true,
+                )
+            }
+            NativeDownloaderBridge.notifyProgress(
+                taskId,
+                NativeDownloadStatus.PAUSED,
+                task.progress,
+            )
         }
     }
 
@@ -146,13 +167,25 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
         taskDao.rekeyTask(
             currentTaskId = taskId,
             newTaskId = newTaskId,
-            status = NativeDownloadStatus.RUNNING,
+            status = NativeDownloadStatus.ENQUEUED,
             progress = task.progress,
             resumable = false,
         )
+        if (task.showNotification) {
+            DownloadNotificationHelper.ensureChannel(appContext)
+            DownloadNotificationHelper.notify(
+                context = appContext,
+                primaryId = task.primaryId,
+                title = fileName.ifEmpty { task.url },
+                status = NativeDownloadStatus.ENQUEUED,
+                progress = task.progress,
+                intent = null,
+                finalize = false,
+            )
+        }
         NativeDownloaderBridge.notifyProgress(
             newTaskId,
-            NativeDownloadStatus.RUNNING,
+            NativeDownloadStatus.ENQUEUED,
             task.progress,
         )
         WorkManager.getInstance(appContext).enqueue(workRequest)
