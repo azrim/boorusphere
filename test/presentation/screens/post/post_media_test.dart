@@ -89,8 +89,14 @@ class _StubMediaCache extends MediaCache {
         directory: () async => throw UnsupportedError('no directory'),
       );
 
-  final File? hit;
+  File? hit;
   final cacheCalls = <String>[];
+  final _stored = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get onStored => _stored.stream;
+
+  void emitStored(String url) => _stored.add(url);
 
   @override
   Future<File?> lookup(String url) async => hit;
@@ -99,6 +105,12 @@ class _StubMediaCache extends MediaCache {
   Future<File?> cache(String url, Map<String, String> headers) async {
     cacheCalls.add(url);
     return null;
+  }
+
+  @override
+  void dispose() {
+    unawaited(_stored.close());
+    super.dispose();
   }
 }
 
@@ -637,6 +649,59 @@ void main() {
       expect(capturedHeaders.last['user-agent'], 'SolvedBrowser/1.0');
       expect(capturedHeaders.last['cookie'], 'cf_clearance=xyz');
       expect(find.text(t.retry), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'switches a pre-mounted photo page to local file when MediaCache commits',
+    (tester) async {
+      final tempDir = Directory.systemTemp.createTempSync('post_media_stored_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      final staged = const LocalFileSystem().file('${tempDir.path}/staged.jpg')
+        ..writeAsBytesSync(const [
+          0xFF,
+          0xD8,
+          0xFF,
+          0xE0,
+          0x00,
+          0x10,
+          0x4A,
+          0x46,
+          0x49,
+          0x46,
+          0x00,
+          0x01,
+        ], flush: true);
+
+      final stubCache = _StubMediaCache();
+      addTearDown(stubCache.dispose);
+
+      await tester.pumpWidget(harness(imagePost, mediaCache: stubCache));
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CachedNetworkImage && w.imageUrl == imagePost.sampleFile,
+        ),
+        findsOneWidget,
+      );
+
+      // Simulate precache committing the image bytes into MediaCache while the
+      // pre-mounted page is still waiting on its network path.
+      stubCache.hit = staged;
+      stubCache.emitStored(imagePost.sampleFile);
+
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.byWidgetPredicate((w) => w is Image && w.image is FileImage),
+        findsOneWidget,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

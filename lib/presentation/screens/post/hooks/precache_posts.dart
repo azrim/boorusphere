@@ -37,34 +37,55 @@ class _PrecachePostsHook extends Hook<_Precacher> {
 class _PrecachePostsState extends HookState<_Precacher, _PrecachePostsHook> {
   _PrecachePostsState();
 
+  final _inFlight = <String>{};
+
   Future<void> _precacheImagePost(Post post, bool og) async {
     if (!(post.content.isPhoto || post.content.isGif) || !context.mounted) {
       return;
     }
     final url = og ? post.originalFile : post.content.url;
-    if (url.isEmpty) return;
+    if (url.isEmpty || _inFlight.contains(url)) return;
 
+    final mediaCache = hook.ref.read(mediaCacheProvider);
     try {
-      final cached = await hook.ref
-          .read(mediaCacheProvider)
+      final cached = await mediaCache
           .lookup(url)
           .timeout(const Duration(seconds: 2));
       if (cached != null) return;
     } on Object catch (_) {}
 
     if (!context.mounted) return;
-    final headers = hook.ref.read(
-      postHeadersFactoryProvider(postHeadersKeyOf(post, mediaUrl: url)),
-    );
-    final manager = CachedNetworkImageProvider.defaultCacheManager;
-    final stream = manager is ImageCacheManager
-        ? manager.getImageFile(url, headers: headers)
-        : manager.getFileStream(url, headers: headers);
+    _inFlight.add(url);
     try {
-      await for (final _ in stream) {
+      try {
+        final adopted = await mediaCache
+            .adoptFromImageCache(url)
+            .timeout(const Duration(seconds: 2));
+        if (adopted != null) return;
+      } on Object catch (_) {}
+
+      if (!context.mounted) return;
+      final headers = hook.ref.read(
+        postHeadersFactoryProvider(postHeadersKeyOf(post, mediaUrl: url)),
+      );
+      final manager = CachedNetworkImageProvider.defaultCacheManager;
+      final stream = manager is ImageCacheManager
+          ? manager.getImageFile(url, headers: headers)
+          : manager.getFileStream(url, headers: headers);
+      var completed = false;
+      await for (final event in stream) {
         if (!context.mounted) break;
+        if (event is FileInfo) {
+          completed = true;
+        }
       }
-    } on Object catch (_) {}
+      if (completed && context.mounted) {
+        await mediaCache.adoptFromImageCache(url);
+      }
+    } on Object catch (_) {
+    } finally {
+      _inFlight.remove(url);
+    }
   }
 
   Iterable<Post> _postsInRange(int curr, int range) {

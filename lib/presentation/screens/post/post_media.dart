@@ -280,19 +280,57 @@ class _PostImage extends HookConsumerWidget {
     final cachedFile = useState<File?>(null);
     final probeDone = useState(false);
     final adoptedAfterPaint = useRef(false);
+    final adoptingInFlight = useRef(false);
     // The URL this build wants. A lookup waits behind other cache operations
     // and can answer after the page moved to another URL; the current value
     // is kept here so stale probes are dropped.
     final wantedUrl = useRef<String?>(null);
     wantedUrl.value = imageUrl;
 
+    // These hooks live above `probeDone` / `firstFrameSeen` because the
+    // `useEffect` below cancels its subscription and checks `firstFrameSeen`
+    // before switching a pre-mounted page from the network widget to a file
+    // that precache just committed.
+    final stallTimer = useRef<Timer?>(null);
+    final firstFrameSeen = useRef(false);
+
     useEffect(() {
       cachedFile.value = null;
       probeDone.value = false;
       adoptedAfterPaint.value = false;
+      adoptingInFlight.value = false;
       var cancelled = false;
       final cache = ref.read(mediaCacheProvider);
       final url = imageUrl;
+
+      Future<void> adoptIfCommitted() async {
+        if (cancelled ||
+            cachedFile.value != null ||
+            firstFrameSeen.value ||
+            wantedUrl.value != url) {
+          return;
+        }
+        File? hit;
+        try {
+          hit = await cache.lookup(url).timeout(const Duration(seconds: 2));
+        } on Object catch (_) {}
+        if (cancelled ||
+            hit == null ||
+            !context.mounted ||
+            wantedUrl.value != url ||
+            cachedFile.value != null ||
+            firstFrameSeen.value) {
+          return;
+        }
+        cachedFile.value = hit;
+        probeDone.value = true;
+      }
+
+      final storedSub = cache.onStored.listen((storedUrl) {
+        if (storedUrl == url) {
+          unawaited(adoptIfCommitted());
+        }
+      });
 
       Future<void> probe() async {
         File? hit;
@@ -314,6 +352,7 @@ class _PostImage extends HookConsumerWidget {
       unawaited(probe());
       return () {
         cancelled = true;
+        unawaited(storedSub.cancel());
       };
     }, [imageUrl, retryNonce.value]);
 
@@ -321,12 +360,19 @@ class _PostImage extends HookConsumerWidget {
     // while leaving the active CachedNetworkImage mounted so its already
     // decoded frame stays on screen without a blank flash or a second decode.
     Future<void> adoptPaintedImage() async {
-      if (adoptedAfterPaint.value) return;
-      adoptedAfterPaint.value = true;
+      if (adoptedAfterPaint.value || adoptingInFlight.value) return;
+      adoptingInFlight.value = true;
       final cache = ref.read(mediaCacheProvider);
+      final url = imageUrl;
       try {
-        await cache.adoptFromImageCache(imageUrl);
-      } on Object catch (_) {}
+        final adopted = await cache.adoptFromImageCache(url);
+        if (adopted != null || await cache.lookup(url) != null) {
+          adoptedAfterPaint.value = true;
+        }
+      } on Object catch (_) {
+      } finally {
+        adoptingInFlight.value = false;
+      }
     }
 
     // The load state is only about the resource it last reported, so a new URL
@@ -342,8 +388,6 @@ class _PostImage extends HookConsumerWidget {
     // own indicator out — and for an animated image it does so once per frame,
     // because every frame is a rebuild. Those calls carry no real progress, so
     // without the latch they re-open `loading` on top of a fully painted post.
-    final stallTimer = useRef<Timer?>(null);
-    final firstFrameSeen = useRef(false);
     void armStallWatch() {
       stallTimer.value?.cancel();
       stallTimer.value = Timer(_kImageStallTimeout, () {
