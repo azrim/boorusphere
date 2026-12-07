@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/provider/tags_blocker_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/screens/post/tag_info_sheet.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
@@ -331,7 +332,10 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     final width = context.size?.width ?? 0;
     if (width == 0) return;
 
-    final delta = details.delta.dx / width;
+    final rtlSign = Directionality.of(context) == TextDirection.rtl
+        ? -1.0
+        : 1.0;
+    final delta = (details.delta.dx * rtlSign) / width;
     final next = (_travel.value + delta).clamp(-1.0, 1.0);
     final neighbour = _panelAt(next < 0 ? -1 : 1);
 
@@ -347,24 +351,31 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
   void _onDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
     final width = context.size?.width ?? 0;
-    final normalizedVelocity = width > 0 ? velocity / width : 0.0;
+    final rtlSign = Directionality.of(context) == TextDirection.rtl
+        ? -1.0
+        : 1.0;
+    final logicalVelocity = velocity * rtlSign;
+    final normalizedVelocity = width > 0 ? logicalVelocity / width : 0.0;
     final travel = _travel.value;
-    final direction = travel < 0 ? -1 : 1;
+    final isFling = logicalVelocity.abs() >= _flingVelocity;
+    final direction = isFling
+        ? (logicalVelocity.isNegative ? -1 : 1)
+        : (travel < 0 ? -1 : 1);
     final neighbour = _panelAt(direction);
+    final commit =
+        neighbour != null && (isFling || travel.abs() >= _commitFraction);
 
-    final bool commit;
-    if (velocity.abs() >= _flingVelocity) {
-      commit = neighbour != null && velocity.isNegative == (direction < 0);
-    } else {
-      commit = neighbour != null && travel.abs() >= _commitFraction;
-    }
-
-    final destination = travel == 0 && !commit ? null : neighbour;
+    final destination = !commit ? null : neighbour;
     _animateStrip(
       to: commit ? direction.toDouble() : 0,
       destination: destination,
       velocity: normalizedVelocity,
     );
+  }
+
+  void _onDragCancel() {
+    if (!_dragging) return;
+    _animateStrip(to: 0, destination: _dragTarget);
   }
 
   void _onPostChanged() {
@@ -383,6 +394,7 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
   }
 
   void _onTagPressed(String tag) {
+    fireHaptic(ref, AppHaptics.of(context).select);
     setState(() {
       if (_selectedTags.contains(tag)) {
         _selectedTags.remove(tag);
@@ -405,6 +417,7 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     final server = ref.read(serverStateProvider).getById(serverId);
     if (server == Server.empty) return;
 
+    fireHaptic(ref, AppHaptics.of(context).contextMenu);
     showTagInfoSheet(context, server: server, tag: tag);
   }
 
@@ -487,10 +500,15 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     return AnimatedBuilder(
       animation: _strip,
       child: child,
-      builder: (context, child) => FractionalTranslation(
-        translation: Offset(_travelled + pageOffset, 0),
-        child: child,
-      ),
+      builder: (context, child) {
+        final rtlSign = Directionality.of(context) == TextDirection.rtl
+            ? -1.0
+            : 1.0;
+        return FractionalTranslation(
+          translation: Offset((_travelled + pageOffset) * rtlSign, 0),
+          child: child,
+        );
+      },
     );
   }
 
@@ -586,6 +604,7 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
                     onHorizontalDragStart: _onDragStart,
                     onHorizontalDragUpdate: _onDragUpdate,
                     onHorizontalDragEnd: _onDragEnd,
+                    onHorizontalDragCancel: _onDragCancel,
                     child: SingleChildScrollView(
                       controller: scrollController,
                       // A short panel leaves the sheet with nothing to
@@ -624,17 +643,10 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
                           child: context.reducedMotion
                               ? child
                               : SlideTransition(
-                                  position:
-                                      Tween(
-                                        begin: const Offset(0, 0.14),
-                                        end: Offset.zero,
-                                      ).animate(
-                                        animation.drive(
-                                          CurveTween(
-                                            curve: AppMotion.curveSpringSoft,
-                                          ),
-                                        ),
-                                      ),
+                                  position: Tween(
+                                    begin: const Offset(0, 0.14),
+                                    end: Offset.zero,
+                                  ).animate(animation),
                                   child: child,
                                 ),
                         ),

@@ -15,6 +15,7 @@ import 'package:boorusphere/presentation/screens/post/post_details_sheet.dart';
 import 'package:boorusphere/presentation/screens/post/post_media.dart';
 import 'package:boorusphere/presentation/screens/post/post_toolbox.dart';
 import 'package:boorusphere/presentation/screens/post/post_viewer_controller.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
@@ -372,6 +373,14 @@ class EnhancedPostViewer extends HookConsumerWidget {
       return null;
     }, [routeVisible]);
 
+    useEffect(() {
+      final listener = AppLifecycleListener(
+        onPause: stopSlideshow,
+        onHide: stopSlideshow,
+      );
+      return listener.dispose;
+    }, [slideshowAnimator]);
+
     final volumeKeysActive =
         volumeKeyNavigation && !sheetExpanded.value && routeVisible && !locked;
     // Capture follows the viewer, not the process. A covered page must not
@@ -470,7 +479,11 @@ class EnhancedPostViewer extends HookConsumerWidget {
 
     void snapBackDismiss(double velocity) {
       if (context.reducedMotion) {
-        dismissController.value = 0.0;
+        dismissController.animateTo(
+          0.0,
+          duration: AppMotion.durationFade,
+          curve: AppMotion.curveEnter,
+        );
         return;
       }
       dismissController.animateWith(
@@ -501,12 +514,15 @@ class EnhancedPostViewer extends HookConsumerWidget {
         if (!enableSwipeToDetails) {
           dismissController.value = 0.0;
         } else {
-          // Gentle rubber-band resistance upward before opening details.
-          final resistance = dismissController.value <= 0 ? 0.35 : 1.0;
+          // Asymptotic rubber-band resistance upward before opening details.
+          final headroom = (1.0 - (-dismissController.value / 80.0)).clamp(
+            0.05,
+            1.0,
+          );
           dismissController.value =
-              (dismissController.value + deltaY * resistance).clamp(
+              (dismissController.value + deltaY * 0.45 * headroom).clamp(
                 -80.0,
-                double.infinity,
+                0.0,
               );
         }
       } else {
@@ -519,7 +535,9 @@ class EnhancedPostViewer extends HookConsumerWidget {
       isDraggingDismiss.value = false;
       final dy = dismissController.value;
 
-      if (enableSwipeToDetails && (velocityY < -250 || dy < -45)) {
+      if (enableSwipeToDetails &&
+          (dy < -45 || (velocityY < -250 && dy <= 10))) {
+        fireHaptic(ref, AppHaptics.of(context).select);
         snapBackDismiss(velocityY);
         expandSheet();
         return;
@@ -527,6 +545,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
 
       if (enableSwipeToDismiss &&
           (dy >= swipeThreshold || (velocityY > 450 && dy > 20))) {
+        fireHaptic(ref, AppHaptics.of(context).commit);
         Navigator.of(context).maybePop().then((didPop) {
           if (!didPop && context.mounted) {
             snapBackDismiss(velocityY);
@@ -560,10 +579,13 @@ class EnhancedPostViewer extends HookConsumerWidget {
     final stageColor = AppMediaChrome.of(context).stage;
     final screenHeight = MediaQuery.sizeOf(context).height;
     final dismissRange = screenHeight > 0 ? screenHeight * 0.45 : 360.0;
-    final chromeVisibleListenable = Listenable.merge([
-      controller.overlayShownListenable,
-      isDraggingDismiss,
-    ]);
+    final chromeVisibleListenable = useMemoized(
+      () => Listenable.merge([
+        controller.overlayShownListenable,
+        isDraggingDismiss,
+      ]),
+      [controller.overlayShownListenable, isDraggingDismiss],
+    );
 
     return PopScope(
       // Back closes the sheet, then resets a zoom, then leaves the viewer.
@@ -614,9 +636,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
                       child: AnimatedBuilder(
                         animation: dismissController,
                         builder: (context, child) {
-                          final dy = context.reducedMotion
-                              ? 0.0
-                              : dismissController.value;
+                          final dy = dismissController.value;
                           final downProgress =
                               (dy.clamp(0.0, dismissRange) / dismissRange)
                                   .clamp(0.0, 1.0);
@@ -683,6 +703,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
                                 ),
                                 post: post,
                                 isRouteVisible: routeVisible,
+                                isCurrentPage: index == controller.page,
                                 zoomResetSignal: zoomResetTick,
                                 onZoomChanged: (isZoomed) {
                                   zoomed.value = isZoomed;
@@ -820,6 +841,11 @@ class EnhancedPostViewer extends HookConsumerWidget {
                               ..._buildNavigationButtons(
                                 controller,
                                 isVerticalMode,
+                                chromeVisibleListenable:
+                                    chromeVisibleListenable,
+                                surfaceLanded: surfaceLanded,
+                                isDraggingDismiss: isDraggingDismiss,
+                                fullscreen: fullscreen,
                               ),
                           ],
                         );
@@ -845,18 +871,32 @@ class EnhancedPostViewer extends HookConsumerWidget {
 
   List<Widget> _buildNavigationButtons(
     PostViewerController controller,
-    bool isVerticalMode,
-  ) {
+    bool isVerticalMode, {
+    required Listenable chromeVisibleListenable,
+    required bool surfaceLanded,
+    required ValueNotifier<bool> isDraggingDismiss,
+    required bool fullscreen,
+  }) {
+    final navListenable = Listenable.merge([
+      controller.pageListenable,
+      chromeVisibleListenable,
+    ]);
+    final chromeActive =
+        surfaceLanded &&
+        !isDraggingDismiss.value &&
+        controller.overlayShownListenable.value &&
+        !fullscreen;
+
     return [
-      ValueListenableBuilder<int>(
-        valueListenable: controller.pageListenable,
-        builder: (context, page, child) => Positioned(
+      ListenableBuilder(
+        listenable: navListenable,
+        builder: (context, child) => Positioned(
           right: 16,
           top: 0,
           bottom: 0,
           child: Center(
             child: ChromeVisibility(
-              visible: !controller.isLastPage,
+              visible: !controller.isLastPage && chromeActive,
               direction: ChromeHidingDirection.none,
               scale: true,
               child: IconButton.filledTonal(
@@ -875,15 +915,15 @@ class EnhancedPostViewer extends HookConsumerWidget {
           ),
         ),
       ),
-      ValueListenableBuilder<int>(
-        valueListenable: controller.pageListenable,
-        builder: (context, page, child) => Positioned(
+      ListenableBuilder(
+        listenable: navListenable,
+        builder: (context, child) => Positioned(
           left: 16,
           top: 0,
           bottom: 0,
           child: Center(
             child: ChromeVisibility(
-              visible: !controller.isFirstPage,
+              visible: !controller.isFirstPage && chromeActive,
               direction: ChromeHidingDirection.none,
               scale: true,
               child: IconButton.filledTonal(

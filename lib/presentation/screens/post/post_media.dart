@@ -15,6 +15,7 @@ import 'package:boorusphere/presentation/screens/post/hooks/video_post.dart';
 import 'package:boorusphere/presentation/screens/post/post_placeholder_image.dart';
 import 'package:boorusphere/presentation/screens/post/post_toolbox.dart';
 import 'package:boorusphere/presentation/screens/post/quickbar.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -57,6 +58,7 @@ class PostMedia extends StatelessWidget {
     this.onVerticalDragCancel,
     this.zoomResetSignal,
     this.isRouteVisible = true,
+    this.isCurrentPage,
   });
 
   final Post post;
@@ -90,6 +92,10 @@ class PostMedia extends StatelessWidget {
   /// Whether the route showing this media is the one on screen.
   final bool isRouteVisible;
 
+  /// Whether this page is currently active in the viewer. When omitted, video
+  /// activation falls back to the enclosing [HeroMode] state.
+  final bool? isCurrentPage;
+
   @override
   Widget build(BuildContext context) {
     return switch (post.content.type) {
@@ -115,6 +121,7 @@ class PostMedia extends StatelessWidget {
         onVerticalDragEnd: onVerticalDragEnd,
         onVerticalDragCancel: onVerticalDragCancel,
         isRouteVisible: isRouteVisible,
+        isCurrentPage: isCurrentPage,
       ),
       _ => _PostUnknown(
         post: post,
@@ -193,6 +200,7 @@ class _PostImage extends HookConsumerWidget {
     );
     final zoomTween = useRef<Matrix4Tween?>(null);
     final zoomCurve = useRef<Curve>(AppMotion.curveSpringSoft);
+    final zoomTargetScale = useRef<double>(1.0);
     final wasZoomed = useRef(false);
     // Zoom is a threshold, not a continuous value. The transform controller
     // notifies on every frame of a pinch or pan, while the gesture surface only
@@ -258,10 +266,17 @@ class _PostImage extends HookConsumerWidget {
       void resetZoom() {
         final current = transformController.value.clone();
         if (current.getMaxScaleOnAxis() <= 1.01) {
+          zoomAnimator.stop();
+          zoomTween.value = null;
+          zoomTargetScale.value = 1.0;
           onZoomChanged?.call(false);
           return;
         }
 
+        zoomAnimator.duration = context.motionDuration(
+          AppMotion.durationMedium,
+        );
+        zoomTargetScale.value = 1.0;
         zoomCurve.value = AppMotion.curveEnter;
         zoomTween.value = Matrix4Tween(begin: current, end: Matrix4.identity());
         zoomAnimator.forward(from: 0);
@@ -445,14 +460,27 @@ class _PostImage extends HookConsumerWidget {
       retryNonce.value += 1;
     }
 
-    void handleDoubleTap() {
+    void cancelZoomAnimation() {
       if (zoomAnimator.isAnimating) {
-        return;
+        zoomAnimator.stop();
+        zoomTween.value = null;
+      }
+    }
+
+    void handleDoubleTap() {
+      final wasAnimating = zoomAnimator.isAnimating;
+      if (wasAnimating) {
+        zoomAnimator.stop();
       }
 
       final current = transformController.value.clone();
       final currentScale = current.getMaxScaleOnAxis();
-      final targetScale = currentScale > 1.01 ? 1.0 : max(2.0, scaleRatio);
+      final zoomOut = wasAnimating
+          ? zoomTargetScale.value > 1.01
+          : currentScale > 1.01;
+      final targetScale = zoomOut ? 1.0 : max(2.0, scaleRatio);
+      zoomTargetScale.value = targetScale;
+
       final tap = tapPosition.value;
       final target = targetScale == 1.0
           ? Matrix4.identity()
@@ -461,9 +489,10 @@ class _PostImage extends HookConsumerWidget {
               ..scaleByDouble(targetScale, targetScale, targetScale, 1)
               ..translateByDouble(-tap.dx, -tap.dy, 0, 1));
 
+      zoomAnimator.duration = context.motionDuration(AppMotion.durationMedium);
       zoomCurve.value = targetScale == 1.0
           ? AppMotion.curveEnter
-          : AppMotion.curveSpringSoft;
+          : context.motionCurve(AppMotion.curveSpringSoft);
       zoomTween.value = Matrix4Tween(begin: current, end: target);
       zoomAnimator.forward(from: 0);
     }
@@ -496,8 +525,11 @@ class _PostImage extends HookConsumerWidget {
     // and we leave swipe disabled.
     void handlePointerDown(PointerDownEvent _) {
       activePointers.value += 1;
-      if (activePointers.value == 2 && !wasZoomed.value) {
-        onZoomChanged?.call(true);
+      if (activePointers.value >= 2) {
+        cancelZoomAnimation();
+        if (!wasZoomed.value) {
+          onZoomChanged?.call(true);
+        }
       }
     }
 
@@ -531,6 +563,7 @@ class _PostImage extends HookConsumerWidget {
                 minScale: 1,
                 panEnabled: !isBlur.value,
                 scaleEnabled: !isBlur.value,
+                onInteractionStart: (_) => cancelZoomAnimation(),
                 // The image is the screen's content; without a label the only
                 // thing a screen reader found here was the chrome around it.
                 child: Semantics(
@@ -1022,12 +1055,14 @@ class _PostVideo extends StatefulWidget {
     this.onVerticalDragEnd,
     this.onVerticalDragCancel,
     this.isRouteVisible = true,
+    this.isCurrentPage,
   });
 
   final Post post;
 
   /// Whether the viewer's route is the one on screen.
   final bool isRouteVisible;
+  final bool? isCurrentPage;
 
   /// Wired by the post viewer to expand the details sheet. Used by both
   /// the new details icon button in the video toolbox and the swipe-up
@@ -1080,6 +1115,7 @@ class _PostVideoState extends State<_PostVideo> {
         onVerticalDragCancel: widget.onVerticalDragCancel,
         isVisible: _visible,
         isRouteVisible: widget.isRouteVisible,
+        isCurrentPage: widget.isCurrentPage,
       ),
     );
   }
@@ -1091,6 +1127,7 @@ class _PostVideoContent extends HookConsumerWidget {
     required this.post,
     required this.isVisible,
     this.isRouteVisible = true,
+    this.isCurrentPage,
     this.onShowDetails,
     this.onSwipeUp,
     this.onSwipeDown,
@@ -1103,6 +1140,7 @@ class _PostVideoContent extends HookConsumerWidget {
   final Post post;
   final bool isVisible;
   final bool isRouteVisible;
+  final bool? isCurrentPage;
   final VoidCallback? onShowDetails;
   final VoidCallback? onSwipeUp;
   final VoidCallback? onSwipeDown;
@@ -1118,7 +1156,8 @@ class _PostVideoContent extends HookConsumerWidget {
     // true beneath it. A video under the gate has to release its player —
     // audio and decoder both — which is what active gates, not merely pause.
     final locked = ref.watch(appLockProvider.select((it) => it.isLocked));
-    final isActive = (heroMode?.enabled ?? false) && isVisible && !locked;
+    final isCurrent = isCurrentPage ?? (heroMode?.enabled ?? false);
+    final isActive = isCurrent && isVisible && !locked;
     final headers = ref.watch(
       postHeadersFactoryProvider(postHeadersKeyOf(post)),
     );
@@ -1226,16 +1265,19 @@ class _PostVideoContent extends HookConsumerWidget {
       final step = Duration(seconds: seekSeconds);
 
       if (dx < width / 3) {
+        fireHaptic(ref, AppHaptics.of(context).select);
         seekRelative(-step);
         showFeedback(
           _VideoGestureHint(Icons.fast_rewind, '-${step.inSeconds}s'),
         );
       } else if (dx > width * 2 / 3) {
+        fireHaptic(ref, AppHaptics.of(context).select);
         seekRelative(step);
         showFeedback(
           _VideoGestureHint(Icons.fast_forward, '+${step.inSeconds}s'),
         );
       } else {
+        fireHaptic(ref, AppHaptics.of(context).select);
         togglePlayback();
         showFeedback(
           _VideoGestureHint(isPlaying.value ? Icons.play_arrow : Icons.pause),
@@ -1482,11 +1524,10 @@ class _PostVideoContent extends HookConsumerWidget {
                     return FadeTransition(
                       opacity: animation,
                       child: ScaleTransition(
-                        scale: Tween<double>(begin: 0.88, end: 1.0).animate(
-                          animation.drive(
-                            CurveTween(curve: AppMotion.curveSpringPop),
-                          ),
-                        ),
+                        scale: Tween<double>(
+                          begin: 0.90,
+                          end: 1.0,
+                        ).animate(animation),
                         child: child,
                       ),
                     );
