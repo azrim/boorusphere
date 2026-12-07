@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/screens/home/search/search_bar.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_bar_controller.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_actions.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/theme/tag_category_accents.dart';
@@ -28,6 +29,7 @@ import 'package:boorusphere/utils/http/auth_error.dart';
 import 'package:boorusphere/utils/http/cloudflare.dart';
 import 'package:boorusphere/utils/number_format.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -64,6 +66,8 @@ class SearchSuggestion extends HookConsumerWidget {
     final dragRange = screenHeight > 0 ? screenHeight * 0.35 : 300.0;
     final isDragging = useRef(false);
     final dragStartY = useRef(0.0);
+    final activePointer = useRef<int?>(null);
+    final velocityTracker = useRef<VelocityTracker?>(null);
     final enableBlur = ref.watch(uiSettingStateProvider.select((s) => s.blur));
     final backgroundColor = context.theme.scaffoldBackgroundColor;
 
@@ -136,36 +140,64 @@ class SearchSuggestion extends HookConsumerWidget {
                 ),
                 Expanded(
                   child: Listener(
+                    onPointerDown: (event) {
+                      if (activePointer.value == null && searchBar.isOpen) {
+                        activePointer.value = event.pointer;
+                      }
+                    },
                     onPointerMove: (event) {
                       if (!searchBar.isOpen) return;
+                      if (activePointer.value != null &&
+                          event.pointer != activePointer.value) {
+                        return;
+                      }
 
                       if (!isDragging.value && isAtTop()) {
                         // Start drag if at top and moving down
                         if (event.delta.dy > 2) {
                           isDragging.value = true;
+                          activePointer.value = event.pointer;
                           dragStartY.value = event.position.dy;
+                          velocityTracker.value = VelocityTracker.withKind(
+                            event.kind,
+                          )..addPosition(event.timeStamp, event.position);
                           animator.stop();
                         }
                       }
 
                       if (isDragging.value) {
+                        velocityTracker.value?.addPosition(
+                          event.timeStamp,
+                          event.position,
+                        );
                         final delta = event.position.dy - dragStartY.value;
-                        if (delta > 0) {
-                          animator.value = (1.0 - (delta / dragRange)).clamp(
-                            0.0,
-                            1.0,
-                          );
-                        }
+                        animator.value = (1.0 - (delta / dragRange)).clamp(
+                          0.0,
+                          1.0,
+                        );
                       }
                     },
-                    onPointerUp: (_) {
+                    onPointerUp: (event) {
+                      if (event.pointer != activePointer.value) return;
+                      activePointer.value = null;
                       if (isDragging.value) {
                         isDragging.value = false;
-                        final shouldClose = animator.value < 0.72;
-                        onSettle(!shouldClose, 0);
+                        final velocity =
+                            velocityTracker.value
+                                ?.getVelocity()
+                                .pixelsPerSecond
+                                .dy ??
+                            0.0;
+                        velocityTracker.value = null;
+                        final shouldClose =
+                            velocity > 320 || animator.value < 0.72;
+                        onSettle(!shouldClose, velocity);
                       }
                     },
-                    onPointerCancel: (_) {
+                    onPointerCancel: (event) {
+                      if (event.pointer != activePointer.value) return;
+                      activePointer.value = null;
+                      velocityTracker.value = null;
                       if (isDragging.value) {
                         isDragging.value = false;
                         onSettle(true, 0);
@@ -333,6 +365,7 @@ class _SearchHistory extends HookConsumerWidget {
               // The swipe is destructive like removing a server: the row leaves
               // at once, and the toast carries the one window to put it back
               // with its count instead of asking before a deliberate gesture.
+              fireHaptic(ref, AppHaptics.of(context).commit);
               final history = ref.read(searchHistoryStateProvider.notifier);
               unawaited(history.delete(entry.key));
               showToast(
@@ -346,8 +379,10 @@ class _SearchHistory extends HookConsumerWidget {
             },
             background: Container(
               color: context.colorScheme.error,
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: DesignTokens.spacingMd),
+              alignment: AlignmentDirectional.centerEnd,
+              padding: const EdgeInsetsDirectional.only(
+                end: DesignTokens.spacingMd,
+              ),
               child: Icon(Icons.delete, color: context.colorScheme.onError),
             ),
             child: _SuggestionEntryTile(

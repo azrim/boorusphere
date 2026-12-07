@@ -19,6 +19,7 @@ class SearchScreen extends HookConsumerWidget {
     final isOpen = searchBar.isOpen;
     final reduced = context.reducedMotion;
     final animator = useAnimationController(initialValue: isOpen ? 1.0 : 0.0);
+    final pendingCloseVelocity = useRef<double?>(null);
 
     void settlePanel(bool open, {double velocityPxPerSec = 0}) {
       final target = open ? 1.0 : 0.0;
@@ -47,7 +48,9 @@ class SearchScreen extends HookConsumerWidget {
     }
 
     useEffect(() {
-      settlePanel(isOpen);
+      final velocity = !isOpen ? (pendingCloseVelocity.value ?? 0.0) : 0.0;
+      pendingCloseVelocity.value = null;
+      settlePanel(isOpen, velocityPxPerSec: velocity);
       return null;
     }, [isOpen, reduced]);
 
@@ -88,9 +91,11 @@ class SearchScreen extends HookConsumerWidget {
                 searchBar: searchBar,
                 scrollController: scrollController,
                 onSettle: (open, velocity) {
-                  settlePanel(open, velocityPxPerSec: velocity);
                   if (!open) {
+                    pendingCloseVelocity.value = velocity;
                     searchBar.close();
+                  } else {
+                    settlePanel(true, velocityPxPerSec: velocity);
                   }
                 },
               ),

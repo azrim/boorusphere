@@ -7,6 +7,7 @@ import 'package:boorusphere/presentation/provider/favorite_post_state.dart';
 import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -203,14 +204,16 @@ class PostFavoriteButton extends HookConsumerWidget {
     final popAnimator = useAnimationController(
       duration: context.motionDuration(AppMotion.durationMedium),
     );
-    final color = useAnimation(
-      ColorTween(
-        begin: chrome.foreground,
-        end: Theme.of(context).colorScheme.error,
-      ).animate(colorAnimator),
+    final combined = useMemoized(
+      () => Listenable.merge([colorAnimator, popAnimator]),
+      [colorAnimator, popAnimator],
     );
 
     useEffect(() {
+      colorAnimator.duration = context.motionFadeDuration(
+        AppMotion.durationMicro,
+      );
+      popAnimator.duration = context.motionDuration(AppMotion.durationMedium);
       if (isFav) {
         colorAnimator.forward();
         if (!wasFav.value && !reduced) {
@@ -218,14 +221,14 @@ class PostFavoriteButton extends HookConsumerWidget {
         }
       } else {
         colorAnimator.reverse();
+        popAnimator.stop();
+        popAnimator.value = 0.0;
       }
       wasFav.value = isFav;
       return null;
     }, [isFav]);
 
-    final icon = isFav
-        ? Icon(Icons.favorite, color: color)
-        : Icon(Icons.favorite_border, color: color);
+    final errorColor = Theme.of(context).colorScheme.error;
 
     return Semantics(
       toggled: isFav,
@@ -235,32 +238,41 @@ class PostFavoriteButton extends HookConsumerWidget {
         tooltip: isFav
             ? context.t.postAction.unfavorite
             : context.t.postAction.favorite,
-        icon: reduced
-            ? icon
-            : AnimatedBuilder(
-                animation: popAnimator,
-                child: icon,
-                builder: (context, child) {
-                  final scale = !popAnimator.isAnimating
-                      ? 1.0
-                      : popAnimator.value < 0.4
-                      ? 1.0 +
-                            0.24 *
-                                AppMotion.curveEnter.transform(
-                                  popAnimator.value / 0.4,
-                                )
-                      : 1.24 -
-                            0.24 *
-                                AppMotion.curveSpringPop.transform(
-                                  (popAnimator.value - 0.4) / 0.6,
-                                );
-                  return Transform.scale(scale: scale, child: child);
-                },
+        icon: AnimatedBuilder(
+          animation: combined,
+          builder: (context, _) {
+            final colorT = AppMotion.curveEnter
+                .transform(colorAnimator.value)
+                .clamp(0.0, 1.0);
+            final color = Color.lerp(chrome.foreground, errorColor, colorT);
+            final scale = reduced || !popAnimator.isAnimating
+                ? 1.0
+                : popAnimator.value < 0.4
+                ? 1.0 +
+                      0.24 *
+                          AppMotion.curveEnter.transform(
+                            popAnimator.value / 0.4,
+                          )
+                : 1.24 -
+                      0.24 *
+                          AppMotion.curveSpringPop.transform(
+                            (popAnimator.value - 0.4) / 0.6,
+                          );
+            return Transform.scale(
+              scale: scale,
+              child: Icon(
+                isFav ? Icons.favorite : Icons.favorite_border,
+                color: color,
               ),
+            );
+          },
+        ),
         onPressed: () {
           if (isFav) {
+            fireHaptic(ref, AppHaptics.of(context).select);
             ref.read(favoritePostStateProvider.notifier).remove(post);
           } else {
+            fireHaptic(ref, AppHaptics.of(context).commit);
             ref.read(favoritePostStateProvider.notifier).save(post);
           }
         },
