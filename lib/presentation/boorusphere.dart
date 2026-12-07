@@ -21,6 +21,8 @@ import 'package:boorusphere/presentation/routes/app_router.dart';
 import 'package:boorusphere/presentation/routes/predictive_back_scope.dart';
 import 'package:boorusphere/presentation/routes/route_visibility.dart';
 import 'package:boorusphere/presentation/screens/app_lock/app_lock_screen.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
+import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/widgets/app_theme_builder.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/utils/http/overrides.dart';
@@ -277,9 +279,18 @@ class Boorusphere extends HookConsumerWidget {
         // The boot gate lives inside the app, so the frame that waits for
         // the servers carries the theme instead of a blank window.
         builder: (context, child) {
-          final content = initialized.value
-              ? (child ?? const SizedBox.shrink())
-              : const _BootScreen();
+          final reduced = context.reducedMotion;
+          final content = AnimatedSwitcher(
+            duration: context.motionFadeDuration(AppMotion.durationMedium),
+            switchInCurve: AppMotion.curveEnter,
+            switchOutCurve: AppMotion.curveExit,
+            child: initialized.value
+                ? KeyedSubtree(
+                    key: const ValueKey('app-content'),
+                    child: child ?? const SizedBox.shrink(),
+                  )
+                : const _BootScreen(key: ValueKey('boot-screen')),
+          );
 
           // The content keeps the same slot in the tree whether the cover is
           // up or not: only the properties around it change. Wrapping it in a
@@ -307,8 +318,43 @@ class Boorusphere extends HookConsumerWidget {
                     ),
                   ),
                 ),
-                if (appLock.isLocked)
-                  const Positioned.fill(child: AppLockScreen()),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    ignoring: !appLock.isLocked,
+                    child: AnimatedSwitcher(
+                      duration: context.motionFadeDuration(
+                        AppMotion.durationMicro,
+                      ),
+                      reverseDuration: AppMotion.durationFade,
+                      switchInCurve: AppMotion.curveEnter,
+                      switchOutCurve: AppMotion.curveExit,
+                      transitionBuilder: (lockChild, animation) {
+                        if (reduced ||
+                            lockChild.key != const ValueKey('lock-cover')) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: lockChild,
+                          );
+                        }
+                        return FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 1.04,
+                              end: 1.0,
+                            ).animate(animation),
+                            child: lockChild,
+                          ),
+                        );
+                      },
+                      child: appLock.isLocked
+                          ? const AppLockScreen(key: ValueKey('lock-cover'))
+                          : const SizedBox.shrink(
+                              key: ValueKey('lock-unlocked'),
+                            ),
+                    ),
+                  ),
+                ),
               ],
             ),
           );
@@ -321,7 +367,7 @@ class Boorusphere extends HookConsumerWidget {
 /// First frame: the themed surface with a single progress ring, so the gap
 /// between the native launch screen and the timeline is not a blank window.
 class _BootScreen extends StatelessWidget {
-  const _BootScreen();
+  const _BootScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -6,6 +6,7 @@ import 'package:boorusphere/presentation/theme/app_actions.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/widgets/motion/shake_box.dart';
 import 'package:boorusphere/presentation/widgets/pin_field.dart';
 import 'package:boorusphere/presentation/widgets/pin_keypad.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +38,8 @@ class AppLockScreen extends HookConsumerWidget {
     final pin = useState('');
     final error = useState<String?>(null);
     final busy = useState(false);
+    final shakeController = useMemoized(ShakeController.new);
+    useEffect(() => shakeController.dispose, [shakeController]);
     final knownLength = lock.pinLength;
     // A record that predates the length field cannot say when the PIN is
     // complete. Guessing the longest length would auto-submit a short PIN
@@ -134,10 +137,12 @@ class AppLockScreen extends HookConsumerWidget {
         case UnlockResult.wrongPin:
           error.value = t.appLock.wrongPin;
           pin.value = '';
+          shakeController.shake();
         case UnlockResult.throttled:
           // The live countdown replaces the message.
           error.value = null;
           pin.value = '';
+          shakeController.shake();
         case UnlockResult.unavailable:
           error.value = t.appLock.unavailable;
         case UnlockResult.canceled:
@@ -222,10 +227,13 @@ class AppLockScreen extends HookConsumerWidget {
                       style: AppTextRoles.of(context).rowSupporting,
                     ),
                     const SizedBox(height: DesignTokens.spacingXl),
-                    PinDots(
-                      length: pin.value.length,
-                      maxLength: pinLength,
-                      error: error.value != null,
+                    ShakeBox(
+                      controller: shakeController,
+                      child: PinDots(
+                        length: pin.value.length,
+                        maxLength: pinLength,
+                        error: error.value != null,
+                      ),
                     ),
                     // Checking a PIN is a PBKDF2 pass that takes seconds; the
                     // spinner stands where a message would, so the wait reads
