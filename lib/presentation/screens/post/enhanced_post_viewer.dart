@@ -16,18 +16,20 @@ import 'package:boorusphere/presentation/screens/post/post_media.dart';
 import 'package:boorusphere/presentation/screens/post/post_toolbox.dart';
 import 'package:boorusphere/presentation/screens/post/post_viewer_controller.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
 import 'package:boorusphere/presentation/utils/slideshow.dart';
-import 'package:boorusphere/presentation/widgets/slidefade_visibility.dart';
+import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/presentation/widgets/styled_overlay_region.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
 import 'package:boorusphere/utils/volume_keys.dart';
 import 'package:boorusphere/utils/wakelock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -35,7 +37,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 /// Where the opening moment hands over from the artwork to the chrome: the
 /// point in the route's own transition at which the surface is solid, so the
 /// controls arrive over something rather than over a fade.
-const double _chromeHandover = 0.6;
+const double _chromeHandover = 0.55;
 
 class EnhancedPostViewer extends HookConsumerWidget {
   const EnhancedPostViewer({
@@ -195,7 +197,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
       try {
         await controller.animateToPage(
           next,
-          duration: context.motionDuration(DesignTokens.durationNormal),
+          duration: context.motionDuration(AppMotion.durationMedium),
         );
       } finally {
         slideshowAdvanceInFlight.value = false;
@@ -230,9 +232,18 @@ class EnhancedPostViewer extends HookConsumerWidget {
       await sheetController.animateTo(
         size,
         duration: duration,
-        curve: DesignTokens.curveStandard,
+        curve: AppMotion.curveEnter,
       );
     }
+
+    // Interactive pull-to-dismiss vertical offset in logical pixels.
+    final dismissController = useAnimationController(
+      lowerBound: double.negativeInfinity,
+      upperBound: double.infinity,
+      initialValue: 0.0,
+    );
+    final isDraggingDismiss = useMemoized(() => ValueNotifier<bool>(false));
+    useEffect(() => isDraggingDismiss.dispose, [isDraggingDismiss]);
 
     // The share the details sheet opens at for the panel it is showing. The
     // sheet measures its own content and publishes the value here, so opening
@@ -309,7 +320,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
           // Reset sheet when page changes
           if (sheetController.isAttached && sheetController.size > 0) {
             unawaited(
-              moveSheet(0, context.motionDuration(DesignTokens.durationFast)),
+              moveSheet(0, context.motionDuration(AppMotion.durationMicro)),
             );
           }
         }
@@ -387,13 +398,13 @@ class EnhancedPostViewer extends HookConsumerWidget {
           if (direction == VolumeKeyDirection.up) {
             unawaited(
               controller.nextPage(
-                duration: context.motionDuration(DesignTokens.durationNormal),
+                duration: context.motionDuration(AppMotion.durationMedium),
               ),
             );
           } else {
             unawaited(
               controller.previousPage(
-                duration: context.motionDuration(DesignTokens.durationNormal),
+                duration: context.motionDuration(AppMotion.durationMedium),
               ),
             );
           }
@@ -441,7 +452,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
       unawaited(
         moveSheet(
           sheetOpenSize.value,
-          context.motionDuration(DesignTokens.durationNormal),
+          context.motionDuration(AppMotion.durationMedium),
         ),
       );
     }
@@ -449,12 +460,88 @@ class EnhancedPostViewer extends HookConsumerWidget {
     void handlePostTap() {
       if (sheetExpanded.value) {
         unawaited(
-          moveSheet(0, context.motionDuration(DesignTokens.durationFast)),
+          moveSheet(0, context.motionDuration(AppMotion.durationMicro)),
         );
         return;
       }
       controller.toggleOverlay();
       ref.read(fullscreenStateProvider.notifier).toggle();
+    }
+
+    void snapBackDismiss(double velocity) {
+      if (context.reducedMotion) {
+        dismissController.value = 0.0;
+        return;
+      }
+      dismissController.animateWith(
+        SpringSimulation(
+          AppMotion.springTactile,
+          dismissController.value,
+          0.0,
+          velocity,
+        ),
+      );
+    }
+
+    final verticalGesturesActive =
+        !isVerticalMode && (enableSwipeToDetails || enableSwipeToDismiss);
+
+    void onVerticalDragStart() {
+      if (!verticalGesturesActive || sheetExpanded.value || zoomed.value) {
+        return;
+      }
+      dismissController.stop();
+      isDraggingDismiss.value = true;
+    }
+
+    void onVerticalDragUpdate(double deltaY) {
+      if (!isDraggingDismiss.value) return;
+      final next = dismissController.value + deltaY;
+      if (next < 0) {
+        if (!enableSwipeToDetails) {
+          dismissController.value = 0.0;
+        } else {
+          // Gentle rubber-band resistance upward before opening details.
+          final resistance = dismissController.value <= 0 ? 0.35 : 1.0;
+          dismissController.value =
+              (dismissController.value + deltaY * resistance).clamp(
+                -80.0,
+                double.infinity,
+              );
+        }
+      } else {
+        dismissController.value = enableSwipeToDismiss ? next : 0.0;
+      }
+    }
+
+    void onVerticalDragEnd(double velocityY) {
+      if (!isDraggingDismiss.value) return;
+      isDraggingDismiss.value = false;
+      final dy = dismissController.value;
+
+      if (enableSwipeToDetails && (velocityY < -250 || dy < -45)) {
+        snapBackDismiss(velocityY);
+        expandSheet();
+        return;
+      }
+
+      if (enableSwipeToDismiss &&
+          (dy >= swipeThreshold || (velocityY > 450 && dy > 20))) {
+        Navigator.of(context).maybePop().then((didPop) {
+          if (!didPop && context.mounted) {
+            snapBackDismiss(velocityY);
+          }
+        });
+        return;
+      }
+
+      snapBackDismiss(velocityY);
+    }
+
+    void onVerticalDragCancel() {
+      if (!isDraggingDismiss.value) return;
+      isDraggingDismiss.value = false;
+      snapBackDismiss(0.0);
     }
 
     VoidCallback? onSwipeUp;
@@ -470,6 +557,14 @@ class EnhancedPostViewer extends HookConsumerWidget {
       }
     }
 
+    final stageColor = AppMediaChrome.of(context).stage;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final dismissRange = screenHeight > 0 ? screenHeight * 0.45 : 360.0;
+    final chromeVisibleListenable = Listenable.merge([
+      controller.overlayShownListenable,
+      isDraggingDismiss,
+    ]);
+
     return PopScope(
       // Back closes the sheet, then resets a zoom, then leaves the viewer.
       canPop: !sheetExpanded.value && !zoomed.value,
@@ -482,144 +577,150 @@ class EnhancedPostViewer extends HookConsumerWidget {
 
         if (sheetExpanded.value) {
           // Close sheet instead of popping
-          await moveSheet(0, context.motionDuration(DesignTokens.durationFast));
+          await moveSheet(0, context.motionDuration(AppMotion.durationMicro));
           return;
         }
 
         zoomResetTick.value++;
       },
       child: Scaffold(
-        backgroundColor: AppMediaChrome.of(context).stage,
+        backgroundColor: Colors.transparent,
         body: StyledOverlayRegion(
           nightMode: true,
           child: Stack(
             children: [
-              // PageView + overlay UI. Pull-to-dismiss was tried at the
-              // route level in 2.0.5 but its recognizer turned out to
-              // be unable to consistently win the gesture arena over
-              // [InteractiveViewer]'s built-in scale recognizer at
-              // scale = 1, so vertical swipes were silently swallowed.
-              // 2.0.12 reverts to the proven per-surface gesture
-              // wiring used in v2.0.4: vertical drag is owned by
-              // [PostMedia]'s image and video surfaces, both of which
-              // self-reject on multi-touch so pinch-to-zoom is
-              // uncontested.
+              // Viewer stage background that fades to reveal the grid during an
+              // interactive pull-to-dismiss drag.
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: dismissController,
+                  builder: (context, _) {
+                    final dy = dismissController.value.clamp(0.0, dismissRange);
+                    final progress = (dy / dismissRange).clamp(0.0, 1.0);
+                    final alpha =
+                        1.0 - (1.0 - AppMotion.dismissMinBackdrop) * progress;
+                    return ColoredBox(
+                      color: stageColor.withValues(alpha: alpha),
+                    );
+                  },
+                ),
+              ),
               Positioned.fill(
                 child: Stack(
                   children: [
-                    // Main content
+                    // Main content, translated and gently scaled during an
+                    // interactive vertical dismiss drag.
                     Positioned.fill(
-                      child: ListenableBuilder(
-                        listenable: controller.canSwipeListenable,
-                        builder: (context, _) => PageView.builder(
-                          controller: controller.pageController,
-                          scrollDirection: isVerticalMode
-                              ? Axis.vertical
-                              : Axis.horizontal,
-                          // Swap physics objects on zoom toggle. `Scrollable`
-                          // re-evaluates `physics.shouldAcceptUserOffset(position)`
-                          // inside `_updatePosition()` on `didUpdateWidget`, so
-                          // a fresh physics instance is what actually causes the
-                          // `HorizontalDragGestureRecognizer` (or vertical, for
-                          // vertical-mode) to be uninstalled while zoomed.
-                          physics: controller.canSwipeListenable.value
-                              ? const _GentlePageScrollPhysics()
-                              : const NeverScrollableScrollPhysics(),
-                          allowImplicitScrolling: true,
-                          onPageChanged: (index) {
-                            // The new page starts at scale 1, so swipe should
-                            // be available again. Re-enabling here covers the
-                            // edge case where the previous page disabled it
-                            // and was unmounted before its
-                            // gestureDetailsIsChanged could fire the reset.
-                            controller.enableSwipe();
+                      child: AnimatedBuilder(
+                        animation: dismissController,
+                        builder: (context, child) {
+                          final dy = context.reducedMotion
+                              ? 0.0
+                              : dismissController.value;
+                          final downProgress =
+                              (dy.clamp(0.0, dismissRange) / dismissRange)
+                                  .clamp(0.0, 1.0);
+                          final scale = context.reducedMotion
+                              ? 1.0
+                              : 1.0 -
+                                    (1.0 - AppMotion.dismissMinScale) *
+                                        downProgress;
+                          return Transform.translate(
+                            offset: Offset(0, dy),
+                            child: Transform.scale(scale: scale, child: child),
+                          );
+                        },
+                        child: ListenableBuilder(
+                          listenable: controller.canSwipeListenable,
+                          builder: (context, _) => PageView.builder(
+                            controller: controller.pageController,
+                            scrollDirection: isVerticalMode
+                                ? Axis.vertical
+                                : Axis.horizontal,
+                            physics: controller.canSwipeListenable.value
+                                ? const _GentlePageScrollPhysics()
+                                : const NeverScrollableScrollPhysics(),
+                            allowImplicitScrolling: true,
+                            onPageChanged: (index) {
+                              controller.enableSwipe();
+                              zoomed.value = false;
+                              zoomResetTick.value++;
 
-                            // The zoom belonged to the page the viewer just
-                            // left. Keeping the claim would make Back check a
-                            // scale that is no longer on screen, so a viewer
-                            // that was zoomed and then paged (nav buttons on a
-                            // large screen) could not be closed by Back at all.
-                            // The tick folds the old page back to fit as well,
-                            // so its retained transform cannot disagree with
-                            // the cleared claim when it is paged back into view.
-                            zoomed.value = false;
-                            zoomResetTick.value++;
-
-                            // A page the slideshow did not ask for is a manual
-                            // step (swipe, volume key, nav button): the user
-                            // has taken over, so stop instead of fighting them.
-                            if (slideshowPlaying.value) {
-                              if (!slideshowAdvanceInFlight.value) {
-                                if (slideshowTarget.value == index) {
-                                  slideshowTarget.value = null;
-                                  if (isVideoPage(index)) stopSlideshow();
-                                } else {
-                                  slideshowTarget.value = null;
-                                  stopSlideshow();
+                              if (slideshowPlaying.value) {
+                                if (!slideshowAdvanceInFlight.value) {
+                                  if (slideshowTarget.value == index) {
+                                    slideshowTarget.value = null;
+                                    if (isVideoPage(index)) stopSlideshow();
+                                  } else {
+                                    slideshowTarget.value = null;
+                                    stopSlideshow();
+                                  }
                                 }
                               }
-                            }
 
-                            SchedulerBinding.instance.addPostFrameCallback((
-                              timeStamp,
-                            ) {
-                              if (context.mounted) {
-                                controller.updateCurrentPage(index);
-                                // Update post notifier
-                                if (postsList.isNotEmpty &&
-                                    index < postsList.length) {
-                                  currentPostNotifier.value = postsList[index];
+                              SchedulerBinding.instance.addPostFrameCallback((
+                                timeStamp,
+                              ) {
+                                if (context.mounted) {
+                                  controller.updateCurrentPage(index);
+                                  if (postsList.isNotEmpty &&
+                                      index < postsList.length) {
+                                    currentPostNotifier.value =
+                                        postsList[index];
+                                  }
                                 }
-                              }
-                            });
+                              });
 
-                            context.scaffoldMessenger.hideCurrentSnackBar();
-                            precachePosts(index, loadOriginal);
-                          },
-                          itemCount: postsList.length,
-                          itemBuilder: (context, index) {
-                            final post = postsList[index];
-                            final widget = PostMedia(
-                              key: ValueKey(
-                                'media_${post.id}_${post.serverId}',
-                              ),
-                              post: post,
-                              isRouteVisible: routeVisible,
-                              zoomResetSignal: zoomResetTick,
-                              onZoomChanged: (isZoomed) {
-                                zoomed.value = isZoomed;
-                                // Disable PageView swipe while the image
-                                // is zoomed in so panning the zoomed
-                                // image cannot accidentally page to the
-                                // next post. Same listenable is also
-                                // consulted by the route-level pull-to-
-                                // dismiss shell to suspend its vertical
-                                // drag recognizer while zoomed.
-                                if (isZoomed) {
-                                  controller.disableSwipe();
-                                } else {
-                                  controller.enableSwipe();
-                                }
-                              },
-                              onTap: handlePostTap,
-                              onShowDetails: expandSheet,
-                              onSwipeUp: onSwipeUp,
-                              onSwipeDown: onSwipeDown,
-                            );
+                              context.scaffoldMessenger.hideCurrentSnackBar();
+                              precachePosts(index, loadOriginal);
+                            },
+                            itemCount: postsList.length,
+                            itemBuilder: (context, index) {
+                              final post = postsList[index];
+                              final widget = PostMedia(
+                                key: ValueKey(
+                                  'media_${post.id}_${post.serverId}',
+                                ),
+                                post: post,
+                                isRouteVisible: routeVisible,
+                                zoomResetSignal: zoomResetTick,
+                                onZoomChanged: (isZoomed) {
+                                  zoomed.value = isZoomed;
+                                  if (isZoomed) {
+                                    controller.disableSwipe();
+                                  } else {
+                                    controller.enableSwipe();
+                                  }
+                                },
+                                onTap: handlePostTap,
+                                onShowDetails: expandSheet,
+                                onSwipeUp: onSwipeUp,
+                                onSwipeDown: onSwipeDown,
+                                onVerticalDragStart: verticalGesturesActive
+                                    ? onVerticalDragStart
+                                    : null,
+                                onVerticalDragUpdate: verticalGesturesActive
+                                    ? onVerticalDragUpdate
+                                    : null,
+                                onVerticalDragEnd: verticalGesturesActive
+                                    ? onVerticalDragEnd
+                                    : null,
+                                onVerticalDragCancel: verticalGesturesActive
+                                    ? onVerticalDragCancel
+                                    : null,
+                              );
 
-                            return HeroMode(
-                              key: ValueKey('hero_${post.id}_${post.serverId}'),
-                              // A flight needs both ends, so switching this
-                              // off here is enough to keep the artwork from
-                              // travelling when the platform asks for reduced
-                              // motion. The post still opens; it just opens
-                              // where it is.
-                              enabled:
-                                  index == controller.page &&
-                                  !context.reducedMotion,
-                              child: RepaintBoundary(child: widget),
-                            );
-                          },
+                              return HeroMode(
+                                key: ValueKey(
+                                  'hero_${post.id}_${post.serverId}',
+                                ),
+                                enabled:
+                                    index == controller.page &&
+                                    !context.reducedMotion,
+                                child: RepaintBoundary(child: widget),
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),
@@ -663,30 +764,27 @@ class EnhancedPostViewer extends HookConsumerWidget {
                               left: 0,
                               right: 0,
                               child: ListenableBuilder(
-                                listenable: controller.overlayShownListenable,
-                                builder: (context, child) =>
-                                    SlideFadeVisibility(
-                                      direction: HidingDirection.toTop,
-                                      visible:
-                                          surfaceLanded &&
-                                          controller
-                                              .overlayShownListenable
-                                              .value &&
-                                          showAppbar.value,
-                                      child: _PostAppBar(
-                                        subtitle: post.describeTags,
-                                        title: context.t.postCounter(
-                                          index: currentPageIndex + 1,
-                                          total: postsList.length,
-                                        ),
-                                        swipeMode: swipeMode,
-                                        slideshowPlaying:
-                                            slideshowPlaying.value,
-                                        onToggleSlideshow: post.content.isVideo
-                                            ? null
-                                            : toggleSlideshow,
-                                      ),
+                                listenable: chromeVisibleListenable,
+                                builder: (context, child) => ChromeVisibility(
+                                  direction: ChromeHidingDirection.toTop,
+                                  visible:
+                                      surfaceLanded &&
+                                      !isDraggingDismiss.value &&
+                                      controller.overlayShownListenable.value &&
+                                      showAppbar.value,
+                                  child: _PostAppBar(
+                                    subtitle: post.describeTags,
+                                    title: context.t.postCounter(
+                                      index: currentPageIndex + 1,
+                                      total: postsList.length,
                                     ),
+                                    swipeMode: swipeMode,
+                                    slideshowPlaying: slideshowPlaying.value,
+                                    onToggleSlideshow: post.content.isVideo
+                                        ? null
+                                        : toggleSlideshow,
+                                  ),
+                                ),
                               ),
                             ),
                             // Bottom toolbox
@@ -696,25 +794,25 @@ class EnhancedPostViewer extends HookConsumerWidget {
                                 left: 0,
                                 right: 0,
                                 child: ListenableBuilder(
-                                  listenable: controller.overlayShownListenable,
-                                  builder: (context, child) =>
-                                      SlideFadeVisibility(
-                                        direction: HidingDirection.toBottom,
-                                        visible:
-                                            surfaceLanded &&
-                                            controller
-                                                .overlayShownListenable
-                                                .value &&
-                                            !fullscreen,
-                                        child: PostToolbox(
-                                          key: ValueKey(
-                                            'toolbox_${post.id}_${post.serverId}',
-                                          ),
-                                          post,
-                                          onShowDetails: expandSheet,
-                                          session: post.serverId,
-                                        ),
+                                  listenable: chromeVisibleListenable,
+                                  builder: (context, child) => ChromeVisibility(
+                                    direction: ChromeHidingDirection.toBottom,
+                                    visible:
+                                        surfaceLanded &&
+                                        !isDraggingDismiss.value &&
+                                        controller
+                                            .overlayShownListenable
+                                            .value &&
+                                        !fullscreen,
+                                    child: PostToolbox(
+                                      key: ValueKey(
+                                        'toolbox_${post.id}_${post.serverId}',
                                       ),
+                                      post,
+                                      onShowDetails: expandSheet,
+                                      session: post.serverId,
+                                    ),
+                                  ),
                                 ),
                               ),
                             // Navigation buttons for desktop
@@ -757,13 +855,15 @@ class EnhancedPostViewer extends HookConsumerWidget {
           top: 0,
           bottom: 0,
           child: Center(
-            child: Visibility(
+            child: ChromeVisibility(
               visible: !controller.isLastPage,
+              direction: ChromeHidingDirection.none,
+              scale: true,
               child: IconButton.filledTonal(
                 tooltip: context.t.pagination.next,
                 iconSize: 28,
                 onPressed: () => controller.nextPage(
-                  duration: context.motionDuration(DesignTokens.durationNormal),
+                  duration: context.motionDuration(AppMotion.durationMedium),
                 ),
                 icon: Icon(
                   isVerticalMode
@@ -782,13 +882,15 @@ class EnhancedPostViewer extends HookConsumerWidget {
           top: 0,
           bottom: 0,
           child: Center(
-            child: Visibility(
+            child: ChromeVisibility(
               visible: !controller.isFirstPage,
+              direction: ChromeHidingDirection.none,
+              scale: true,
               child: IconButton.filledTonal(
                 tooltip: context.t.pagination.previous,
                 iconSize: 28,
                 onPressed: () => controller.previousPage(
-                  duration: context.motionDuration(DesignTokens.durationNormal),
+                  duration: context.motionDuration(AppMotion.durationMedium),
                 ),
                 icon: Icon(
                   isVerticalMode
@@ -953,12 +1055,7 @@ class _GentlePageScrollPhysics extends PageScrollPhysics {
   /// `mass = 0.3, stiffness = 800` → ω = √(k/m) ≈ 51.6 rad/s; with
   /// damping ratio 0.95 the simulation reaches the tolerance band in
   /// roughly 4/ω ≈ 80 ms.
-  static final SpringDescription _snapSpring =
-      SpringDescription.withDampingRatio(
-        mass: 0.3,
-        stiffness: 800,
-        ratio: 0.95,
-      );
+  static final SpringDescription _snapSpring = AppMotion.springSnappy;
 
   /// Permissive tolerance so the spring simulation declares "done" once
   /// it is within ~3 px / 5 px·s of the target, far sooner than the

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:boorusphere/presentation/theme/design_tokens.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -156,7 +156,7 @@ class PostViewerController extends ValueNotifier<PostViewerState> {
     if (_disposed || value.animating) return;
     if (target < 0 || target >= totalPages || target == page) return;
 
-    final effective = duration ?? DesignTokens.durationNormal;
+    final effective = duration ?? AppMotion.durationMedium;
     // Reduced motion collapses the duration to zero; the scroll activity a
     // zero would create asserts a positive one, so jump instead.
     if (effective == Duration.zero) {
@@ -169,7 +169,7 @@ class PostViewerController extends ValueNotifier<PostViewerState> {
       await _pageController.animateToPage(
         target,
         duration: effective,
-        curve: DesignTokens.curveStandard,
+        curve: AppMotion.curveEnter,
       );
     } finally {
       // The viewer can pop mid-step: disposal completes the animation's

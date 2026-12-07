@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/provider/tags_blocker_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/screens/post/tag_info_sheet.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -27,6 +28,7 @@ import 'package:boorusphere/presentation/widgets/sheet_shell.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/url_validator.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -105,14 +107,12 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
   /// on every horizontal delta.
   final ValueNotifier<double> _travel = ValueNotifier(0);
 
-  /// Start and end of the settle animation, in pages.
-  double _from = 0;
+  /// Target page offset of the settle animation, in pages.
   double _to = 0;
 
-  late final AnimationController _panelAnimation = AnimationController(
-    vsync: this,
-    duration: DesignTokens.durationNormal,
-  )..addStatusListener(_onPanelAnimationStatus);
+  late final AnimationController _panelAnimation =
+      AnimationController.unbounded(vsync: this, value: 0.0)
+        ..addStatusListener(_onPanelAnimationStatus);
 
   /// Everything the panel strip has to follow: the settle animation and, while
   /// the finger is down, the raw drag.
@@ -163,15 +163,8 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
   }
 
   /// Where the panels sit right now, in pages: the finger while it is down,
-  /// the settle animation after it lifts.
-  double get _travelled {
-    if (_dragging) return _travel.value;
-    if (_from == _to) return _to;
-
-    return _from +
-        (_to - _from) *
-            DesignTokens.curveStandard.transform(_panelAnimation.value);
-  }
+  /// the spring simulation after it lifts.
+  double get _travelled => _dragging ? _travel.value : _panelAnimation.value;
 
   /// The panel [offset] pages away, or null at either end of the strip.
   /// Negative offsets travel toward later panels, positive toward earlier.
@@ -192,17 +185,19 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
 
   void _onPanelAnimationStatus(AnimationStatus status) {
     if (status != AnimationStatus.completed) return;
+    _completeStrip(_to == 0 ? null : _pending);
+  }
 
-    final destination = _to == 0 ? null : _pending;
+  void _completeStrip(_Panel? destination) {
     setState(() {
       if (destination != null) _panel = destination;
       _pending = null;
       _dragTarget = null;
       _dragging = false;
-      _from = 0;
       _to = 0;
       _displayIndex = _panel.index;
     });
+    _panelAnimation.value = 0;
     _travel.value = 0;
 
     // The next panel starts at its own top; carrying the previous panel's
@@ -226,21 +221,6 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     final scroll = _scroll;
     if (scroll == null || !scroll.hasClients || scroll.offset == 0) return;
     scroll.jumpTo(0);
-  }
-
-  /// The slide's duration, shortened for short moves so a nudge back home is
-  /// not answered with a full page's travel time.
-  Duration _slideDuration(double pages) {
-    final milliseconds =
-        (DesignTokens.durationNormal.inMilliseconds *
-                pages.abs().clamp(0.25, 1.0))
-            .round()
-            .clamp(
-              DesignTokens.durationFast.inMilliseconds,
-              DesignTokens.durationNormal.inMilliseconds,
-            );
-
-    return context.motionDuration(Duration(milliseconds: milliseconds));
   }
 
   double _targetFor(_Panel panel, double viewportHeight) {
@@ -282,14 +262,13 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     }
   }
 
-  /// Runs the strip to [to] pages. Only the panels travel: the sheet keeps the
-  /// height it opened at, so a swipe is one horizontal move instead of a
-  /// diagonal one with a moving edge. The reader resizes the sheet when they
-  /// mean to, by dragging it.
-  void _animateStrip({required double to, required _Panel? destination}) {
+  void _animateStrip({
+    required double to,
+    required _Panel? destination,
+    double velocity = 0.0,
+  }) {
     final from = _travelled;
     if (from == to && from == 0) {
-      // Nothing left to travel; just let go of any half-finished drag.
       setState(() {
         _dragging = false;
         _dragTarget = null;
@@ -298,18 +277,24 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
       return;
     }
 
-    final duration = _slideDuration(to - from);
+    if (context.reducedMotion) {
+      _panelAnimation.stop();
+      _completeStrip(to == 0 ? null : destination);
+      return;
+    }
+
     setState(() {
       _dragging = false;
       _dragTarget = null;
       _pending = destination;
-      _from = from;
       _to = to;
     });
     _panelAnimation
       ..stop()
-      ..duration = duration
-      ..forward(from: 0);
+      ..value = from
+      ..animateWith(
+        SpringSimulation(AppMotion.springFluid, from, to, velocity),
+      );
     _syncDisplayIndex();
   }
 
@@ -320,9 +305,6 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     _panelAnimation.stop();
 
     if (target == _panel) {
-      // Tapping the tab the sheet is already on brings a half-finished jump
-      // home instead of starting a second one. The panel leaving the strip
-      // stays built so it slides out rather than vanishing.
       _animateStrip(to: 0, destination: _pending);
       return;
     }
@@ -340,7 +322,6 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
       _dragging = true;
       _pending = null;
       _dragTarget = direction == 0 ? null : _panelAt(direction);
-      _from = 0;
       _to = 0;
     });
     _travel.value = from;
@@ -354,8 +335,6 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     final next = (_travel.value + delta).clamp(-1.0, 1.0);
     final neighbour = _panelAt(next < 0 ? -1 : 1);
 
-    // At either end the panel only leans, so the edge is felt instead of the
-    // gesture silently doing nothing.
     _travel.value = neighbour == null
         ? (_travel.value + delta * 0.25).clamp(-1.0, 1.0)
         : next;
@@ -367,14 +346,14 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
 
   void _onDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
+    final width = context.size?.width ?? 0;
+    final normalizedVelocity = width > 0 ? velocity / width : 0.0;
     final travel = _travel.value;
     final direction = travel < 0 ? -1 : 1;
     final neighbour = _panelAt(direction);
 
     final bool commit;
     if (velocity.abs() >= _flingVelocity) {
-      // A flick decides on its own, and a flick back home beats the distance
-      // already dragged: the last gesture says what the reader wants.
       commit = neighbour != null && velocity.isNegative == (direction < 0);
     } else {
       commit = neighbour != null && travel.abs() >= _commitFraction;
@@ -384,6 +363,7 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
     _animateStrip(
       to: commit ? direction.toDouble() : 0,
       destination: destination,
+      velocity: normalizedVelocity,
     );
   }
 
@@ -466,8 +446,8 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
                 SafeArea(
                   top: false,
                   child: AnimatedContainer(
-                    duration: context.motionDuration(DesignTokens.durationFast),
-                    curve: DesignTokens.curveStandard,
+                    duration: context.motionDuration(AppMotion.durationMicro),
+                    curve: AppMotion.curveEnter,
                     height: _selectedTags.isEmpty
                         ? DesignTokens.spacingMd
                         : DesignTokens.spacingXl * 3,
@@ -568,7 +548,7 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
       // of a timed travel. motionDuration would hand it Duration.zero here.
       snapAnimationDuration: context.reducedMotion
           ? null
-          : DesignTokens.durationNormal,
+          : AppMotion.durationMedium,
       builder: (context, scrollController) {
         _scroll = scrollController;
 
@@ -634,18 +614,29 @@ class _PostDetailsSheetState extends ConsumerState<PostDetailsSheet>
                       // way, so selecting a tag reads as one state change
                       // rather than a jump.
                       child: AnimatedSwitcher(
-                        duration: context.motionDuration(
-                          DesignTokens.durationFast,
+                        duration: context.motionFadeDuration(
+                          AppMotion.durationMicro,
                         ),
+                        switchInCurve: AppMotion.curveEnter,
+                        switchOutCurve: AppMotion.curveExit,
                         transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
-                          child: SlideTransition(
-                            position: Tween(
-                              begin: const Offset(0, 0.12),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
+                          child: context.reducedMotion
+                              ? child
+                              : SlideTransition(
+                                  position:
+                                      Tween(
+                                        begin: const Offset(0, 0.14),
+                                        end: Offset.zero,
+                                      ).animate(
+                                        animation.drive(
+                                          CurveTween(
+                                            curve: AppMotion.curveSpringSoft,
+                                          ),
+                                        ),
+                                      ),
+                                  child: child,
+                                ),
                         ),
                         child: _selectedTags.isEmpty
                             ? const SizedBox.shrink()
@@ -963,23 +954,28 @@ class _GroupState extends State<_Group> {
                 ],
               ),
             ),
-          Wrap(
-            spacing: DesignTokens.spacingSm,
-            runSpacing: DesignTokens.spacingSm,
-            children: [
-              for (final tag in [...visible, ...pinned])
-                _TagChip(
-                  tag: tag,
-                  selected: widget.selectedTags.contains(tag),
-                  onTap: () => widget.onTagPressed(tag),
-                  onLongPress: () => widget.onTagLongPressed(tag),
-                ),
-              if (hidden > 0)
-                _ShowMoreChip(
-                  count: hidden,
-                  onPressed: () => setState(() => _expanded = true),
-                ),
-            ],
+          AnimatedSize(
+            duration: context.motionDuration(AppMotion.durationMedium),
+            curve: AppMotion.curveEnter,
+            alignment: Alignment.topCenter,
+            child: Wrap(
+              spacing: DesignTokens.spacingSm,
+              runSpacing: DesignTokens.spacingSm,
+              children: [
+                for (final tag in [...visible, ...pinned])
+                  _TagChip(
+                    tag: tag,
+                    selected: widget.selectedTags.contains(tag),
+                    onTap: () => widget.onTagPressed(tag),
+                    onLongPress: () => widget.onTagLongPressed(tag),
+                  ),
+                if (hidden > 0)
+                  _ShowMoreChip(
+                    count: hidden,
+                    onPressed: () => setState(() => _expanded = true),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

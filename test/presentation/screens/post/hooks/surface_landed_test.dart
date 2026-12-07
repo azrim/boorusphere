@@ -1,6 +1,6 @@
 import 'package:boorusphere/presentation/routes/app_page_route.dart';
 import 'package:boorusphere/presentation/screens/post/hooks/surface_landed.dart';
-import 'package:boorusphere/presentation/theme/design_tokens.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,8 +40,6 @@ void main() {
     await tester.pumpAndSettle();
 
     open();
-    // The route's animation is a parentless proxy here and reads 1.0. Chrome
-    // that believed it would flash in and out before the artwork had left.
     await tester.pump();
     expect(log.last, isFalse);
 
@@ -87,17 +85,15 @@ void main() {
     expect(log.last, isTrue);
   });
 
-  testWidgets('the handover is the share the fade already claims', (
+  testWidgets('the handover matches the configured route fraction', (
     tester,
   ) async {
-    // The surface is solid at the same moment the chrome is allowed in, so
-    // the controls never arrive over a page still showing through.
-    expect(DesignTokens.durationNormal.inMilliseconds, 300);
+    expect(AppMotion.durationPage.inMilliseconds, 340);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     open();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 179));
+    await tester.pump(const Duration(milliseconds: 186));
     expect(log.last, isFalse);
     await tester.pump(const Duration(milliseconds: 2));
     expect(log.last, isTrue);
@@ -114,7 +110,7 @@ class _Probe extends HookWidget {
   Widget build(BuildContext context) {
     final landed = useSurfaceLanded(
       ModalRoute.of(context)?.animation,
-      handover: 0.6,
+      handover: 0.55,
       enabled: enabled,
     );
     log.add(landed);

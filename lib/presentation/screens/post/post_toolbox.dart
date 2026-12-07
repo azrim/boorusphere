@@ -8,6 +8,7 @@ import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
@@ -190,29 +191,43 @@ class PostFavoriteButton extends HookConsumerWidget {
     // Watching the list keeps the button in step with saves and removals made
     // elsewhere; the predicate below then reads that list.
     ref.watch(favoritePostStateProvider);
+    final isFav = ref.read(favoritePostStateProvider.notifier).isFavorite(post);
+    final wasFav = useRef(isFav);
     final chrome = AppMediaChrome.of(context);
-    final animator = useAnimationController(
-      duration: context.motionDuration(DesignTokens.durationNormal),
+    final reduced = context.reducedMotion;
+
+    final colorAnimator = useAnimationController(
+      initialValue: isFav ? 1.0 : 0.0,
+      duration: context.motionFadeDuration(AppMotion.durationMicro),
     );
-    final animation = useAnimation(
+    final popAnimator = useAnimationController(
+      duration: context.motionDuration(AppMotion.durationMedium),
+    );
+    final color = useAnimation(
       ColorTween(
         begin: chrome.foreground,
         end: Theme.of(context).colorScheme.error,
-      ).animate(animator),
+      ).animate(colorAnimator),
     );
-    final isFav = ref.read(favoritePostStateProvider.notifier).isFavorite(post);
+
     useEffect(() {
       if (isFav) {
-        animator.forward();
+        colorAnimator.forward();
+        if (!wasFav.value && !reduced) {
+          popAnimator.forward(from: 0);
+        }
       } else {
-        animator.reverse();
+        colorAnimator.reverse();
       }
+      wasFav.value = isFav;
       return null;
     }, [isFav]);
 
+    final icon = isFav
+        ? Icon(Icons.favorite, color: color)
+        : Icon(Icons.favorite_border, color: color);
+
     return Semantics(
-      // The filled/outline icon is the only visual cue, so the state has to be
-      // announced as well as the name.
       toggled: isFav,
       child: IconButton(
         padding: const EdgeInsets.all(DesignTokens.spacingMd),
@@ -220,9 +235,28 @@ class PostFavoriteButton extends HookConsumerWidget {
         tooltip: isFav
             ? context.t.postAction.unfavorite
             : context.t.postAction.favorite,
-        icon: isFav
-            ? Icon(Icons.favorite, color: animation)
-            : Icon(Icons.favorite_border, color: animation),
+        icon: reduced
+            ? icon
+            : AnimatedBuilder(
+                animation: popAnimator,
+                child: icon,
+                builder: (context, child) {
+                  final scale = !popAnimator.isAnimating
+                      ? 1.0
+                      : popAnimator.value < 0.4
+                      ? 1.0 +
+                            0.24 *
+                                AppMotion.curveEnter.transform(
+                                  popAnimator.value / 0.4,
+                                )
+                      : 1.24 -
+                            0.24 *
+                                AppMotion.curveSpringPop.transform(
+                                  (popAnimator.value - 0.4) / 0.6,
+                                );
+                  return Transform.scale(scale: scale, child: child);
+                },
+              ),
         onPressed: () {
           if (isFav) {
             ref.read(favoritePostStateProvider.notifier).remove(post);

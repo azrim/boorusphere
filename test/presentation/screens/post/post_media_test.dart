@@ -23,6 +23,7 @@ import 'package:boorusphere/presentation/provider/settings/entity/content_settin
 import 'package:boorusphere/presentation/routes/route_visibility.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
 import 'package:boorusphere/presentation/screens/post/post_media.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 // The cache manager exposes its own `DownloadProgress`; this test wants the
 // downloads entity of the same name.
 import 'package:cached_network_image/cached_network_image.dart'
@@ -481,7 +482,8 @@ void main() {
     );
     unawaited(navigator.maybePop());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(AppMotion.durationMedium);
+    await tester.pump(const Duration(milliseconds: 20));
 
     expect(transform.value.getMaxScaleOnAxis(), 1.0);
     expect(find.byType(EnhancedPostViewer), findsOneWidget);
@@ -705,4 +707,78 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('short pull-down springs viewer back to rest', (tester) async {
+    await tester.pumpWidget(harness(imagePost, viewer: true));
+    await tester.pumpAndSettle();
+
+    final restCenter = tester.getCenter(find.byType(InteractiveViewer));
+    final gesture = await tester.startGesture(restCenter);
+    await gesture.moveBy(const Offset(0, 24));
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+
+    final draggedCenter = tester.getCenter(find.byType(InteractiveViewer));
+    expect(draggedCenter.dy, greaterThan(restCenter.dy));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EnhancedPostViewer), findsOneWidget);
+    expect(
+      tester.getCenter(find.byType(InteractiveViewer)).dy,
+      closeTo(restCenter.dy, 0.5),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('pull-down past threshold dismisses viewer', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appLockProvider.overrideWith(_FakeAppLock.new),
+          settingsRepoProvider.overrideWithValue(UserSettingsRepo(null)),
+          contentSettingStateProvider.overrideWith(_FakeContentSettings.new),
+          envRepoProvider.overrideWithValue(envRepo),
+          versionRepoProvider.overrideWithValue(versionRepo),
+          fullscreenStateProvider.overrideWith(_FakeFullscreenState.new),
+          mediaCacheProvider.overrideWithValue(_StubMediaCache()),
+        ],
+        child: TranslationProvider(
+          child: MaterialApp(
+            navigatorKey: nav,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => EnhancedPostViewer.open(
+                  context,
+                  index: 0,
+                  posts: [imagePost],
+                  swipeThreshold: 100.0,
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EnhancedPostViewer), findsOneWidget);
+
+    final center = tester.getCenter(find.byType(InteractiveViewer));
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(0, 24));
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 140));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EnhancedPostViewer), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

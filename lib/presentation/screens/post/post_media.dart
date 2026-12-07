@@ -16,12 +16,14 @@ import 'package:boorusphere/presentation/screens/post/post_placeholder_image.dar
 import 'package:boorusphere/presentation/screens/post/post_toolbox.dart';
 import 'package:boorusphere/presentation/screens/post/quickbar.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/entity/content.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/utils/gestures/single_pointer_vertical_drag_recognizer.dart';
 import 'package:boorusphere/presentation/utils/hooks/markmayneedrebuild.dart';
+import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/url_validator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -49,6 +51,10 @@ class PostMedia extends StatelessWidget {
     this.onShowDetails,
     this.onSwipeUp,
     this.onSwipeDown,
+    this.onVerticalDragStart,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
     this.zoomResetSignal,
     this.isRouteVisible = true,
   });
@@ -56,37 +62,32 @@ class PostMedia extends StatelessWidget {
   final Post post;
 
   /// Called whenever the rendered image transitions between resting (scale
-  /// == 1) and zoomed-in (scale > 1) states. Used by the post viewer to
-  /// disable page-swipe gestures while a zoom is active so panning a
-  /// zoomed image does not accidentally swipe to the next post. Ignored by
-  /// non-image kinds.
+  /// == 1) and zoomed-in (scale > 1) states.
   final ValueChanged<bool>? onZoomChanged;
 
   /// Fired on a single-finger tap while the image is at rest (scale == 1).
-  /// The post viewer uses this to toggle the in-app overlay (appbar /
-  /// toolbox) and the system UI (status bar) together.
   final VoidCallback? onTap;
 
-  /// Wired by the post viewer to expand the details sheet. Used by the
-  /// video toolbox details button.
+  /// Wired by the post viewer to expand the details sheet.
   final VoidCallback? onShowDetails;
 
-  /// Single-finger swipe-up (fast fling) handler. The post viewer wires
-  /// this to expand the details sheet.
+  /// Single-finger swipe-up (fast fling) fallback handler.
   final VoidCallback? onSwipeUp;
 
-  /// Single-finger swipe-down (fast fling) handler. The post viewer wires
-  /// this to dismiss the route.
+  /// Single-finger swipe-down (fast fling) fallback handler.
   final VoidCallback? onSwipeDown;
 
-  /// Fires when the viewer wants the image back at fit-to-screen, e.g. when
-  /// Back is pressed while zoomed. Ignored by non-image kinds.
+  /// Interactive single-pointer vertical drag callbacks for pull-to-dismiss
+  /// and swipe-up-to-details gestures.
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragUpdate;
+  final ValueChanged<double>? onVerticalDragEnd;
+  final VoidCallback? onVerticalDragCancel;
+
+  /// Fires when the viewer wants the image back at fit-to-screen.
   final Listenable? zoomResetSignal;
 
-  /// Whether the route showing this media is the one on screen. A video runs
-  /// on a platform surface rather than a Flutter ticker, so covering the
-  /// route does not silence it on its own; the video renderer pauses when
-  /// this turns false. Ignored by non-video kinds.
+  /// Whether the route showing this media is the one on screen.
   final bool isRouteVisible;
 
   @override
@@ -98,6 +99,10 @@ class PostMedia extends StatelessWidget {
         onTap: onTap,
         onSwipeUp: onSwipeUp,
         onSwipeDown: onSwipeDown,
+        onVerticalDragStart: onVerticalDragStart,
+        onVerticalDragUpdate: onVerticalDragUpdate,
+        onVerticalDragEnd: onVerticalDragEnd,
+        onVerticalDragCancel: onVerticalDragCancel,
         zoomResetSignal: zoomResetSignal,
       ),
       PostType.video => _PostVideo(
@@ -105,9 +110,21 @@ class PostMedia extends StatelessWidget {
         onShowDetails: onShowDetails,
         onSwipeUp: onSwipeUp,
         onSwipeDown: onSwipeDown,
+        onVerticalDragStart: onVerticalDragStart,
+        onVerticalDragUpdate: onVerticalDragUpdate,
+        onVerticalDragEnd: onVerticalDragEnd,
+        onVerticalDragCancel: onVerticalDragCancel,
         isRouteVisible: isRouteVisible,
       ),
-      _ => _PostUnknown(post: post),
+      _ => _PostUnknown(
+        post: post,
+        onSwipeUp: onSwipeUp,
+        onSwipeDown: onSwipeDown,
+        onVerticalDragStart: onVerticalDragStart,
+        onVerticalDragUpdate: onVerticalDragUpdate,
+        onVerticalDragEnd: onVerticalDragEnd,
+        onVerticalDragCancel: onVerticalDragCancel,
+      ),
     };
   }
 }
@@ -138,33 +155,22 @@ class _PostImage extends HookConsumerWidget {
     this.onTap,
     this.onSwipeUp,
     this.onSwipeDown,
+    this.onVerticalDragStart,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
     this.zoomResetSignal,
   });
 
   final Post post;
-
-  /// Called whenever the rendered image transitions between resting (scale
-  /// == 1) and zoomed-in (scale > 1) states. Used by the post viewer to
-  /// disable page-swipe gestures while a zoom is active so panning a
-  /// zoomed image does not accidentally swipe to the next post.
   final void Function(bool isZoomed)? onZoomChanged;
-
-  /// Fired on a single-finger tap while the image is at rest (scale == 1).
-  /// The post viewer uses this to toggle the in-app overlay (appbar /
-  /// toolbox) and the system UI (status bar) together. If null, falls back
-  /// to toggling [fullscreenStateProvider] only.
   final VoidCallback? onTap;
-
-  /// Fired when the user single-finger swipes up while the image is at
-  /// rest (scale == 1). The post viewer uses this to expand the details
-  /// sheet.
   final VoidCallback? onSwipeUp;
-
-  /// Fired when the user single-finger swipes down while the image is at
-  /// rest (scale == 1). The post viewer uses this to dismiss the route.
   final VoidCallback? onSwipeDown;
-
-  /// Animates the image back to fit-to-screen when the viewer asks for it.
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragUpdate;
+  final ValueChanged<double>? onVerticalDragEnd;
+  final VoidCallback? onVerticalDragCancel;
   final Listenable? zoomResetSignal;
 
   @override
@@ -183,12 +189,10 @@ class _PostImage extends HookConsumerWidget {
     final isBlur = useState(post.rating.isExplicit && shouldBlurExplicit);
     final transformController = useTransformationController();
     final zoomAnimator = useAnimationController(
-      duration: context.motionDuration(DesignTokens.durationFast),
+      duration: context.motionDuration(AppMotion.durationMedium),
     );
-    // The zoom currently travelling, if any. One slot shared by every zoom
-    // request: a second request replaces the tween instead of stacking a
-    // second listener on the animator.
     final zoomTween = useRef<Matrix4Tween?>(null);
+    final zoomCurve = useRef<Curve>(AppMotion.curveSpringSoft);
     final wasZoomed = useRef(false);
     // Zoom is a threshold, not a continuous value. The transform controller
     // notifies on every frame of a pinch or pan, while the gesture surface only
@@ -236,7 +240,8 @@ class _PostImage extends HookConsumerWidget {
       void onTick() {
         final tween = zoomTween.value;
         if (tween != null) {
-          transformController.value = tween.evaluate(zoomAnimator);
+          final t = zoomCurve.value.transform(zoomAnimator.value);
+          transformController.value = tween.transform(t);
         }
       }
 
@@ -253,18 +258,11 @@ class _PostImage extends HookConsumerWidget {
       void resetZoom() {
         final current = transformController.value.clone();
         if (current.getMaxScaleOnAxis() <= 1.01) {
-          // The viewer-side claim can outlive this page's transform: a page
-          // change clears it while a listener reset is still pending. This
-          // image is already at fit-to-screen, so no transform event is coming
-          // to report that; say so here, or Back would stay consumed by a zoom
-          // that is not showing.
           onZoomChanged?.call(false);
           return;
         }
 
-        // Replacing the slot mid-animation is safe: the tick reads whichever
-        // tween is current, so Back during a double-tap zoom turns the image
-        // around from where it is instead of stacking a second animation.
+        zoomCurve.value = AppMotion.curveEnter;
         zoomTween.value = Matrix4Tween(begin: current, end: Matrix4.identity());
         zoomAnimator.forward(from: 0);
       }
@@ -463,6 +461,9 @@ class _PostImage extends HookConsumerWidget {
               ..scaleByDouble(targetScale, targetScale, targetScale, 1)
               ..translateByDouble(-tap.dx, -tap.dy, 0, 1));
 
+      zoomCurve.value = targetScale == 1.0
+          ? AppMotion.curveEnter
+          : AppMotion.curveSpringSoft;
       zoomTween.value = Matrix4Tween(begin: current, end: target);
       zoomAnimator.forward(from: 0);
     }
@@ -523,7 +524,7 @@ class _PostImage extends HookConsumerWidget {
           children: [
             Hero(
               tag: post.viewId,
-              curve: DesignTokens.curveStandard,
+              curve: context.motionCurve(AppMotion.curveSpringSoft),
               child: InteractiveViewer(
                 transformationController: transformController,
                 maxScale: scaleRatio * 5,
@@ -692,6 +693,14 @@ class _PostImage extends HookConsumerWidget {
                     // single-finger drags.
                     onSwipeUp: isZoomed ? null : onSwipeUp,
                     onSwipeDown: isZoomed ? null : onSwipeDown,
+                    onVerticalDragStart: isZoomed ? null : onVerticalDragStart,
+                    onVerticalDragUpdate: isZoomed
+                        ? null
+                        : onVerticalDragUpdate,
+                    onVerticalDragEnd: isZoomed ? null : onVerticalDragEnd,
+                    onVerticalDragCancel: isZoomed
+                        ? null
+                        : onVerticalDragCancel,
                   );
                 },
               ),
@@ -746,12 +755,12 @@ class _PostImageGestureOverlay extends StatelessWidget {
     required this.onDoubleTap,
     required this.onSwipeUp,
     required this.onSwipeDown,
+    this.onVerticalDragStart,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
   });
 
-  /// Release velocity (px/s) past which a vertical fling fires the
-  /// swipe-up / swipe-down callback. Lowered from 500 in 2.0.12; the
-  /// 500 px/s threshold required an aggressive whip to land; a moderate
-  /// flick simply registered as nothing.
   static const double _swipeVelocity = 250;
 
   final VoidCallback onTap;
@@ -759,9 +768,20 @@ class _PostImageGestureOverlay extends StatelessWidget {
   final VoidCallback onDoubleTap;
   final VoidCallback? onSwipeUp;
   final VoidCallback? onSwipeDown;
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragUpdate;
+  final ValueChanged<double>? onVerticalDragEnd;
+  final VoidCallback? onVerticalDragCancel;
 
   @override
   Widget build(BuildContext context) {
+    final hasVerticalHandler =
+        onSwipeUp != null ||
+        onSwipeDown != null ||
+        onVerticalDragStart != null ||
+        onVerticalDragUpdate != null ||
+        onVerticalDragEnd != null;
+
     return RawGestureDetector(
       behavior: HitTestBehavior.translucent,
       gestures: <Type, GestureRecognizerFactory>{
@@ -781,19 +801,27 @@ class _PostImageGestureOverlay extends StatelessWidget {
                   ..onDoubleTap = onDoubleTap;
               },
             ),
-        if (onSwipeUp != null || onSwipeDown != null)
+        if (hasVerticalHandler)
           SinglePointerVerticalDragRecognizer:
               GestureRecognizerFactoryWithHandlers<
                 SinglePointerVerticalDragRecognizer
               >(SinglePointerVerticalDragRecognizer.new, (instance) {
+                instance.onStart = (_) => onVerticalDragStart?.call();
+                instance.onUpdate = (details) =>
+                    onVerticalDragUpdate?.call(details.delta.dy);
                 instance.onEnd = (details) {
                   final velocity = details.velocity.pixelsPerSecond.dy;
+                  if (onVerticalDragEnd != null) {
+                    onVerticalDragEnd!(velocity);
+                    return;
+                  }
                   if (velocity < -_swipeVelocity) {
                     onSwipeUp?.call();
                   } else if (velocity > _swipeVelocity) {
                     onSwipeDown?.call();
                   }
                 };
+                instance.onCancel = onVerticalDragCancel;
               }),
       },
     );
@@ -922,9 +950,9 @@ class _PostMediaStatus extends StatelessWidget {
     // image was downloading. The pill's percent text and progress
     // value are now updated in-place inside a stable widget instead.
     return AnimatedSwitcher(
-      duration: context.motionDuration(DesignTokens.durationFast),
-      switchInCurve: DesignTokens.curveDecelerate,
-      switchOutCurve: DesignTokens.curveAccelerate,
+      duration: context.motionFadeDuration(AppMotion.durationMicro),
+      switchInCurve: AppMotion.curveEnter,
+      switchOutCurve: AppMotion.curveExit,
       transitionBuilder: (child, animation) =>
           FadeTransition(opacity: animation, child: child),
       child: switch (state) {
@@ -989,6 +1017,10 @@ class _PostVideo extends StatefulWidget {
     this.onShowDetails,
     this.onSwipeUp,
     this.onSwipeDown,
+    this.onVerticalDragStart,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
     this.isRouteVisible = true,
   });
 
@@ -1011,6 +1043,10 @@ class _PostVideo extends StatefulWidget {
   /// wires this to dismiss the route, mirroring the [_PostImage] gesture
   /// stack.
   final VoidCallback? onSwipeDown;
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragUpdate;
+  final ValueChanged<double>? onVerticalDragEnd;
+  final VoidCallback? onVerticalDragCancel;
 
   @override
   State<_PostVideo> createState() => _PostVideoState();
@@ -1038,6 +1074,10 @@ class _PostVideoState extends State<_PostVideo> {
         onShowDetails: widget.onShowDetails,
         onSwipeUp: widget.onSwipeUp,
         onSwipeDown: widget.onSwipeDown,
+        onVerticalDragStart: widget.onVerticalDragStart,
+        onVerticalDragUpdate: widget.onVerticalDragUpdate,
+        onVerticalDragEnd: widget.onVerticalDragEnd,
+        onVerticalDragCancel: widget.onVerticalDragCancel,
         isVisible: _visible,
         isRouteVisible: widget.isRouteVisible,
       ),
@@ -1054,16 +1094,22 @@ class _PostVideoContent extends HookConsumerWidget {
     this.onShowDetails,
     this.onSwipeUp,
     this.onSwipeDown,
+    this.onVerticalDragStart,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
   });
 
   final Post post;
   final bool isVisible;
-
-  /// Whether the viewer's route is the one on screen.
   final bool isRouteVisible;
   final VoidCallback? onShowDetails;
   final VoidCallback? onSwipeUp;
   final VoidCallback? onSwipeDown;
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragUpdate;
+  final ValueChanged<double>? onVerticalDragEnd;
+  final VoidCallback? onVerticalDragCancel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1323,6 +1369,13 @@ class _PostVideoContent extends HookConsumerWidget {
       };
     }, [controller]);
 
+    final hasVerticalHandler =
+        onSwipeUp != null ||
+        onSwipeDown != null ||
+        onVerticalDragStart != null ||
+        onVerticalDragUpdate != null ||
+        onVerticalDragEnd != null;
+
     return RepaintBoundary(
       child: Stack(
         alignment: Alignment.center,
@@ -1331,7 +1384,7 @@ class _PostVideoContent extends HookConsumerWidget {
           Hero(
             key: ValueKey(post.viewId),
             tag: post.viewId,
-            curve: DesignTokens.curveStandard,
+            curve: context.motionCurve(AppMotion.curveSpringSoft),
             child: Center(
               child: AspectRatio(
                 aspectRatio: post.aspectRatio,
@@ -1358,31 +1411,34 @@ class _PostVideoContent extends HookConsumerWidget {
               doubleTapPosition.value = details.localPosition;
             },
             onDoubleTap: handleDoubleTap,
-            child: Container(
-              color: showPauseOverlay.value
+            child: AnimatedContainer(
+              duration: context.motionFadeDuration(AppMotion.durationMicro),
+              curve: AppMotion.curveEnter,
+              color: showOverlay.value && showPauseOverlay.value
                   ? AppMediaChrome.of(context).scrimSoft
                   : Colors.transparent,
-              child: Visibility(
-                visible: showOverlay.value,
-                replacement: const SizedBox.expand(),
-                child: SafeArea(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Visibility(
-                        visible: showPauseOverlay.value,
-                        child: _PlayPauseOverlay(
-                          isPlaying: isPlaying.value,
-                          onPressed: togglePlayback,
-                        ),
+              child: SafeArea(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ChromeVisibility(
+                      visible: showOverlay.value && showPauseOverlay.value,
+                      direction: ChromeHidingDirection.none,
+                      scale: true,
+                      enterDuration: AppMotion.durationMicro,
+                      exitDuration: AppMotion.durationMicro,
+                      child: _PlayPauseOverlay(
+                        isPlaying: isPlaying.value,
+                        onPressed: togglePlayback,
                       ),
-                      _ToolboxOverlay(
+                    ),
+                    ChromeVisibility(
+                      visible: showOverlay.value,
+                      direction: ChromeHidingDirection.toBottom,
+                      child: _ToolboxOverlay(
                         isPlaying: isPlaying.value,
                         controller: controller,
                         hasError: source.hasError,
-                        // A blurred post has no playback to report progress
-                        // for: its player is deliberately withheld, so the row
-                        // would claim a load that can never finish.
                         showProgress: !isBlur.value,
                         post: post,
                         isMuted: contentSettings.videoMuted,
@@ -1393,25 +1449,21 @@ class _PostVideoContent extends HookConsumerWidget {
                           isPlaying.value = value;
                         },
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          // Swipe-up / swipe-down recognizer layered on top of the tap
-          // detector. [HitTestBehavior.translucent] lets pointer events
-          // also reach the [GestureDetector] above for tap toggling, and
-          // tap vs. vertical-drag don't conflict in the gesture arena
-          // (tap fires on quick release without movement; drag fires on
-          // sufficient vertical motion). Single-pointer-only, multi-
-          // touch is rejected so future enhancements that add scale on
-          // video are uncontested.
-          if (onSwipeUp != null || onSwipeDown != null)
+          if (hasVerticalHandler)
             Positioned.fill(
               child: _PostVideoSwipeOverlay(
                 onSwipeUp: onSwipeUp,
                 onSwipeDown: onSwipeDown,
+                onVerticalDragStart: onVerticalDragStart,
+                onVerticalDragUpdate: onVerticalDragUpdate,
+                onVerticalDragEnd: onVerticalDragEnd,
+                onVerticalDragCancel: onVerticalDragCancel,
               ),
             ),
           // Double-tap feedback: a brief, non-interactive echo of the action
@@ -1420,7 +1472,25 @@ class _PostVideoContent extends HookConsumerWidget {
             child: IgnorePointer(
               child: Center(
                 child: AnimatedSwitcher(
-                  duration: context.motionDuration(DesignTokens.durationFast),
+                  duration: context.motionFadeDuration(AppMotion.durationMicro),
+                  switchInCurve: AppMotion.curveEnter,
+                  switchOutCurve: AppMotion.curveExit,
+                  transitionBuilder: (child, animation) {
+                    if (context.reducedMotion) {
+                      return FadeTransition(opacity: animation, child: child);
+                    }
+                    return FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.88, end: 1.0).animate(
+                          animation.drive(
+                            CurveTween(curve: AppMotion.curveSpringPop),
+                          ),
+                        ),
+                        child: child,
+                      ),
+                    );
+                  },
                   child: feedback.value == null
                       ? const SizedBox.shrink(
                           key: ValueKey('video_feedback_hidden'),
@@ -1584,14 +1654,20 @@ class _PostVideoSwipeOverlay extends StatelessWidget {
   const _PostVideoSwipeOverlay({
     required this.onSwipeUp,
     required this.onSwipeDown,
+    this.onVerticalDragStart,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
   });
 
-  /// See note in [_PostImageGestureOverlay], lowered from 500 in 2.0.12
-  /// so a moderate flick lands the gesture.
   static const double _swipeVelocity = 250;
 
   final VoidCallback? onSwipeUp;
   final VoidCallback? onSwipeDown;
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragUpdate;
+  final ValueChanged<double>? onVerticalDragEnd;
+  final VoidCallback? onVerticalDragCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -1602,14 +1678,22 @@ class _PostVideoSwipeOverlay extends StatelessWidget {
             GestureRecognizerFactoryWithHandlers<
               SinglePointerVerticalDragRecognizer
             >(SinglePointerVerticalDragRecognizer.new, (instance) {
+              instance.onStart = (_) => onVerticalDragStart?.call();
+              instance.onUpdate = (details) =>
+                  onVerticalDragUpdate?.call(details.delta.dy);
               instance.onEnd = (details) {
                 final velocity = details.velocity.pixelsPerSecond.dy;
+                if (onVerticalDragEnd != null) {
+                  onVerticalDragEnd!(velocity);
+                  return;
+                }
                 if (velocity < -_swipeVelocity) {
                   onSwipeUp?.call();
                 } else if (velocity > _swipeVelocity) {
                   onSwipeDown?.call();
                 }
               };
+              instance.onCancel = onVerticalDragCancel;
             }),
       },
     );
@@ -1775,9 +1859,23 @@ class _Progress extends StatelessWidget {
 }
 
 class _PostUnknown extends ConsumerWidget {
-  const _PostUnknown({required this.post});
+  const _PostUnknown({
+    required this.post,
+    this.onSwipeUp,
+    this.onSwipeDown,
+    this.onVerticalDragStart,
+    this.onVerticalDragUpdate,
+    this.onVerticalDragEnd,
+    this.onVerticalDragCancel,
+  });
 
   final Post post;
+  final VoidCallback? onSwipeUp;
+  final VoidCallback? onSwipeDown;
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragUpdate;
+  final ValueChanged<double>? onVerticalDragEnd;
+  final VoidCallback? onVerticalDragCancel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1787,6 +1885,12 @@ class _PostUnknown extends ConsumerWidget {
     final contentSettings = ref.watch(contentSettingStateProvider);
     final shouldBlurExplicit =
         contentSettings.blurExplicit && !contentSettings.blurTimelineOnly;
+    final hasVerticalHandler =
+        onSwipeUp != null ||
+        onSwipeDown != null ||
+        onVerticalDragStart != null ||
+        onVerticalDragUpdate != null ||
+        onVerticalDragEnd != null;
 
     return Stack(
       alignment: Alignment.center,
@@ -1794,13 +1898,24 @@ class _PostUnknown extends ConsumerWidget {
       children: [
         Hero(
           tag: post.viewId,
-          curve: DesignTokens.curveStandard,
+          curve: context.motionCurve(AppMotion.curveSpringSoft),
           child: PostPlaceholderImage(
             post: post,
             shouldBlur: shouldBlurExplicit && post.rating.isExplicit,
             headers: headers,
           ),
         ),
+        if (hasVerticalHandler)
+          Positioned.fill(
+            child: _PostVideoSwipeOverlay(
+              onSwipeUp: onSwipeUp,
+              onSwipeDown: onSwipeDown,
+              onVerticalDragStart: onVerticalDragStart,
+              onVerticalDragUpdate: onVerticalDragUpdate,
+              onVerticalDragEnd: onVerticalDragEnd,
+              onVerticalDragCancel: onVerticalDragCancel,
+            ),
+          ),
         Positioned(
           bottom:
               context.mediaQuery.viewInsets.bottom +
