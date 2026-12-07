@@ -136,7 +136,7 @@
         <br><b>Downloads that finish</b>
       </p>
       <p>
-        Pause, resume and retry — one file or every failed one — with four
+        Pause, resume and retry (one file or every failed one) with four
         transfers in flight. Files land in <code>Downloads/Boorusphere/</code>,
         optionally in per-server folders, each with a sidecar record of the
         post. The library reopens, redownloads or clears that record later,
@@ -173,7 +173,7 @@
         Backups carry settings, servers, search history, blocked tags and
         favorites in one archive. Download records can ride along, a
         passphrase can seal it, and the scheduler can send a copy to your own
-        Telegram bot every day, week or month — with <b>Backup now</b> when
+        Telegram bot every day, week or month, with <b>Backup now</b> when
         you would rather not wait.
       </p>
     </td>
@@ -301,7 +301,7 @@ chrome; [`GLOSSARY.md`](GLOSSARY.md) pins down the vocabulary.
 
 Start with `boorusphere-<version>-arm64-v8a.apk`; nearly every phone since 2017
 is arm64. `armeabi-v7a` covers older 32-bit phones, `x86_64` emulators and
-x86_64 Chromebooks, and the universal APK is one file for all of them — a
+x86_64 Chromebooks, and the universal APK is one file for all of them, a
 first-install fallback. Android 7.0 (API 24) or newer.
 
 </details>
@@ -417,7 +417,7 @@ Thanks to everyone who has contributed to Boorusphere!
 </a>
 
 The app ships with German, Filipino, Indonesian, Japanese, Russian, Thai,
-Turkish, Ukrainian, Simplified Chinese and Traditional Chinese — and uwu,
+Turkish, Ukrainian, Simplified Chinese and Traditional Chinese, plus uwu,
 because of course it does. Untranslated keys fall back to English, so partial
 locales are welcome.
 
