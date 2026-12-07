@@ -40,7 +40,7 @@ Zero-configuration breadth: paste a bare host and the app detects which booru en
 
 ## Brand Commitments
 
-- Playful & expressive: the UI should feel alive and fun to use, not clinical. Personality through motion, color accents, and thoughtful micro-interactions. The chrome should delight without competing with the content (the images are always the star).
+- Playful & expressive: the UI should feel alive and fun to use, not clinical. Personality through physical motion (a drag follows the finger, a release settles with real inertia), color accents, and thoughtful micro-interactions. The chrome should delight without competing with the content (the images are always the star).
 - Anti-reference: generic Material defaults, the stock M3 look that appears in every other Flutter app. The UI must feel intentional and crafted, not default.
 - Anti-reference: desktop booru sites crammed onto mobile, with dense, link-heavy layouts that ignore touch targets and mobile ergonomics.
 - Name: Boorusphere. Existing app icon set in `assets/icons/exported/`.
@@ -56,11 +56,11 @@ Zero-configuration breadth: paste a bare host and the app detects which booru en
 ## Product Principles
 
 1. **Content is king**: the image grid and viewer are the product; chrome should be minimal and purposeful.
-2. **Delight in the details**: micro-interactions, smooth transitions, and thoughtful touches that reward attention.
+2. **Delight in the details**: micro-interactions and transitions with weight and momentum, so a gesture is answered in kind and an action confirms itself without stealing attention.
 3. **Efficient power-user flows**: search, filter, and bulk actions should be fast and accessible, not buried.
 4. **Dark by default**: image browsing apps are best in dark mode; light mode is supported but dark is the hero.
 5. **Local and self-owned**: content, credentials, and backups stay on the user's device and the user's own services; no account layer, no server of ours.
 
 ## Accessibility & Inclusion
 
-Standard mobile accessibility: proper semantic labels, sufficient contrast ratios in both themes, dark mode support, touch targets meeting platform guidelines. Reduced motion support via platform-level settings.
+Standard mobile accessibility: proper semantic labels, sufficient contrast ratios in both themes, dark mode support, touch targets meeting platform guidelines. Reduced motion support via platform-level settings: spatial travel, spring overshoot and staggered entrances collapse, while a short fade keeps every state change visible.

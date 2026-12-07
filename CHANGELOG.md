@@ -2,10 +2,15 @@
 
 * **Cache**: the viewer's on-disk cache now keeps full-size images and GIFs alongside videos, so a post opened once is served locally the next time; the default budget is 512 MB with options up to 2 GB, and an existing cache is carried over. The image cache and the media cache no longer keep two copies of a viewed photo: the bytes the image cache holds are moved into the media cache instead of being downloaded again, so one view costs one download and one disk copy
 * **Boards**: a challenge solved in the in-app browser now reaches the image requests too, so thumbnails and the viewer stop replaying the pre-clearance headers; and a cache lookup that answers after the page moved on no longer shows the previous URL's file
+* **Motion**: the app's movement language is rebuilt on physics. One module holds the durations, four springs, two curve families and the travel distances, and anything a finger starts (a dismiss, a page snap, a drag release) settles on a spring that inherits the release velocity
+* **Transitions**: a page travels in on a spring curve while the page below recedes and scales back; overlay chrome enters and leaves through one shared visibility widget, dialogs scale up over a fading backdrop, and the viewer can be pulled down with the artwork following the finger before it springs back or closes
+* **Timeline, search and sheets**: a selected tile settles with a spring, the context menu scales in from the finger, the search panel tracks a downward drag, sheet tabs settle with the swipe's own velocity, and the shimmer runs on one shared period
+* **App lock and boot**: the boot cover cross-fades into the app, the lock screen fades in over it, the PIN dots fill with a spring and a wrong code shakes the field
+* **Reduced motion**: every spring, travel and stagger collapses under the system's remove-animations setting while a short fade keeps the change visible; DESIGN.md now documents the motion model, its tokens and the rules
 
 ## 3.1.11
 
-* **Reduced motion**: the details sheet, back-to-top, the viewer's page steps and the PIN dots honour the system's remove-animations setting — each lands by jump instead of a timed travel, and the sheet snap and back-to-top no longer break when animations are off
+* **Reduced motion**: the details sheet, back-to-top, the viewer's page steps and the PIN dots honour the system's remove-animations setting: each lands by jump instead of a timed travel, and the sheet snap and back-to-top no longer break when animations are off
 * **Viewer**: Back pressed mid double-tap zoom turns the zoom around instead of leaving it stuck, a page step no longer overlaps another or writes after the viewer closes, the slideshow stops when another screen covers the viewer and stays stopped until a deliberate tap, and a download that finishes after the toolbox left no longer crashes
 * **Downloads**: a failed redownload keeps its record, progress reads correctly while a batch runs, storage is ready before the first transfer and files are rescanned the moment one completes, duplicate records reconcile into one, and state updates and listener events arrive in order
 * **Updater**: an update's APK is integrity-checked on completion, on restore and before install, so a corrupted download is caught before the installer sees it
@@ -16,7 +21,7 @@
 
 ## 3.1.10
 
-* **Flat-first chrome**: day and night separate blocks, notices, the long-press hint, toasts, the context menu and tag chips by tone and shadow alone — their box outlines are gone, and a hairline is reserved for dividers, field underlines and state marks
+* **Flat-first chrome**: day and night separate blocks, notices, the long-press hint, toasts, the context menu and tag chips by tone and shadow alone; their box outlines are gone, and a hairline is reserved for dividers, field underlines and state marks
 * **Midnight**: the one theme that keeps a line, now on its menus, sheets, toasts and dialogs too, because black on black has no tone step or shadow to read; the drawer favicon chip and the details-sheet chips carry their hairline there and nowhere else
 * **Search bar**: the top edge line is removed; the glass bar closes on its tone and blur, and the query field keeps a hairline on Midnight only
 
@@ -35,14 +40,14 @@
 
 ## 3.1.7
 
-* **Backups**: a run is refused when a store cannot be read this session — a stand-in box, or a settings box that never opened — instead of writing an archive whose empty entries would clear that store on a later restore; the periodic runner skips the same session, and its clock advances only for a run that carries every store it is responsible for, so a settings-only manual backup no longer postpones the next full one
+* **Backups**: a run is refused when a store cannot be read this session (a stand-in box, or a settings box that never opened) instead of writing an archive whose empty entries would clear that store on a later restore; the periodic runner skips the same session, and its clock advances only for a run that carries every store it is responsible for, so a settings-only manual backup no longer postpones the next full one
 * **Restore**: an archive is size-checked before it is read, a session that cannot persist the result refuses it up front, and the outcome is reported store by store: a partial restore names what was not restored instead of calling the whole archive invalid, and a failed server-list refresh no longer hides the stores that did land
 * **Settings migration**: the recovery handle is closed before the box is reopened with its cipher, so an interrupted migration cannot hand the session a plaintext handle for an encrypted store
 * **Feedback**: a second backup or restore that arrives while one runs says so instead of dropping the tap, the Telegram tile checks busy and storage before it starts, and an encryption switch without a passphrase now says scheduled backups are paused instead of promising a prompt that never comes
 
 ## 3.1.6
 
-* **Details sheet**: the sheet keeps the height it opened at — a tab swipe slides the panels without moving the edge, a vertical drag is the reader's own resize, and the sheet still opens around the panel it shows
+* **Details sheet**: the sheet keeps the height it opened at: a tab swipe slides the panels without moving the edge, a vertical drag is the reader's own resize, and the sheet still opens around the panel it shows
 * **Timeline**: the loading skeleton takes the grid's inset and column count, so the first page no longer changes shape when it lands; columns and thumbnail decode size come from the extent the grid is laid out in; and a page emptied by the local filters or the tags blocker names what hid it and offers the one control that brings the posts back
 * **Search**: a history row deletes with an 8 s undo that restores it with its count, the stored history keeps its 200 newest searches, a query is counted once per search instead of once per reload, and the multi-select bar wraps so the add button survives a large font scale
 * **Feedback**: a failed page step or refresh with posts already on screen answers with a toast instead of an error card below the fold, and selection counts as a layer Back unwinds before it leaves the page
@@ -62,7 +67,7 @@
 
 * **Viewer**: volume keys no longer step between posts by default; the setting stays under Viewer preferences for those who want it back
 * **Engines**: a Shimmie board is read in both XML shapes it answers, a server that wants an API key names the credential that is missing instead of calling the reply unparsable, each host is asked for the tag list it actually serves, every engine now carries the page where its key is handed out, a szurubooru account travels as a token header rather than a query parameter, and a Gelbooru entry says which of its two dialects it is asking
-* **Add server**: a scan only claims a post page after reading the head of what it fetched, so the challenge a board puts in front of this client — its own title or first heading — is no longer saved as the address of a post, and the boards running Philomena are offered under the name their software uses
+* **Add server**: a scan only claims a post page after reading the head of what it fetched, so the challenge a board puts in front of this client (its own title or first heading) is no longer saved as the address of a post, and the boards running Philomena are offered under the name their software uses
 * **Presets**: e621, Derpibooru, Ponybooru and rule34.paheal join the boards a fresh install offers, each endpoint having been asked live with this app's own user agent before being written down, and a preset is now held to the same guard as the manual engine list, because it is the third copy of those same templates
 * **Post pages**: the pass that repairs a Philomena image link leaves a board whose post page is the bare id alone, which is how Ponybooru serves it, so a working address no longer gets healed into a flood gate
 

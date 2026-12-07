@@ -37,21 +37,33 @@ spacing:
   xl: "32px"
 motion:
   duration:
-    fast: "150ms"
-    normal: "300ms"
-    slow: "500ms"
     fade: "120ms"
+    micro: "180ms"
+    medium: "280ms"
+    page: "340ms"
+    long: "480ms"
+    shimmer: "1200ms"
+  spring:
+    tactile: "mass 1.0 / stiffness 420 / ratio 0.78"
+    fluid: "mass 1.0 / stiffness 320 / ratio 0.88"
+    snappy: "mass 0.6 / stiffness 700 / ratio 0.92"
+    critically-damped: "mass 1.0 / stiffness 380 / ratio 1.0"
   curve:
-    standard: "easeOutCubic"
-    decelerate: "easeOut"
-    accelerate: "easeIn"
-    shift: "easeInOutCubic"
+    spring-soft: "spring (spatial, ~2% overshoot)"
+    spring-pop: "spring (spatial, ~6% overshoot)"
+    enter: "cubic(0.16, 1.0, 0.3, 1.0) bounded [0,1]"
+    exit: "cubic(0.4, 0.0, 1.0, 1.0) bounded [0,1]"
+    shift: "cubic(0.45, 0.0, 0.2, 1.0)"
   distance:
-    page-travel: "32dp"
-    page-recede: "16dp"
-    chrome-travel: "8dp"
+    page-travel: "36dp"
+    page-recede: "18dp"
+    chrome-travel: "10dp"
   scale:
+    page-recede: 0.975
+    dialog: 0.92
     pick: 0.92
+    press: 0.95
+    dismiss-min: 0.86
 ---
 
 # Design System: Boorusphere
@@ -191,66 +203,110 @@ A step up the ladder does two things at once, never one of them:
 
 ## 5. Motion
 
-Motion is feedback: something arrived, something left, a gesture was recognised. It is never decoration. Every duration, curve and travel distance reads from `DesignTokens`, and every movement yields to the platform's reduced-motion setting.
+Motion is feedback: something arrived, something left, a gesture was recognised. It is never decoration. Every duration, spring, curve and travel distance reads from `AppMotion` (`lib/presentation/theme/app_motion.dart`), and every movement yields to the platform's reduced-motion setting.
 
-It is also cheap. A transition moves, fades or tints — transform, opacity and color — and nothing else. No animation re-lays out the grid, no transition introduces a blur or a backdrop of its own, and no loop runs for decoration. Anything that moves stops when it is offscreen or covered.
+It is also cheap. A transition moves, fades or tints (transform, opacity and color) and nothing else. No animation re-lays out the grid, no transition introduces a blur or a backdrop of its own, and no loop runs for decoration. Anything that moves stops when it is offscreen or covered.
+
+### The motion model
+
+Boorusphere moves like a physical surface, not a timed tween. Four ideas carry that:
+
+- **Springs, not stopwatches.** Interactive motion (a drag release, a page snap, a dismiss) is driven by a `SpringSimulation`, so it inherits the finger's velocity and settles with real inertia. Timed entrances still exist, but they are eased by spring-shaped curves so they agree with the gesture-driven ones.
+- **Two curve families, strictly separated.** `SpringCurve` may overshoot `1.0`; it is only legal on unbounded transforms (translation, scale). Opacity, color and size read `curveEnter` / `curveExit`, which are clamped cubic curves that never leave `[0, 1]`. Using an overshoot curve on an opacity asserts; using a clamped curve on a scale loses the life.
+- **Fixed dp distances.** Travel is a fixed distance in dp, never a share of the screen: a page that travels a tenth of its width moves 36 dp on a phone and 80 dp on a tablet, which is one gesture reading as two different distances.
+- **Reduced motion keeps the message.** Under *Remove animations*, spatial travel and spring overshoot collapse to an instant change while a short `durationFade` opacity leg remains, so the state change is still announced.
 
 ### Tokens
 
+Durations (`AppMotion.duration*`):
+
 | Token | Value | Used for |
 | --- | --- | --- |
-| `durationFast` | 150 ms | A state change on a control already on screen: the sheet tab underline, the pin dots, a tile being picked. Also the exit leg of anything that arrived on `durationNormal` |
-| `durationNormal` | 300 ms | Arrivals: a page, a sheet, the search panel slide, sheet snapping, a viewer page step, overlay chrome |
-| `durationSlow` | 500 ms | A deliberate long travel: the back-to-top scroll |
 | `durationFade` | 120 ms | The opacity-only leg: what a movement keeps of itself under reduced motion, and the whole of a change that never travelled |
-| `curveStandard` | easeOutCubic | Arrivals, page and sheet travel, the Hero flight |
-| `curveDecelerate` | easeOut | A content swap inside a fixed frame (the media switcher) |
-| `curveAccelerate` | easeIn | Departures — the reverse leg of an entrance |
-| `curveShift` | easeInOutCubic | A surface already at rest being moved aside by another arriving over it. It starts and ends at rest, so it reads as being pushed rather than as leaving |
-| `motionPageTravel` | 32 dp | How far an arriving page comes from the direction of travel |
-| `motionPageRecede` | 16 dp | How far the covered page steps back |
-| `motionChromeTravel` | 8 dp | The last settle of chrome that replaces other chrome at the same edge: the context menu card, its rows, the search-bar ⇄ selection-bar handover |
-| `motionPickScale` | 0.92 | A timeline tile settling back inside its own slot while selected |
+| `durationMicro` | 180 ms | Micro-interactions and quick departures: the sheet tab underline, the pin dots, a tile being picked, the exit leg of a `durationMedium` arrival |
+| `durationMedium` | 280 ms | Arrivals: a sheet, a dialog, the search panel, overlay chrome, a viewer page step |
+| `durationPage` | 340 ms | Route pushes and Hero shared-element flights |
+| `durationLong` | 480 ms | A deliberate long travel: the back-to-top scroll |
+| `durationShimmer` | 1200 ms | The one shimmer sweep period, shared by the grid skeleton and image placeholders |
 
-Distances are fixed dp, never a share of the screen: a page that travels a tenth of its width moves 36 dp on a phone and 80 dp on a tablet, which is one gesture reading as two different distances.
+Springs (`AppMotion.spring*`), each a `SpringDescription.withDampingRatio`:
 
-### Shared Vocabulary
+| Token | Mass / stiffness / ratio | Used for |
+| --- | --- | --- |
+| `springTactile` | 1.0 / 420 / 0.78 | Interactive drag releases, viewer dismiss snap-back, search panel fling, tile pick. The liveliest of the four |
+| `springFluid` | 1.0 / 320 / 0.88 | Sheet panel switches and medium settles |
+| `springSnappy` | 0.6 / 700 / 0.92 | Fast `PageView` page snaps and unzoom settles |
+| `springCriticallyDamped` | 1.0 / 380 / 1.0 | Route pushes and search-panel open/close, where overshoot would expose an edge gap |
 
-- **AppPageRoute**: the one page transition. An arriving page comes 32 dp from the direction of travel on the standard curve while the page below steps back 16 dp on `curveShift` and stays opaque; the reverse plays on the accelerate curve. A root page (home) fades without travelling, because there is nowhere it came from. Every page shares this — a screen that invents its own slide is a second navigation language
+Curves (`AppMotion.curve*`):
+
+| Token | Definition | Used for |
+| --- | --- | --- |
+| `curveSpringSoft` | `SpringCurve` (~2% overshoot) | Spatial entrances: menus, dialogs, page travel, chrome, zoom-in. Never on opacity |
+| `curveSpringPop` | `SpringCurve` (~6% overshoot) | Tactile micro-interactions: favorite pop, pin dots, tile selection |
+| `curveEnter` | `Cubic(0.16, 1.0, 0.3, 1.0)`, bounded | Opacity, color, size, and any non-overshoot transition; the reduced-motion curve |
+| `curveExit` | `Cubic(0.4, 0.0, 1.0, 1.0)`, bounded | Departures, the reverse leg of an entrance |
+| `curveShift` | `Cubic(0.45, 0.0, 0.2, 1.0)` | A covered surface receding under an arriving one; it starts and ends at rest, so it reads as pushed rather than leaving |
+
+Distances and scales (`AppMotion.*`):
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `pageTravel` | 36 dp | How far an arriving page comes from the direction of travel |
+| `pageRecede` | 18 dp | How far the covered page steps back |
+| `pageRecedeScale` | 0.975 | The depth scale the covered page settles to while receding |
+| `chromeTravel` | 10 dp | The last settle of overlay chrome: the context menu card and its rows, the search-bar handover, a dialog's lift |
+| `dialogScale` | 0.92 | The starting scale of a modal dialog |
+| `pickScale` | 0.92 | A timeline tile settling back inside its own slot while selected |
+| `pressScale` | 0.95 | Tactile press-down on an interactive card or keypad key |
+| `dismissMinScale` | 0.86 | The scale a viewer page reaches at a full pull-to-dismiss drag |
+| `dismissMinBackdrop` | 0.22 | The viewer stage backdrop opacity at a full pull-to-dismiss drag |
+
+`DesignTokens` keeps spacing, radius, size, elevation and the toast windows; it no longer carries motion. A widget that needs to move imports `AppMotion`.
+
+### Shared vocabulary
+
+- **AppPageRoute**: the one page transition. An arriving page comes 36 dp from the direction of travel on `curveSpringSoft` while the page below recedes 18 dp and scales to 0.975 on `curveShift` and stays opaque. A root page (home) fades without travelling, because there is nowhere it came from. Every page shares this: a screen that invents its own slide is a second navigation language
 - **Predictive back**: the same transition, driven by the finger. While the gesture is in flight the page follows the raw route animation with no curve applied, so it tracks the finger exactly; committing pops, cancelling returns to rest. The app opts in with `android:enableOnBackInvokedCallback`
-- **SlideFadeVisibility**: the one entrance/exit for overlay chrome (the viewer's app bar and toolbox). It slides on the standard curve and fades with it; the exit runs on `durationFast` and the accelerate curve, because a reader who dismisses the chrome should not wait as long as one who called for it. Under reduced motion the slide collapses and only the fade remains
-- **Hero**: the timeline thumbnail becomes the viewer artwork as a shared element, not a crossfade between two copies of the image. Both ends fly on `curveStandard`, so the artwork and the page around it agree on the easing
-- **Staggered grid + shimmer**: the grid's varied layout is its own entrance; shimmer placeholders hold the shape until the first page lands
-- **Zoom**: double-tap zoom runs on one controller with a retargetable tween slot; a reset reuses the same controller, so an interrupted zoom never leaves a second animation running behind it
+- **ChromeVisibility**: the one entrance/exit for overlay chrome (the viewer's app bar and toolbox, the back-to-top button, the pagination pill, the long-press hint, the video controls). It slides and scales in on `curveSpringSoft` over `durationMedium` and leaves on `curveExit` over `durationMicro`, fading on `curveEnter`. Hidden chrome gates both pointers and semantics, so an invisible control cannot be tapped or read. Under reduced motion the travel and scale collapse and only a `durationFade` remains
+- **showAppDialog**: the one modal dialog transition. The backdrop fades while the dialog scales from 0.92 and lifts the last `chromeTravel` on `curveSpringSoft`, leaving on `curveExit` over `durationMicro`; reduced motion keeps the fade alone
+- **Hero**: the timeline thumbnail becomes the viewer artwork as a shared element, not a crossfade between two copies of the image. Both ends fly on `curveSpringSoft`, so the artwork and the page around it agree on the motion
+- **Staggered grid + shimmer**: the grid's varied layout is its own entrance; shimmer placeholders hold the shape until the first page lands, all on the one `durationShimmer` sweep
+- **Zoom**: double-tap zoom runs on one controller with a retargetable tween slot and a direction-aware curve: `curveSpringSoft` when zooming in, `curveEnter` when folding back to fit, so the scale never dips below 1.0. A reset reuses the same controller, so an interrupted zoom never leaves a second animation running behind it
+- **Interactive dismiss**: a pull-down on the viewer tracks the finger. The page translates with the drag, scales toward `dismissMinScale` and the stage backdrop dims toward `dismissMinBackdrop`, revealing the grid beneath; the chrome leaves the moment the drag starts. Releasing past the swipe threshold or a 450 px/s fling pops the route (the Hero returns from the dragged rect); a shorter pull springs back on `springTactile`, inheriting the release velocity
 - **Slideshow**: steps pages at the reader's interval (3–15 s) with the same page-step motion as a manual swipe, and stops whenever the viewer is covered
 
 ### Named Rules
 
-**The Token Rule.** Durations, curves and travel distances come from `DesignTokens`, never from per-widget literals. A widget that invents its own 200 ms easeInOut is a second motion language that has to be retuned everywhere the tokens change; a widget that borrows `spacingSm` as a travel distance ties a motion to a layout rhythm that will be retuned for a different reason.
+**The Token Rule.** Durations, springs, curves and travel distances come from `AppMotion`, never from per-widget literals. A widget that invents its own 200 ms easeInOut is a second motion language that has to be retuned everywhere the tokens change; a widget that borrows `spacingSm` as a travel distance ties a motion to a layout rhythm that will be retuned for a different reason.
 
-**The Reduced Motion Rule.** Every user-visible movement reads `context.motionDuration(...)`, which collapses to zero when the platform's *Remove animations* is on; an opacity fade may keep a short explicit duration, because a fade still communicates the state change without moving the view. Zero is not a legal duration everywhere, and the exceptions are part of the contract:
+**The Bounded Curve Rule.** An overshoot curve (`curveSpringSoft`, `curveSpringPop`) is only legal on a transform that may pass its target: translation and scale. Opacity, color and size clamp their input to `[0, 1]` and read `curveEnter` / `curveExit` instead. This is why `ChromeVisibility` and `AppDialog` keep a separate opacity curve from their spatial one, and why an `Interval` wrapping a spring curve is always followed by an explicit clamp before it reaches an `Opacity`.
 
-- `AnimationController` accepts zero (it jumps and fires its status) — safe to hand a collapsed duration.
-- `ScrollController.animateTo` and anything built on `DrivenScrollActivity` assert a positive duration — reduced motion must `jumpTo` / `jumpToPage` instead. `Scrollable.ensureVisible` guards zero itself.
-- `DraggableScrollableSheet.snapAnimationDuration` asserts positive — reduced motion passes `null` and lets the SDK's own fast snap take over, never `Duration.zero`.
+**The Reduced Motion Rule.** Every user-visible movement reads `context.motionDuration(...)`, which collapses to zero when the platform's *Remove animations* is on; an opacity fade keeps `context.motionFadeDuration(...)` (never shorter than `durationFade`), because a fade still communicates the state change without moving the view. Curves go through `context.motionCurve(...)`, which returns the bounded `curveEnter` so spring overshoot is suppressed. Zero is not a legal duration everywhere, and the exceptions are part of the contract:
 
-The Hero flight is the one movement that is removed outright rather than collapsed: with *Remove animations* on, `HeroMode` is disabled on the viewer page, so the artwork is simply already there. A flight needs both ends, so disabling the destination is enough. A cross-route flight cannot be shortened to a fade without leaving two copies of the image on screen, and a zero-duration flight still teleports a full-screen bitmap.
+- `AnimationController` accepts zero (it jumps and fires its status), so a collapsed duration is safe to hand it.
+- `ScrollController.animateTo` and anything built on `DrivenScrollActivity` assert a positive duration, so reduced motion must `jumpTo` / `jumpToPage` instead. `Scrollable.ensureVisible` guards zero itself.
+- `DraggableScrollableSheet.snapAnimationDuration` asserts positive, so reduced motion passes `null` and lets the SDK's own fast snap take over, never `Duration.zero`.
 
-**The Ownership Rule.** A controller belongs to the state object that owns the animation's lifecycle: created once (`late final`, `useAnimationController`), disposed there, never constructed in `build`. A `CurvedAnimation` wrapper attaches a status listener and is disposed with its owner; a listener is registered once in an effect and removed in its cleanup. A hook-owned notifier is dead after unmount — no continuation may write to it.
+The Hero flight is the one movement that is removed outright rather than collapsed: with *Remove animations* on, `HeroMode` is disabled on the viewer page, so the artwork is simply already there. A flight needs both ends, so disabling the destination is enough. A cross-route flight cannot be shortened to a fade without leaving two copies of the image on screen, and a zero-duration flight still teleports a full-screen bitmap. Shimmer is the other: it is looping decorative motion, so it stops and keeps its tint.
 
-**The Interruption Rule.** A canceled or disposed ticker's future never completes: code after `await controller.forward()` simply never runs when the animation is interrupted, and whatever it was meant to release leaks. An interruptible animation therefore shares one controller and retargets a tween instead of starting a second animation, and any continuation that must run after an await checks `mounted` / disposed first — disposal completes a scroll animation's future, landing the continuation after its owner is gone.
+**The Ownership Rule.** A controller belongs to the state object that owns the animation's lifecycle: created once (`late final`, `useAnimationController`), disposed there, never constructed in `build`. A `CurvedAnimation` wrapper attaches a status listener and is disposed with its owner; a listener is registered once in an effect and removed in its cleanup. A hook-owned notifier is dead after unmount: no continuation may write to it.
+
+**The Stable Subtree Rule.** A widget that switches its own wrapper based on the animation's current value (returning `child` untouched at rest, wrapped mid-flight) reparents its subtree the moment the value crosses back to rest, which destroys any gesture recognizer that was still tracking a pointer. An animated builder always returns the same widget shape; only its transform changes.
+
+**The Interruption Rule.** A canceled or disposed ticker's future never completes: code after `await controller.forward()` simply never runs when the animation is interrupted, and whatever it was meant to release leaks. An interruptible animation therefore shares one controller and retargets a tween instead of starting a second animation, and any continuation that must run after an await checks `mounted` / disposed first, because disposal completes a scroll animation's future and lands the continuation after its owner is gone.
 
 **The One Step Rule.** A page step is one animation at a time: a second request while a step is in flight is dropped, not stacked. Stacking cancels the first step, whose completion then clears the animating flag while the second is still travelling.
 
-**The Covered Route Rule.** A non-opaque route (a dialog, a sheet) does not mute the covered page's tickers, so "still animating" is not "still visible". The viewer asks `useRouteVisible` through the app-wide route observer, and a running slideshow stops when any route covers it — resuming is a deliberate tap, never an automatic restart.
+**The Covered Route Rule.** A non-opaque route (a dialog, a sheet) does not mute the covered page's tickers, so "still animating" is not "still visible". The viewer asks `useRouteVisible` through the app-wide route observer, and a running slideshow stops when any route covers it, while resuming is a deliberate tap, never an automatic restart.
 
 **The Inert While Invisible Rule.** An element at zero opacity during an entrance or exit takes no pointers and exposes no semantics until it begins to appear. An invisible menu row that can still be tapped is a hidden control. The rule is also the budget: an always-mounted overlay at zero opacity paints nothing, so a crossfade costs less than the rebuild a conditional swap would.
 
-**The Handover Rule.** One subject arrives at a time. Opening a post is the artwork's moment: the thumbnail flies to fill the screen, and the viewer's chrome waits until the surface under it is solid (60% of the route transition) before it slides in. Chrome that fades up alongside a half-transparent page is chrome arriving over nothing. On the way out the handover reverses — the chrome leaves on the short window while the artwork is still flying home. Reduced motion takes the flight away, so the gate opens at once: there is no arrival left to hand over from. The gate reads the route's animation, never the frame the route was installed on — that frame reports a transition already finished, and chrome that believed it would flash in and out before the artwork had left the tile.
+**The Handover Rule.** One subject arrives at a time. Opening a post is the artwork's moment: the thumbnail flies to fill the screen, and the viewer's chrome waits until the surface under it is solid (55% of the route transition) before it slides in. Chrome that fades up alongside a half-transparent page is chrome arriving over nothing. On the way out the handover reverses: the chrome leaves on the short window while the artwork is still flying home. Reduced motion takes the flight away, so the gate opens at once: there is no arrival left to hand over from. The gate reads the route's animation, never the frame the route was installed on: that frame reports a transition already finished, and chrome that believed it would flash in and out before the artwork had left the tile.
 
-**The Anchored Grid Rule.** A route that carries a shared subject (`AppPageMotion.shared`, the post viewer) leaves the page below where it is: no recede, no fade. The grid is the thing the artwork came from and returns to, so it holds still while the artwork travels. It also declares itself non-opaque, which keeps it mounted and painted for the whole flight. Every other route steps the covered page back — and never fades it, because a hole in an opaque page shows the window background through it.
+**The Anchored Grid Rule.** A route that carries a shared subject (`AppPageMotion.shared`, the post viewer) leaves the page below where it is: no recede, no fade. The grid is the thing the artwork came from and returns to, so it holds still while the artwork travels. It also declares itself non-opaque, which keeps it mounted and painted for the whole flight. Every other route steps the covered page back, and never fades it, because a hole in an opaque page shows the window background through it.
 
-**The Back Gate Rule.** A predictive back gesture does not go through `BackButtonDispatcher`: the platform asks each `WidgetsBindingObserver` directly, and only falls back to the ordinary dispatch when no route accepts the start. A cover that blocks input by painting over the app — the app lock — therefore does not block back. The shell publishes a `BackGate` above every route, and the route's gesture scope reads it live before accepting; refusing the start hands the gesture back to the dispatcher the cover already answers. `PopScope` is honored the same way, through the route's own `popGestureEnabled`.
+**The Back Gate Rule.** A predictive back gesture does not go through `BackButtonDispatcher`: the platform asks each `WidgetsBindingObserver` directly, and only falls back to the ordinary dispatch when no route accepts the start. A cover that blocks input by painting over the app (the app lock) therefore does not block back. The shell publishes a `BackGate` above every route, and the route's gesture scope reads it live before accepting; refusing the start hands the gesture back to the dispatcher the cover already answers. `PopScope` is honored the same way, through the route's own `popGestureEnabled`.
 
 ## 6. Components
 
@@ -259,7 +315,7 @@ The one primitive shared by the drawer, the settings pages, and the server pages
 
 - **Surface**: `SectionSurface`, a rounded (`radiusXl`) block painting `surfaceContainerHigh` with 4 dp inner padding. Day and night draw no border: the tone step is the separation. In midnight it keeps the page tone and gains a hairline `outlineVariant`, so the block stays pure black and the line alone separates it
 - **Label**: `SectionLabel`, small caps, hairline underline hugging the text; `SectionHeading` adds the 24 dp space above, the 8 dp below, and an optional trailing action
-- **Rows**: `TileGroup` wraps `ListTile`s in the shared `ListTileTheme` (12 dp inset, rounded ink) and lets the theme's 12 dp tile padding stand; a block that overrode it became a shorter version of a row that looks identical outside it. Custom rows (`DrawerTile`) match the same inset, the same 16 dp gap to the label, the `rowTitle` role and the 8 dp above the supporting line — one block never holds two row scales
+- **Rows**: `TileGroup` wraps `ListTile`s in the shared `ListTileTheme` (12 dp inset, rounded ink) and lets the theme's 12 dp tile padding stand; a block that overrode it became a shorter version of a row that looks identical outside it. Custom rows (`DrawerTile`) match the same inset, the same 16 dp gap to the label, the `rowTitle` role and the 8 dp above the supporting line, so one block never holds two row scales
 - **Why**: the container carries the block's tone, and in midnight the only border, so a section reads as one block instead of a stack of separate cards
 
 ### Empty States
@@ -289,7 +345,7 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
 - **Layout**: Staggered grid (flutter_staggered_grid_view): a device-dependent default (≈2–3 columns depending on width), user-adjustable from the bar. The column count and the thumbnail decode size both come from the extent the grid is actually laid out in, so the page insets are counted once
 - **Items**: Full-bleed image thumbnails with rounded corners (8px), no borders
 - **Overlays**: Compact labels sit directly on the image, kept legible by a neutral top/bottom scrim plus a drop shadow on the tag, both read from `AppMediaChrome` (see the Adaptive Rule). The tag-category accents are the one non-scheme color left, since those hues are a booru convention rather than a palette decision:
-  - **Top-left**: score (`★ 1.4k`, hidden at 0) + rating badge. Hands its corner to the selection check while the post is selected — both stay mounted and cross-fade, so the corner changes occupant instead of cutting
+  - **Top-left**: score (`★ 1.4k`, hidden at 0) + rating badge. Hands its corner to the selection check while the post is selected: both stay mounted and cross-fade, so the corner changes occupant instead of cutting
   - **Rating badge**: one-letter chip, S / Q / E / SN, colored from the scheme only: safe → primary, questionable → tertiary, sensitive → secondary, explicit → error; skipped for unrated posts
   - **Top-right**: media type as the file extension (`PNG`, `JPG`, `GIF`, `MP4`, …), hidden when unknown
   - **Bottom-left**: the most identifying tag name (`niten`, no category prefix) in a translucent pill tinted by category: artist orange, copyright purple, character green, general blue. The fill is the category color at low opacity with a hairline matching border, so the image shows through; falls back artist → copyright → character → general; hidden when the post has no tags
@@ -297,7 +353,7 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
   - **Sizing**: the overlay label type, icons and scrim heights scale with the tile width (full size at 130px, floored at 0.7×) so a denser grid shrinks the overlays instead of clipping the labels away. They ignore the system font scale: the tile is the unit, so a 2× font setting must not push the labels past the image
 - **Quick actions**: not on the card; a long-press opens the [Context Menu](#context-menu-post-actions)
 - **Selection**: tap a card to toggle while any selection is active; selection starts from the context menu, never from the long-press itself
-- **Selection feedback**: the picked tile settles to `motionPickScale` inside its own slot and a 3 dp `primary` ring fades in on its edge. The reader is taking hold of an object, not sticking a badge on a picture, so the tile shrinks rather than growing a frame. It is a transform, so the grid never re-lays out around a selection and no neighbour moves a pixel. The ring is painted outside the thumbnail's rounded clip — inside it, the corner would eat half the stroke. Under reduced motion the settle is instant and the ring still fades
+- **Selection feedback**: the picked tile settles to `pickScale` on `curveSpringPop` inside its own slot and a 3 dp `primary` ring cross-fades in on its edge. The reader is taking hold of an object, not sticking a badge on a picture, so the tile shrinks rather than growing a frame. It is a transform, so the grid never re-lays out around a selection and no neighbour moves a pixel. The ring is painted outside the thumbnail's rounded clip: inside it, the corner would eat half the stroke. Under reduced motion the settle is instant and the ring still fades
 - **Accessibility**: each card is one screen-reader node: the overlays are folded into a single label (tag, rating, score, file type, dimensions), with the tap and long-press actions on that node and the selected state announced rather than drawn as an unlabelled check. A post with none of those falls back to its id so the node is never nameless
 - **Loading**: Shimmer placeholders with desaturated surface color, drawn at the grid's own inset and column count, so the first page does not change shape when it lands
 - **States**: A spinner while a page is loading; an [empty state](#empty-states) for empty or failed results
@@ -312,7 +368,7 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
 - **Presentation**: a floating card over a blurred backdrop, `surfaceContainerHigh` fill, 16 px radius, tinted shadow; the `outlineVariant` hairline edge returns only in Midnight
 - **Backdrop**: the whole screen is blurred, thinly (sigma 11) under a 16% veil, so the menu reads as a layer above the app while the grid stays recognisable. Both are painted at full strength from the first frame; the route fades the page, and animating the blur as well multiplied two fades into one late blur. Tap anywhere or press back to dismiss
 - **Rows**: each a tinted icon chip (`secondaryContainer` / `onSecondaryContainer`) plus a label; grouped by intent (select / favorite · download / share / open source) with hairline dividers; disabled rows dim to 38%
-- **Motion**: the card fades in and travels the last `motionChromeTravel` on the standard curve; a menu that appears where the finger already is has no room for a long entrance. Rows fade and slide in with a short stagger on the same distance; the reverse plays on dismiss. Under reduced motion the stagger and the travel are gone — every row is in place at once — and the route keeps a `durationFade` fade so the menu still reads as arriving
+- **Motion**: the card scales from 0.94 and lifts the last `chromeTravel` on `curveSpringSoft`; a menu that appears where the finger already is has no room for a long entrance. Rows fade on `curveEnter` and slide the same distance on `curveSpringSoft`, staggered by interval; the reverse plays on `durationMicro` / `curveExit` on dismiss. Under reduced motion the stagger, travel and scale are gone (every row is in place at once) and the route keeps a `durationFade` fade so the menu still reads as arriving
 - **Colors**: scheme-only; icon chips and labels come from `ColorScheme`, with no per-action accent colors
 ### Navigation (Home Drawer)
 - **Style**: Navigation drawer, opened by the leading server chip in the search bar or by a swipe anywhere on the grid (a narrow edge zone loses the gesture race to the system back gesture on gesture-nav phones, so the drag zone is the full width while the search bar is closed); rounded right edge, width capped to the viewport
@@ -337,14 +393,14 @@ One container for every bottom sheet in the app: post details, settings pickers,
 - **Footer**: a hairline, then the sheet's one action, full width
 - **Insets**: the keyboard and the system navigation bar are both cleared by the shell, so a field never sits under the IME
 - **Dismiss**: the close control, a downward drag, or the backdrop: all three
-- **Motion**: every sheet opens through `showSheet`, which carries one `AnimationStyle`: in on `durationNormal` / `curveStandard`, out on `durationFast` / `curveAccelerate`. The sheet travels from the edge it is pinned to and leaves the same way, faster than it came. Under reduced motion both legs collapse to zero — this transition moves the sheet by laying it out, so there is no opacity leg to keep
+- **Motion**: every sheet opens through `showSheet`, which carries one `AnimationStyle`: in on `durationMedium` / `curveEnter`, out on `durationMicro` / `curveExit`. The sheet travels from the edge it is pinned to and leaves the same way, faster than it came. Under reduced motion both legs collapse to zero, because this transition moves the sheet by laying it out, so there is no opacity leg to keep
 
 ### Sheet Tabs
 - **Use**: only when a sheet holds more than one kind of answer: the post details split into Details / Tags / Links
 - **Layout**: directly under the header at 48 dp, inside thumb reach; labels at `labelLarge`, the active one `onSurface` w600 over a 2 dp `primary` underline, and the strip closes with the panel hairline. The tabs share the strip's width instead of scrolling, so the strip never claims the sheet's horizontal swipe
 - **Swipe**: the panels follow the finger, and the gesture belongs to the whole sheet rather than to the rows: with a short panel most of the sheet is empty space, and a swipe that only works on the rows is a swipe nobody finds. It commits at half a page or a 250 dp/s flick, leans against a rubber band at either end, and the underline follows, so the strip is a shortcut rather than the only way in
 - **Count**: a tab may carry a muted count in tabular figures, so the size of what is behind it is known before the tap
-- **Motion**: underline and label weight animate at 150 ms; only the panel travels on the 300 ms slide. The sheet keeps its height across a tab change: a sheet whose edge grew or shrank with the swipe moved diagonally under the finger and read as a jump, so the reader resizes it with a vertical drag instead
+- **Motion**: the underline grows from its centre on `curveSpringSoft` over `durationMicro`, and the label weight follows on `curveEnter`; only the panel travels, on a velocity-aware `springFluid` settle that inherits the release velocity of the swipe. The sheet keeps its height across a tab change: a sheet whose edge grew or shrank with the swipe moved diagonally under the finger and read as a jump, so the reader resizes it with a vertical drag instead
 
 ### Sheet Rows
 - **Fact row**: small-caps label on the leading edge, value on the trailing edge in `bodyMedium` with tabular figures, so scores and dimensions line up down the panel
@@ -353,7 +409,7 @@ One container for every bottom sheet in the app: post details, settings pickers,
 - **Targets**: every row is at least 48 dp tall
 
 ### Bottom Sheet (Post Details)
-- **Shape**: rounded top corners. The sheet opens at the height of the panel it is showing: Details around its fact rows, Links up to 520 dp, Tags up to 75% of the viewer. That height is fixed for as long as the sheet stays open — a tab switch slides the panel without moving the edge — and a vertical drag is the reader's own resize. The sheet snaps between closed, the height it opened at and the full 75%, so a drag down from the opening height dismisses it instead of walking through intermediate stops
+- **Shape**: rounded top corners. The sheet opens at the height of the panel it is showing: Details around its fact rows, Links up to 520 dp, Tags up to 75% of the viewer. That height is fixed for as long as the sheet stays open (a tab switch slides the panel without moving the edge), and a vertical drag is the reader's own resize. The sheet snaps between closed, the height it opened at and the full 75%, so a drag down from the opening height dismisses it instead of walking through intermediate stops
 - **Surface**: opaque `surfaceContainer` with a 16 dp top radius (in Midnight, the page tone with the hairline). The artwork behind stays outside the sheet; the rows never depend on what is behind them
 - **No header**: the sheet opens straight onto the tab strip: the handle, then the panels. The artwork behind it already says which post is open, so a title line and a close button were a second, redundant answer to the same question
 - **Panels**: Details (rating, score, dimensions, format), Tags (grouped by category, each with its count; a long group offers the rest behind one `+N` chip; tap to select), Links (post page, source, sample and original file, each with copy)
@@ -386,18 +442,18 @@ The one piece of chrome every timeline screen carries. It follows the Interface 
 - **Rating chip**: one letter (S / Q / E / SN) beside a filter icon, tinted with the scheme role (safe → primary, questionable → tertiary, sensitive → secondary, explicit → error) inside the same 48 dp control as every other button, so it stays a badge under font scaling; the rating is announced through semantics, not the glyph
 - **Touch targets**: every control in the bar is at least 48 dp, including the rating chip and the icon buttons
 - **Height**: measured at runtime (`HomeSearchBar.height`), never assumed; the pagination pill's offset and the grid's bottom padding both read it so they track font scaling
-- **Selection mode**: while posts are selected the bar is handed over to the [selection action bar](#selection-action-bar), which takes the bottom of the screen: the bar fades and dips 8 dp out while the action bar arrives the same way, so the swap reads as one control replacing another
+- **Selection mode**: while posts are selected the bar is handed over to the [selection action bar](#selection-action-bar), which takes the bottom of the screen: both cross-fade and lift the last `chromeTravel` together, so the swap reads as one control replacing another
 - **Failure feedback**: a step or refresh that fails while posts are on screen answers with a toast where the action was taken, because the error card appended after the grid is below the fold
 
 ### Search Panel (History & Suggestions)
-The full-screen pane the bar opens into. It rises from the bottom edge behind the bar on the standard 300 ms slide, and is one surface, not a menu.
+The full-screen pane the bar opens into. It rises from the bottom edge behind the bar and is one surface, not a menu.
 
 - **Surface**: `BlurBackdrop` when Interface → Blur is on (sigma 20 over the page colour at 85%), an opaque `scaffoldBackgroundColor` when it is off. The rows sit on their own transparent `Material`, because the pane paints above the scaffold's ink surface
 - **History**: newest first, one row per stored query showing the server and how many times it was searched. Fifteen rows are shown; the box itself keeps the 200 newest searches and ages the rest out. A swipe removes one row and the standard 8 s undo puts it back with its count; clearing the whole list asks first
 - **Suggestions**: appear once the query is at least two characters long and does not end in a space. Ten entries at most; tapping one searches it, the trailing plus appends it to the current query
 - **Multi-select**: long-pressing a suggestion starts a selection. The header states the count, then wraps *Clear selection* and *Add selected* under it, so the committing action stays reachable at any font scale
 - **Clearance**: the list ends with the bar's measured height (bottom inset included) and the pane adds no inset of its own; one clearance, counted once
-- **Dismissal**: a downward drag past 30% of the screen, Back, or submitting the query. Once closed and settled the pane is unmounted, so a blur and twenty-five rows are not laid out under the grid; the list scroll position is kept so reopening returns to it
+- **Dismissal**: a downward drag that tracks the finger on a `springCriticallyDamped` settle, a fling past 320 px/s, Back, or submitting the query. Once closed and settled the pane is unmounted, so a blur and twenty-five rows are not laid out under the grid; the list scroll position is kept so reopening returns to it
 - **Semantics**: while the pane is open the grid behind it is excluded from the semantics tree; while it is closed it is gone from the tree entirely
 
 ### Selection Action Bar
@@ -411,15 +467,15 @@ The full-screen pane the bar opens into. It rises from the bottom edge behind th
 Every settings screen (Settings, Gesture Settings, Data Backup) uses one row system: rows are grouped into rounded section surfaces, the same block language as the drawer.
 
 - **Containers**: a settings row opens a sheet or a page according to what it holds. Picking one value (language, color palette, download quality, backup frequency, post limit, swipe mode) or editing one short value (Telegram chat id, bot token) opens a bottom sheet, so the page stays behind it and the list sits within thumb reach. A form that types something in (the backup passphrase) is a sheet too, with its action in the footer and no Cancel button: the header already carries a close target, and a second way out of the same sheet is a duplicate control. Opening an area with several independent controls (Backup and restore, Gestures) pushes a page. An `AlertDialog` is reserved for confirming something that discards state and for progress that blocks the screen; it never carries a list of options, and never a field someone has to type into while their thumb reaches for a button at the bottom of the window
-- **Value rows**: a row whose value comes from a short list states that value in the title slot — `Post limit` shows the number, `Swipe navigation` shows the direction — and the row opens the picker on tap, anywhere in its own surface. A `DropdownButton` in the trailing slot was the other shape of this and it failed twice: the row around it swallowed the tap, and a menu that had to fit ten options needed a height invented in code
+- **Value rows**: a row whose value comes from a short list states that value in the title slot (`Post limit` shows the number, `Swipe navigation` shows the direction) and the row opens the picker on tap, anywhere in its own surface. A `DropdownButton` in the trailing slot was the other shape of this and it failed twice: the row around it swallowed the tap, and a menu that had to fit ten options needed a height invented in code
 
 - **Section label**: small caps, `onSurfaceVariant`, `labelSmall` bold with 1.4 letter spacing and a hairline underline that hugs the text, exposed to screen readers as a heading. The label owns its own line; it never merges into the row below it
 - **Section surface**: rows of one section sit inside a rounded `surfaceContainerHigh` block, borderless in day and night; in midnight it keeps the page tone with a hairline `outlineVariant`, so it stays pure black. The page keeps 16 dp side padding and each block owns the grouping
-- **Page rhythm**: one scrolling list serves every settings page: a 16 dp side gutter, no top inset — a section heading brings its own 24 dp — and 24 dp of run-out at the bottom, so the last block clears the edge of the window. A block with no heading of its own (backup and restore, the blocked-tag field) opens with a leading 24 dp gap instead, so it starts where a labelled block starts. A `NoticeCard` in that list carries `margin: EdgeInsets.zero`: the list owns the gaps and a card margin never adds a second one on top of them
+- **Page rhythm**: one scrolling list serves every settings page: a 16 dp side gutter, no top inset (a section heading brings its own 24 dp) and 24 dp of run-out at the bottom, so the last block clears the edge of the window. A block with no heading of its own (backup and restore, the blocked-tag field) opens with a leading 24 dp gap instead, so it starts where a labelled block starts. A `NoticeCard` in that list carries `margin: EdgeInsets.zero`: the list owns the gaps and a card margin never adds a second one on top of them
 - **Rows**: flat rows inside the block, 12 dp inset, no dividers, no shadows; title plus optional subtitle, 8 dp between them; switches and sliders sit on the trailing edge and carry their own state
-- **Note inside a block**: a supporting line that is not some row's subtitle — the line naming the switch a greyed group answers to, a block's own description — is one `InBlockNote`: the row's 12 dp inset inside the block's own 4 dp, so it starts where a row title starts, and the row's 8 dp title-to-subtitle gap above and below. Padding such a line by hand per page is what puts one block's text 8 dp off the edge of another's
-- **Checkbox row**: an opt-in is one `BlockCheckboxTile` — title, optional supporting line on the same 8 dp gap, and the box on the trailing edge like a switch row carries its switch, so every toggle in the app answers from one column. It adds no inset of its own: the form that pads its fields, or the sheet that pads its body, has already paid for the gutter, and a second inset steps the tick past the field above it. Three pages had written the row out by hand, one of them with the box on the other edge
-- **Trailing affordance**: a `chevron_right` marks every row that opens a page, sheet, or dialog. Rows that act immediately (clear cache) and rows with an inline control (switch, slider) carry none — no verb glyph either, since the row's own title is the verb. The one other glyph the slot may hold is `open_in_new`, and only on a row that leaves the app (create a Telegram bot); nothing that stays inside the app borrows it
+- **Note inside a block**: a supporting line that is not some row's subtitle (the line naming the switch a greyed group answers to, a block's own description) is one `InBlockNote`: the row's 12 dp inset inside the block's own 4 dp, so it starts where a row title starts, and the row's 8 dp title-to-subtitle gap above and below. Padding such a line by hand per page is what puts one block's text 8 dp off the edge of another's
+- **Checkbox row**: an opt-in is one `BlockCheckboxTile`: title, optional supporting line on the same 8 dp gap, and the box on the trailing edge like a switch row carries its switch, so every toggle in the app answers from one column. It adds no inset of its own: the form that pads its fields, or the sheet that pads its body, has already paid for the gutter, and a second inset steps the tick past the field above it. Three pages had written the row out by hand, one of them with the box on the other edge
+- **Trailing affordance**: a `chevron_right` marks every row that opens a page, sheet, or dialog. Rows that act immediately (clear cache) and rows with an inline control (switch, slider) carry none, and no verb glyph either, since the row's own title is the verb. The one other glyph the slot may hold is `open_in_new`, and only on a row that leaves the app (create a Telegram bot); nothing that stays inside the app borrows it
 - **Sliders**: label on the left, current value on the right, slider across the full row width underneath, optional helper line below. Never a fixed-width slider in the trailing slot; it squeezes the label into a column
 - **Selection**: lists of options in a sheet (language, color palette, download quality, backup frequency) mark the active one with `selected` and a trailing check, so the state is visible and announced
 - **Sub-pages**: share the section and row widgets with the main page; a settings sub-page that invents its own card layout is a regression
@@ -449,10 +505,10 @@ Server management reuses the same block language as the drawer and settings: a s
 - **Do** use shimmer loading for thumbnails; it communicates "loading" without blank space
 - **Do** let the staggered grid handle visual interest; varied aspect ratios are the texture
 - **Do** use the midnight AMOLED mode as the hero viewing mode for image-heavy sessions
-- **Do** use curved transitions (easeOutCubic) for sheet expansion and page navigation
-- **Do** route every duration through `context.motionDuration`, every curve and travel distance through `DesignTokens`; reduced motion is a platform setting, not an app toggle
+- **Do** use spring-driven motion for anything a finger starts (drag release, dismiss, page snap) and spring-shaped curves for the timed entrances that sit beside it, so gesture and non-gesture motion agree
+- **Do** route every duration, spring, curve and travel distance through `AppMotion`, every reduced-motion duration through `context.motionDuration` / `context.motionFadeDuration`; reduced motion is a platform setting, not an app toggle
 - **Do** let the artwork lead when a post opens, and bring the chrome in after the surface under it is solid (the Handover Rule)
-- **Do** exit faster than you entered: `durationFast` on the accelerate curve is the reverse leg of a `durationNormal` arrival
+- **Do** exit faster than you entered: `durationMicro` on `curveExit` is the reverse leg of a `durationMedium` arrival
 - **Do** keep a short `durationFade` fade when reduced motion takes a movement away, so the change is still announced
 - **Do** jump instead of animating when reduced motion collapses a duration to zero on a scroll API (`jumpTo`, `jumpToPage`, or a `null` snap duration)
 - **Do** group related chrome rows into a section block with a small-caps label instead of scattering them as standalone cards
@@ -466,7 +522,7 @@ Server management reuses the same block language as the drawer and settings: a s
 - **Don't** add unnecessary onboarding screens; the interface is self-explanatory; empty states teach by doing
 - **Don't** use decorative animations; motion serves feedback (loading, transitions), not delight for its own sake
 - **Don't** animate a property that re-lays out the grid, or add a blur/backdrop to a transition; a move, a fade or a tint is the whole budget
-- **Don't** fade or move the page below a shared-subject route, and never fade a covered opaque page at all — the hole shows the window background
+- **Don't** fade or move the page below a shared-subject route, and never fade a covered opaque page at all: the hole shows the window background
 - **Don't** assume a painted cover blocks back; a predictive gesture bypasses `BackButtonDispatcher`, so the cover closes that path through `BackGate` (the Back Gate Rule)
 - **Don't** read a curve's direction from `animation.status` while a back gesture is driving it; the status stays `forward` while the value falls, so the direction comes from `popGestureInProgress`
 - **Don't** pass `Duration.zero` to `ScrollController.animateTo` or a sheet's `snapAnimationDuration`; both assert a positive duration, so reduced motion jumps or passes `null` instead (see the Reduced Motion Rule)
