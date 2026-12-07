@@ -1,9 +1,9 @@
-import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/favorite_post_state.dart';
 import 'package:boorusphere/presentation/provider/tags_blocker_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/screens/home/drawer/drawer_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_badge.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_section_header.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_tile.dart';
@@ -35,28 +35,21 @@ class DrawerLibrarySection extends ConsumerWidget {
               icon: Icons.cloud_download_outlined,
               label: context.t.downloads.title,
               trailing: downloads > 0 ? DrawerBadge('$downloads') : null,
-              onTap: () {
-                Navigator.of(context).pop();
-                context.router.push(DownloadsRoute(session: session));
-              },
+              onTap: () =>
+                  pushFromDrawer(context, DownloadsRoute(session: session)),
             ),
             DrawerTile(
               icon: Icons.favorite_border,
               label: context.t.favorites.title,
               trailing: favorites > 0 ? DrawerBadge('$favorites') : null,
-              onTap: () {
-                Navigator.of(context).pop();
-                context.router.push(FavoritesRoute(session: session));
-              },
+              onTap: () =>
+                  pushFromDrawer(context, FavoritesRoute(session: session)),
             ),
             DrawerTile(
               icon: Icons.block,
               label: context.t.tagsBlocker.title,
               trailing: blockedTags > 0 ? DrawerBadge('$blockedTags') : null,
-              onTap: () {
-                Navigator.of(context).pop();
-                context.router.push(const TagsBlockerRoute());
-              },
+              onTap: () => pushFromDrawer(context, const TagsBlockerRoute()),
             ),
           ],
         ),

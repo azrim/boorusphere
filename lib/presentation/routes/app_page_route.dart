@@ -116,9 +116,7 @@ class AppPageRoute<T> extends PageRoute<T> {
     final travel = gesture ? animation! : _travel;
     final cover = gesture ? secondaryAnimation! : _cover;
 
-    final page = RepaintBoundary(
-      child: FadeTransition(opacity: fade, child: child),
-    );
+    final page = FadeTransition(opacity: fade, child: child);
     if (reduced) return page;
 
     final width = MediaQuery.sizeOf(context).width;

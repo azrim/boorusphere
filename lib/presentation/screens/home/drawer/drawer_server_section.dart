@@ -1,9 +1,9 @@
-import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/booru/page_state.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/screens/home/drawer/drawer_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_section_header.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_tile.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
@@ -47,21 +47,20 @@ class DrawerServerSection extends ConsumerWidget {
                 server: server,
                 active: server.id == activeServer.id,
                 onTap: () {
-                  Navigator.of(context).pop();
                   if (server.id != activeServer.id) {
-                    context.router.push(
+                    pushFromDrawer(
+                      context,
                       HomeRoute(session: session.copyWith(serverId: server.id)),
                     );
                   } else {
+                    Navigator.of(context).pop();
                     ref
                         .read(pageStateProvider.notifier)
                         .update((it) => it.copyWith(clear: true));
                   }
                 },
-                onEdit: () {
-                  Navigator.of(context).pop();
-                  context.router.push(ServerEditorRoute(server: server));
-                },
+                onEdit: () =>
+                    pushFromDrawer(context, ServerEditorRoute(server: server)),
                 onRemove: () => _removeServer(context, ref, server),
               );
             }),
@@ -72,10 +71,7 @@ class DrawerServerSection extends ConsumerWidget {
                 color: context.colorScheme.primary,
               ),
               label: context.t.sidebar.addCustomServer,
-              onTap: () {
-                Navigator.of(context).pop();
-                context.router.push(const ServerAddRoute());
-              },
+              onTap: () => pushFromDrawer(context, const ServerAddRoute()),
             ),
           ],
         ),
@@ -115,10 +111,7 @@ class _ManageServersButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextButton(
-      onPressed: () {
-        Navigator.of(context).pop();
-        context.router.push(ServerRoute(session: session));
-      },
+      onPressed: () => pushFromDrawer(context, ServerRoute(session: session)),
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: DesignTokens.spacingSm),
         minimumSize: const Size(0, DesignTokens.controlHeightMin),

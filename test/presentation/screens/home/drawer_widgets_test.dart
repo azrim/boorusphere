@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:boorusphere/presentation/routes/app_page_route.dart';
+import 'package:boorusphere/presentation/screens/home/drawer/drawer_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_section_header.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_tile.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -92,5 +96,115 @@ void main() {
 
       expect(find.text('LİBRARY'), findsOneWidget);
     });
+  });
+
+  group('scheduleDrawerCloseOnCover', () {
+    Widget drawerHost({
+      required GlobalKey<ScaffoldState> scaffoldKey,
+      required GlobalKey<NavigatorState> navKey,
+    }) {
+      return MaterialApp(
+        navigatorKey: navKey,
+        onGenerateRoute: (settings) {
+          if (settings.name == '/second') {
+            return AppPageRoute<void>(
+              settings: settings,
+              builder: (_) => const Scaffold(body: Text('second')),
+            );
+          }
+          return AppPageRoute<void>(
+            settings: settings,
+            motion: AppPageMotion.root,
+            builder: (_) => Scaffold(
+              key: scaffoldKey,
+              drawer: Drawer(
+                child: Builder(
+                  builder: (drawerContext) => TextButton(
+                    onPressed: () {
+                      scheduleDrawerCloseOnCover(drawerContext);
+                      unawaited(navKey.currentState!.pushNamed('/second'));
+                    },
+                    child: const Text('Open settings'),
+                  ),
+                ),
+              ),
+              body: const Text('home'),
+            ),
+          );
+        },
+      );
+    }
+
+    testWidgets(
+      'keeps drawer open mid-transition, closes on cover, and lands closed on pop',
+      (tester) async {
+        final scaffoldKey = GlobalKey<ScaffoldState>();
+        final navKey = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          drawerHost(scaffoldKey: scaffoldKey, navKey: navKey),
+        );
+
+        scaffoldKey.currentState!.openDrawer();
+        await tester.pumpAndSettle();
+        expect(scaffoldKey.currentState!.isDrawerOpen, isTrue);
+
+        await tester.tap(find.text('Open settings'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 170));
+
+        // Mid-push: home recedes with the drawer still open so it stays a
+        // static surface while the pushed route slides in.
+        expect(scaffoldKey.currentState!.isDrawerOpen, isTrue);
+        expect(find.text('Open settings'), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(scaffoldKey.currentState!.isDrawerOpen, isFalse);
+
+        // Wait well past drawer settle duration while offstage, then pop.
+        await tester.pump(const Duration(milliseconds: 500));
+        navKey.currentState!.pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(scaffoldKey.currentState!.isDrawerOpen, isFalse);
+        expect(find.text('Open settings'), findsNothing);
+
+        await tester.pumpAndSettle();
+        expect(scaffoldKey.currentState!.isDrawerOpen, isFalse);
+        expect(find.text('Open settings'), findsNothing);
+        expect(find.text('home'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'detaches listener cleanly when pushed route is popped mid-transition',
+      (tester) async {
+        final scaffoldKey = GlobalKey<ScaffoldState>();
+        final navKey = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          drawerHost(scaffoldKey: scaffoldKey, navKey: navKey),
+        );
+
+        scaffoldKey.currentState!.openDrawer();
+        await tester.pumpAndSettle();
+        expect(scaffoldKey.currentState!.isDrawerOpen, isTrue);
+
+        await tester.tap(find.text('Open settings'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+
+        // Pop before the push completes: secondaryAnimation dismisses back to 0.
+        navKey.currentState!.pop();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(scaffoldKey.currentState!.isDrawerOpen, isTrue);
+
+        // A later completed push still closes only if freshly scheduled, not
+        // from the detached listener.
+        await tester.tap(find.text('Open settings'));
+        await tester.pumpAndSettle();
+        expect(scaffoldKey.currentState!.isDrawerOpen, isFalse);
+      },
+    );
   });
 }
