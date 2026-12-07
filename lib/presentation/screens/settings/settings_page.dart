@@ -21,7 +21,6 @@ import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/color_palettes.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
-import 'package:boorusphere/presentation/utils/hooks/markmayneedrebuild.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/confirm_destructive.dart';
 import 'package:boorusphere/presentation/widgets/row_subtitle.dart';
@@ -30,6 +29,7 @@ import 'package:boorusphere/presentation/widgets/settings_sheet.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/serial_queue.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 @RoutePage()
@@ -104,15 +104,51 @@ class _HideMedia extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sharedStorageHandle = ref.watch(sharedStorageHandleProvider);
-    final markRebuild = useMarkMayNeedRebuild();
+    final hidden = useState(sharedStorageHandle.cachedIsHidden ?? false);
+    final toggleEpoch = useRef(0);
+
+    useEffect(() {
+      var cancelled = false;
+      final animation = ModalRoute.of(context)?.animation;
+
+      Future<void> syncFromDisk() async {
+        final epoch = toggleEpoch.value;
+        final actual = await sharedStorageHandle.readIsHidden();
+        if (cancelled || !context.mounted || toggleEpoch.value != epoch) {
+          return;
+        }
+        hidden.value = actual;
+      }
+
+      if (animation == null || animation.isCompleted) {
+        unawaited(syncFromDisk());
+        return () => cancelled = true;
+      }
+
+      void onStatus(AnimationStatus status) {
+        if (status != AnimationStatus.completed) return;
+        animation.removeStatusListener(onStatus);
+        unawaited(syncFromDisk());
+      }
+
+      animation.addStatusListener(onStatus);
+      return () {
+        cancelled = true;
+        animation.removeStatusListener(onStatus);
+      };
+    }, [sharedStorageHandle]);
 
     return SwitchListTile(
       title: Text(context.t.settings.hideMedia.title),
       subtitle: RowSubtitle(Text(context.t.settings.hideMedia.desc)),
-      value: sharedStorageHandle.isHidden,
+      value: hidden.value,
       onChanged: (value) async {
+        final epoch = ++toggleEpoch.value;
+        hidden.value = value;
         await sharedStorageHandle.hide(value);
-        markRebuild();
+        final actual = await sharedStorageHandle.readIsHidden();
+        if (!context.mounted || toggleEpoch.value != epoch) return;
+        hidden.value = actual;
       },
     );
   }
@@ -754,6 +790,9 @@ class _CacheSection extends ConsumerStatefulWidget {
 
 class _CacheSectionState extends ConsumerState<_CacheSection> {
   MediaCacheStats? _stats;
+  bool _didScheduleInitialRefresh = false;
+  Animation<double>? _routeAnimation;
+  AnimationStatusListener? _routeStatusListener;
 
   /// The walk, the clear and a new limit share one queue. A size read while an
   /// action is still running describes a cache that is about to change, and it
@@ -762,9 +801,39 @@ class _CacheSectionState extends ConsumerState<_CacheSection> {
   final _actions = SerialQueue();
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(_refresh());
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didScheduleInitialRefresh) return;
+    _didScheduleInitialRefresh = true;
+
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.isCompleted) {
+      unawaited(_refresh());
+      return;
+    }
+
+    _routeAnimation = animation;
+    void onStatus(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      animation.removeStatusListener(onStatus);
+      _routeStatusListener = null;
+      _routeAnimation = null;
+      unawaited(_refresh());
+    }
+
+    _routeStatusListener = onStatus;
+    animation.addStatusListener(onStatus);
+  }
+
+  @override
+  void dispose() {
+    final listener = _routeStatusListener;
+    if (listener != null) {
+      _routeAnimation?.removeStatusListener(listener);
+    }
+    _routeStatusListener = null;
+    _routeAnimation = null;
+    super.dispose();
   }
 
   Future<void> _refresh() => _actions.run(_readStats);

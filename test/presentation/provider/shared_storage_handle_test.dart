@@ -103,6 +103,20 @@ void main() {
         hasLength(1),
       );
     });
+
+    test('cachedIsHidden tracks disk reads and nomedia writes', () async {
+      expect(storage.cachedIsHidden, isNull);
+      expect(await storage.readIsHidden(), isFalse);
+      expect(storage.cachedIsHidden, isFalse);
+
+      await storage.writeNomedia(true);
+      expect(storage.cachedIsHidden, isTrue);
+      expect(await storage.readIsHidden(), isTrue);
+
+      await storage.writeNomedia(false);
+      expect(storage.cachedIsHidden, isFalse);
+      expect(await storage.readIsHidden(), isFalse);
+    });
   });
 
   group('SharedStorageHandle.isValidMedia', () {

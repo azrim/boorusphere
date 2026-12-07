@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:boorusphere/pigeon/storage_util.pi.dart';
 import 'package:boorusphere/utils/logger.dart';
@@ -17,7 +18,9 @@ SharedStorageHandle sharedStorageHandle(Ref ref) {
 
 Future<SharedStorageHandle> provideSharedStorageHandle() async {
   final downloadPath = await StorageUtil().getDownloadPath();
-  return SharedStorageHandle(downloadPath: downloadPath);
+  final handle = SharedStorageHandle(downloadPath: downloadPath);
+  await handle.readIsHidden();
+  return handle;
 }
 
 class SharedStorageHandle {
@@ -26,6 +29,7 @@ class SharedStorageHandle {
   final String downloadPath;
 
   bool _permissionRequested = false;
+  bool? _cachedIsHidden;
 
   /// Keeps the marker toggles in the order the screen asked for them.
   final _queue = SerialQueue();
@@ -38,8 +42,23 @@ class SharedStorageHandle {
     return File(p.join(path, '.nomedia'));
   }
 
+  bool? get cachedIsHidden => _cachedIsHidden;
+
   bool get isHidden {
-    return _nomedia.existsSync();
+    final hidden = _nomedia.existsSync();
+    _cachedIsHidden = hidden;
+    return hidden;
+  }
+
+  Future<bool> readIsHidden() async {
+    try {
+      final hidden = await _readFileExists(_nomedia.path);
+      _cachedIsHidden = hidden;
+      return hidden;
+    } on Object catch (e) {
+      mainLog.w('SharedStorageHandle: Failed to check .nomedia', e);
+      return _cachedIsHidden ?? false;
+    }
   }
 
   /// Makes sure the shared folder exists and reports whether it is usable.
@@ -167,11 +186,8 @@ class SharedStorageHandle {
 
   Future<void> _nomediaWrite(bool hide) async {
     try {
-      if (hide) {
-        if (!_nomedia.existsSync()) await _nomedia.create();
-      } else {
-        if (_nomedia.existsSync()) await _nomedia.delete();
-      }
+      await _writeNomediaFile(_nomedia.path, hide);
+      _cachedIsHidden = hide;
     } on Object catch (e) {
       mainLog.e('SharedStorageHandle: Failed to toggle .nomedia', e);
     }
@@ -189,5 +205,22 @@ class SharedStorageHandle {
   File _resolveFile(String dest) {
     if (p.isAbsolute(dest)) return File(dest);
     return File(p.join(path, dest));
+  }
+}
+
+Future<bool> _readFileExists(String path) =>
+    Isolate.run(() => _fileExistsSync(path));
+
+bool _fileExistsSync(String path) => File(path).existsSync();
+
+Future<void> _writeNomediaFile(String path, bool hide) =>
+    Isolate.run(() => _writeNomediaSync(path, hide));
+
+void _writeNomediaSync(String path, bool hide) {
+  final file = File(path);
+  if (hide) {
+    if (!file.existsSync()) file.createSync();
+  } else {
+    if (file.existsSync()) file.deleteSync();
   }
 }

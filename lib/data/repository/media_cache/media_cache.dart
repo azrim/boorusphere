@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/media_file.dart';
@@ -453,23 +454,30 @@ class MediaCache {
     return _exclusive(() async {
       await _ensureLoaded();
       final dir = await _ensureDir();
+      final dirPath = dir.path;
+      final checks = [
+        for (final row in _entries.entries)
+          (row.key, row.value.file, row.value.size),
+      ];
+      final staleKeys = checks.isEmpty
+          ? const <String>[]
+          : await _findStaleKeys(dirPath, checks);
       var changed = false;
       final dropped = <String>[];
-      _entries.removeWhere((_, entry) {
-        final file = File(p.join(dir.path, entry.file));
-        final intact = file.existsSync() && file.lengthSync() == entry.size;
-        if (!intact) {
+      for (final key in staleKeys) {
+        final removed = _entries.remove(key);
+        if (removed != null) {
           changed = true;
-          dropped.add(entry.file);
+          dropped.add(removed.file);
         }
-        return !intact;
-      });
+      }
       // The row is gone, so the short file it pointed at is an orphan; only
       // the next load would sweep it otherwise, while it keeps taking space.
       for (final name in dropped) {
         try {
-          final file = File(p.join(dir.path, name));
-          if (file.existsSync()) await file.delete();
+          await File(p.join(dirPath, name)).delete();
+        } on PathNotFoundException {
+          // Already absent on disk.
         } catch (e) {
           mainLog.w('MediaCache: failed to drop $name', e);
         }
@@ -699,12 +707,17 @@ class MediaCache {
     // empty cache for the rest of the session.
 
     final dir = await _ensureDir();
-    final index = File(p.join(dir.path, _indexName));
-    if (index.existsSync()) {
+    final dirPath = dir.path;
+    final indexPath = p.join(dirPath, _indexName);
+    final text = await _readIndexText(indexPath);
+    if (text != null) {
       try {
-        final raw = jsonDecode(await index.readAsString()) as Map;
+        final raw = jsonDecode(text) as Map;
         final entries = raw['entries'] as Map;
+        final parsed = <String, _CacheEntry>{};
+        final checks = <(String, String, int)>[];
         for (final row in entries.entries) {
+          final key = row.key as String;
           final value = row.value as Map;
           final entry = _CacheEntry(
             url: value['url'] as String,
@@ -712,15 +725,21 @@ class MediaCache {
             size: (value['size'] as num).toInt(),
             used: (value['used'] as num).toInt(),
           );
-          // A file the system trimmed, or a crash between the rename and the
-          // index write, leaves a row whose bytes do not match. Counting it
-          // would charge the budget for a file that cannot be replayed and
-          // could evict a live one to make room. The file itself is pruned
-          // as an orphan below.
-          final file = File(p.join(dir.path, entry.file));
-          if (!file.existsSync() || file.lengthSync() != entry.size) continue;
-          _entries[row.key as String] = entry;
+          parsed[key] = entry;
+          checks.add((key, entry.file, entry.size));
         }
+        // A file the system trimmed, or a crash between the rename and the
+        // index write, leaves a row whose bytes do not match. Counting it
+        // would charge the budget for a file that cannot be replayed and
+        // could evict a live one to make room. The file itself is pruned
+        // as an orphan below.
+        final staleKeys = checks.isEmpty
+            ? const <String>[]
+            : await _findStaleKeys(dirPath, checks);
+        for (final key in staleKeys) {
+          parsed.remove(key);
+        }
+        _entries.addAll(parsed);
       } catch (e) {
         // An unreadable index is treated as an empty cache: the media files
         // it pointed at become orphans and are pruned below.
@@ -902,4 +921,35 @@ class _CacheEntry {
     'size': size,
     'used': used,
   };
+}
+
+/// Returns the keys whose backing file is missing or has a different byte
+/// length than recorded in the index.
+Future<List<String>> _findStaleKeys(
+  String dirPath,
+  List<(String key, String file, int size)> entries,
+) => Isolate.run(() => _findStaleKeysSync(dirPath, entries));
+
+List<String> _findStaleKeysSync(
+  String dirPath,
+  List<(String key, String file, int size)> entries,
+) {
+  final stale = <String>[];
+  for (final (key, name, size) in entries) {
+    final file = File(p.join(dirPath, name));
+    if (!file.existsSync() || file.lengthSync() != size) {
+      stale.add(key);
+    }
+  }
+  return stale;
+}
+
+/// Reads the index JSON text when it exists on disk, or null if absent.
+Future<String?> _readIndexText(String indexPath) =>
+    Isolate.run(() => _readIndexTextSync(indexPath));
+
+String? _readIndexTextSync(String indexPath) {
+  final file = File(indexPath);
+  if (!file.existsSync()) return null;
+  return file.readAsStringSync();
 }
