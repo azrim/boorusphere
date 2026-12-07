@@ -16,6 +16,7 @@ enum Setting {
   serverSafeMode,
   uiMidnightMode,
   uiBlur,
+  uiHaptics,
   uiThemeMode,
   uiColorPalette,
   uiTimelineGrid,

@@ -45,6 +45,7 @@ enum FeedMode {
 abstract class UiSetting with _$UiSetting {
   const factory UiSetting({
     @Default(true) bool blur,
+    @Default(true) bool haptics,
     @Default(1) int grid,
     AppLocale? locale,
     @Default(ThemeMode.system) ThemeMode themeMode,

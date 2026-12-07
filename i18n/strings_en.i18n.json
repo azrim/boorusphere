@@ -360,6 +360,10 @@
       "title": "Enable blur",
       "desc": "Enable blur background on various UI elements"
     },
+    "haptics": {
+      "title": "Haptic feedback",
+      "desc": "Tactile vibration for gestures, selections and actions"
+    },
     "hide_media": {
       "title": "Hide downloaded media",
       "desc": "Prevent external gallery app from showing downloaded files"

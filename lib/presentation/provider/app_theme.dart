@@ -1,5 +1,6 @@
 import 'package:boorusphere/presentation/provider/settings/entity/ui_setting.dart';
 import 'package:boorusphere/presentation/theme/app_actions.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
@@ -149,6 +150,7 @@ ThemeData _createThemeData(
       const AppSurfacePolicy(flat: false),
       AppMediaChrome.from(colorScheme),
       actions,
+      AppHaptics.standard,
     ],
     shadowColor: shadowColor,
     // A bare icon used to fall back to the framework's pure white/black, which

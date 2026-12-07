@@ -11,6 +11,7 @@ import 'package:boorusphere/presentation/provider/settings/content_setting_state
 import 'package:boorusphere/presentation/provider/settings/gesture_setting_state.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -29,7 +30,6 @@ import 'package:boorusphere/utils/number_format.dart';
 import 'package:boorusphere/utils/url_validator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
@@ -296,6 +296,7 @@ class _ThumbnailCard extends HookConsumerWidget {
     void handleTap() {
       if (enableSelection && ref.read(postSelectionProvider).isNotEmpty) {
         // If selection mode is active, toggle selection
+        fireHaptic(ref, AppHaptics.of(context).select);
         ref.read(postSelectionProvider.notifier).toggle(post.id);
       } else if (onTap != null) {
         // Otherwise, open the post viewer
@@ -304,7 +305,7 @@ class _ThumbnailCard extends HookConsumerWidget {
     }
 
     void handleLongPress(Offset? position) {
-      HapticFeedback.mediumImpact();
+      fireHaptic(ref, AppHaptics.of(context).contextMenu);
       unawaited(_showCardMenu(context, ref, position));
     }
 

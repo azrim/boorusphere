@@ -1,5 +1,7 @@
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
@@ -56,10 +58,17 @@ class HomeDrawerHeader extends ConsumerWidget {
           ),
           const SizedBox(width: DesignTokens.spacingSm),
           IconButton(
-            icon: Icon(_themeIconOf(themeMode)),
+            icon: AnimatedSwitcher(
+              duration: context.motionFadeDuration(AppMotion.durationFade),
+              switchInCurve: AppMotion.curveEnter,
+              switchOutCurve: AppMotion.curveExit,
+              child: Icon(_themeIconOf(themeMode), key: ValueKey(themeMode)),
+            ),
             tooltip: _themeLabelOf(context, themeMode),
-            onPressed: () =>
-                ref.read(uiSettingStateProvider.notifier).cycleThemeMode(),
+            onPressed: () {
+              fireHaptic(ref, AppHaptics.of(context).select);
+              ref.read(uiSettingStateProvider.notifier).cycleThemeMode();
+            },
             style: IconButton.styleFrom(
               foregroundColor: scheme.primary,
               iconSize: DesignTokens.iconInline,

@@ -15,6 +15,7 @@ class UiSettingState extends _$UiSettingState {
     final repo = ref.read(settingsRepoProvider);
     return UiSetting(
       blur: repo.get(Setting.uiBlur, or: true),
+      haptics: repo.get(Setting.uiHaptics, or: true),
       grid: repo.get(Setting.uiTimelineGrid, or: 1).clamp(0, 2).toInt(),
       locale: localeFromStr(repo.get(Setting.uiLanguage, or: '')),
       themeMode: _themeModeFrom(
@@ -60,6 +61,14 @@ class UiSettingState extends _$UiSettingState {
 
     await repo.put(Setting.uiBlur, value);
     return state.blur;
+  }
+
+  Future<bool> setHaptics(bool value) async {
+    state = state.copyWith(haptics: value);
+    final repo = ref.read(settingsRepoProvider);
+
+    await repo.put(Setting.uiHaptics, value);
+    return state.haptics;
   }
 
   AppLocale? localeFromStr(String name) {

@@ -5,6 +5,7 @@ import 'package:boorusphere/presentation/provider/settings/server_setting_state.
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_bar_controller.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -427,7 +428,10 @@ class _TrailingButton extends ConsumerWidget {
 
     return _Button(
       tooltip: context.t.changeGrid,
-      onTap: ref.read(uiSettingStateProvider.notifier).cycleGrid,
+      onTap: () {
+        fireHaptic(ref, AppHaptics.of(context).select);
+        ref.read(uiSettingStateProvider.notifier).cycleGrid();
+      },
       child: Icon(
         key: ValueKey(grid),
         Icons.grid_view,

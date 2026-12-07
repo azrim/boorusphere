@@ -56,6 +56,7 @@ class SettingsPage extends StatelessWidget {
                 _MidnightMode(),
                 _ColorPalette(),
                 _UiBlur(),
+                _Haptics(),
               ],
             ),
             SettingsSection(
@@ -273,6 +274,22 @@ class _UiBlur extends ConsumerWidget {
       value: ref.watch(uiSettingStateProvider.select((ui) => ui.blur)),
       onChanged: (value) {
         ref.read(uiSettingStateProvider.notifier).showBlur(value);
+      },
+    );
+  }
+}
+
+class _Haptics extends ConsumerWidget {
+  const _Haptics();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SwitchListTile(
+      title: Text(context.t.settings.haptics.title),
+      subtitle: RowSubtitle(Text(context.t.settings.haptics.desc)),
+      value: ref.watch(uiSettingStateProvider.select((ui) => ui.haptics)),
+      onChanged: (value) {
+        ref.read(uiSettingStateProvider.notifier).setHaptics(value);
       },
     );
   }

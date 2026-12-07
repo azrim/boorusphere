@@ -3,6 +3,7 @@ import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
 import 'package:boorusphere/presentation/provider/app_lock/clock.dart';
 import 'package:boorusphere/presentation/theme/app_actions.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
@@ -133,13 +134,16 @@ class AppLockScreen extends HookConsumerWidget {
 
       switch (result) {
         case UnlockResult.success:
+          fireHaptic(ref, AppHaptics.of(context).success);
           break;
         case UnlockResult.wrongPin:
+          fireHaptic(ref, AppHaptics.of(context).reject);
           error.value = t.appLock.wrongPin;
           pin.value = '';
           shakeController.shake();
         case UnlockResult.throttled:
           // The live countdown replaces the message.
+          fireHaptic(ref, AppHaptics.of(context).reject);
           error.value = null;
           pin.value = '';
           shakeController.shake();
@@ -156,6 +160,8 @@ class AppLockScreen extends HookConsumerWidget {
     void appendDigit(String digit) {
       if (busy.value || throttled) return;
       if (pin.value.length >= pinLength) return;
+      shakeController.stop();
+      fireHaptic(ref, AppHaptics.of(context).select);
       error.value = null;
       pin.value = pin.value + digit;
       if (!legacyLength && pin.value.length == pinLength) submit();
@@ -163,6 +169,8 @@ class AppLockScreen extends HookConsumerWidget {
 
     void backspace() {
       if (pin.value.isEmpty) return;
+      shakeController.stop();
+      fireHaptic(ref, AppHaptics.of(context).select);
       pin.value = pin.value.substring(0, pin.value.length - 1);
     }
 
