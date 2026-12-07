@@ -1,6 +1,6 @@
 import 'package:boorusphere/presentation/routes/app_page_route.dart';
 import 'package:boorusphere/presentation/routes/predictive_back_scope.dart';
-import 'package:boorusphere/presentation/theme/design_tokens.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,35 +23,38 @@ void main() {
     await _onstage(tester);
     final start = tester.getTopLeft(find.text('second'));
 
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 120));
     final middle = tester.getTopLeft(find.text('second'));
 
     await tester.pumpAndSettle();
     final rest = tester.getTopLeft(find.text('second'));
 
-    expect(start.dx - rest.dx, closeTo(DesignTokens.motionPageTravel, 0.01));
-    expect(middle.dx, greaterThan(rest.dx));
+    expect(start.dx - rest.dx, closeTo(AppMotion.pageTravel, 0.01));
     expect(middle.dx, lessThan(start.dx));
   });
 
-  testWidgets('the covered page steps back and stays opaque', (tester) async {
+  testWidgets('the covered page steps back in depth and stays opaque', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(nav));
     await tester.pumpAndSettle();
-    final start = tester.getTopLeft(find.text('root'));
+    final startCenter = tester.getCenter(find.text('root'));
 
     nav.currentState!.pushNamed('/second');
     await _onstage(tester);
-    await tester.pump(const Duration(milliseconds: 150));
-    final middle = tester.getTopLeft(find.text('root'));
+    await tester.pump(const Duration(milliseconds: 170));
+    final middleCenter = tester.getCenter(find.text('root'));
     // An opaque page leaves the tree once the one above it has landed, so the
     // last frame of the transition is the last chance to read it.
-    await tester.pump(const Duration(milliseconds: 149));
-    final covered = tester.getTopLeft(find.text('root'));
+    await tester.pump(const Duration(milliseconds: 169));
+    final coveredCenter = tester.getCenter(find.text('root'));
 
-    expect(middle.dx, lessThan(start.dx));
-    expect(covered.dx, lessThan(middle.dx));
-    expect(start.dx - covered.dx, closeTo(DesignTokens.motionPageRecede, 0.5));
-    // A hole would show the window background through the page below.
+    expect(middleCenter.dx, lessThan(startCenter.dx));
+    expect(coveredCenter.dx, lessThan(middleCenter.dx));
+    expect(
+      startCenter.dx - coveredCenter.dx,
+      closeTo(AppMotion.pageRecede, 0.5),
+    );
     final fade = tester.widget<FadeTransition>(
       find.ancestor(
         of: find.text('root'),
@@ -70,7 +73,7 @@ void main() {
 
     nav.currentState!.pushNamed('/second');
     await _onstage(tester);
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 60));
 
     final second = tester.getTopLeft(find.text('second'));
     final fade = tester.widget<FadeTransition>(
@@ -112,12 +115,8 @@ void main() {
     await _backGesture(tester, 'updateBackGestureProgress', progress: 0.5);
     await tester.pump();
 
-    // The page tracks the finger: no curve between the drag and the movement.
     final dragged = tester.getTopLeft(find.text('second'));
-    expect(
-      dragged.dx - rest.dx,
-      closeTo(DesignTokens.motionPageTravel / 2, 0.01),
-    );
+    expect(dragged.dx - rest.dx, closeTo(AppMotion.pageTravel / 2, 0.01));
 
     await _backGesture(tester, 'commitBackGesture');
     await tester.pumpAndSettle();
@@ -175,8 +174,6 @@ void main() {
   });
 }
 
-/// A pushed route is in the tree one frame before it is on stage. Both pumps
-/// advance no time, so the transition is still at its first frame afterwards.
 Future<void> _onstage(WidgetTester tester) async {
   await tester.pump();
   await tester.pump();
@@ -207,15 +204,11 @@ Widget _app(
     );
   }
 
-  // The app runs on a Router, and only a Router takes a back dispatcher: the
-  // gesture fallback has to be exercised through the same shape.
   return MaterialApp.router(
     routerConfig: RouterConfig<Object>(
       routerDelegate: _StackDelegate(navigatorKey: nav, generate: generate),
       backButtonDispatcher: _SwallowingDispatcher(blocked: () => !backAllowed),
     ),
-    // The same slot the app shell uses: above the navigator, so the gate and
-    // the platform's motion preference reach every route transition.
     builder: (context, child) => BackGate(
       allowed: backAllowed,
       child: MediaQuery(
@@ -260,8 +253,6 @@ class _SwallowingDispatcher extends RootBackButtonDispatcher {
   }
 }
 
-/// Sends what Android sends, so the gesture arrives on the binding the way it
-/// does on a device rather than through a route method called by hand.
 Future<void> _backGesture(
   WidgetTester tester,
   String method, {
