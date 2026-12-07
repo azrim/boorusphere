@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -85,9 +86,17 @@ class MediaCache {
 
   Directory? _dir;
   bool _loaded = false;
+  bool _disposed = false;
+  bool _indexDirty = false;
+  Timer? _touchFlushTimer;
+  final _cleanupTimers = <String, Timer>{};
+  final _storedController = StreamController<String>.broadcast();
   int _revision = 0;
   int _clearedRevision = 0;
   final _removedRevisions = <String, int>{};
+
+  /// Broadcasts each URL once its file is committed into this cache.
+  Stream<String> get onStored => _storedController.stream;
 
   /// Revisions of the [cache] calls still running. A removal mark older than
   /// every one of them can no longer answer a revision check, so it is dropped
@@ -111,6 +120,20 @@ class MediaCache {
       await _evictToFit();
       await _writeIndex();
     });
+  }
+
+  /// Releases pending timers and listeners when the owning container disposes.
+  void dispose() {
+    _disposed = true;
+    _touchFlushTimer?.cancel();
+    _touchFlushTimer = null;
+    for (final timer in _cleanupTimers.values) {
+      timer.cancel();
+    }
+    _cleanupTimers.clear();
+    if (!_storedController.isClosed) {
+      unawaited(_storedController.close());
+    }
   }
 
   /// Key of [url] as it appears on disk. Two independent 64-bit FNV-1a passes
@@ -154,7 +177,8 @@ class MediaCache {
       }
 
       entry.used = _now().millisecondsSinceEpoch;
-      await _writeIndex();
+      _indexDirty = true;
+      _scheduleTouchFlush();
       return file;
     });
   }
@@ -322,6 +346,7 @@ class MediaCache {
         if (_entries.containsKey(key)) {
           _cancelTokens.remove(key)?.cancel();
           _inflight.remove(key)?.ignore();
+          _emitStored(url);
           return dest;
         }
         if (dest.existsSync()) await dest.delete();
@@ -364,6 +389,7 @@ class MediaCache {
       // URL, or its next sweep would report a missing file.
       if (adopted != null) {
         await manager.removeFile(url);
+        _scheduleImageCacheCleanup(manager, url);
       }
       return adopted;
     } on Object catch (e) {
@@ -381,6 +407,9 @@ class MediaCache {
     // Transfers already running would repopulate the directory this sweep is
     // emptying once they finish, possibly after the user has been told the
     // cache is empty. They are stopped before the files go.
+    _touchFlushTimer?.cancel();
+    _touchFlushTimer = null;
+    _indexDirty = false;
     _clearedRevision = ++_revision;
     for (final token in _cancelTokens.values) {
       token.cancel();
@@ -445,7 +474,7 @@ class MediaCache {
           mainLog.w('MediaCache: failed to drop $name', e);
         }
       }
-      if (changed) await _writeIndex();
+      if (changed || _indexDirty) await _writeIndex();
       return MediaCacheStats(
         bytes: _entries.values.fold<int>(0, (sum, entry) => sum + entry.size),
         count: _entries.length,
@@ -471,11 +500,15 @@ class MediaCache {
       // request is not worth making.
       final dir = await _ensureDir();
 
+      final requestHeaders = <String, String>{
+        ...headers,
+        HttpHeaders.acceptEncodingHeader: 'identity',
+      };
       final res = await _client.get<ResponseBody>(
         url,
         options: Options(
           responseType: ResponseType.stream,
-          headers: headers,
+          headers: requestHeaders,
           followRedirects: true,
           validateStatus: (status) => status == 200,
           receiveTimeout: const Duration(seconds: 30),
@@ -525,7 +558,13 @@ class MediaCache {
       // The head check below reads a dozen bytes, so a body that ended before
       // the announced length would still pass as media and then stop
       // midway. A short transfer is rejected here and fetched again.
-      if (declared >= 0 && received != declared) {
+      final encoding = res.headers
+          .value(Headers.contentEncodingHeader)
+          ?.trim()
+          .toLowerCase();
+      final isIdentity =
+          encoding == null || encoding.isEmpty || encoding == 'identity';
+      if (isIdentity && declared >= 0 && received != declared) {
         mainLog.w('MediaCache: body for $key ended at $received of $declared');
         return null;
       }
@@ -581,7 +620,10 @@ class MediaCache {
         await _writeIndex();
         // The freshly stored entry can be the one the cap evicts when it is
         // the largest thing in the cache; the caller then keeps streaming.
-        if (_entries.containsKey(key)) return target;
+        if (_entries.containsKey(key)) {
+          _emitStored(url);
+          return target;
+        }
         try {
           if (target.existsSync()) await target.delete();
         } catch (e) {
@@ -712,7 +754,50 @@ class MediaCache {
     }
   }
 
+  void _emitStored(String url) {
+    if (_disposed || _storedController.isClosed) return;
+    _storedController.add(url);
+  }
+
+  void _scheduleTouchFlush() {
+    if (_disposed) return;
+    _touchFlushTimer?.cancel();
+    _touchFlushTimer = Timer(const Duration(milliseconds: 500), () {
+      _touchFlushTimer = null;
+      if (_disposed || !_indexDirty) return;
+      unawaited(
+        _exclusive(() async {
+          if (_disposed || !_loaded || !_indexDirty) return;
+          await _writeIndex();
+        }),
+      );
+    });
+  }
+
+  void _scheduleImageCacheCleanup(BaseCacheManager manager, String url) {
+    if (_disposed) return;
+    final key = keyFor(url);
+    _cleanupTimers[key]?.cancel();
+    _cleanupTimers[key] = Timer(const Duration(milliseconds: 250), () {
+      _cleanupTimers.remove(key);
+      if (_disposed) return;
+      unawaited(() async {
+        try {
+          final stale = await manager.getFileFromCache(
+            url,
+            ignoreMemCache: true,
+          );
+          if (stale != null && !stale.file.existsSync()) {
+            await manager.removeFile(url);
+          }
+        } on Object catch (_) {}
+      }());
+    });
+  }
+
   Future<void> _writeIndex() async {
+    _touchFlushTimer?.cancel();
+    _touchFlushTimer = null;
     try {
       final dir = await _ensureDir();
       final index = File(p.join(dir.path, _indexName));
@@ -727,6 +812,7 @@ class MediaCache {
         flush: true,
       );
       await temp.rename(index.path);
+      _indexDirty = false;
     } on FileSystemException catch (e) {
       mainLog.w('MediaCache: failed to write the index', e);
     }

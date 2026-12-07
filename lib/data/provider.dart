@@ -93,21 +93,26 @@ class ClearanceRevision extends _$ClearanceRevision {
 MediaCache mediaCache(Ref ref) {
   final client = ref.watch(dioProvider);
   final settings = ref.watch(settingsRepoProvider);
-  return MediaCache(
+  final cache = MediaCache(
     client: client,
     directory: () async {
-      final root = await getApplicationCacheDirectory();
-      final dir = Directory(path.join(root.path, 'media'));
-      // An install that cached videos under the old name keeps its entries:
-      // the keys and the index format are the same, so the folder simply
-      // moves.
+      final supportRoot = await getApplicationSupportDirectory();
+      final dir = Directory(path.join(supportRoot.path, 'media'));
+      // Migrate from the OS cache directory to app support so OS/OEM cache
+      // sweeps do not wipe viewer media that has its own LRU budget and clear
+      // control.
       if (!dir.existsSync()) {
-        final legacy = Directory(path.join(root.path, 'videos'));
-        if (legacy.existsSync()) {
+        final cacheRoot = await getApplicationCacheDirectory();
+        final oldMedia = Directory(path.join(cacheRoot.path, 'media'));
+        final oldLegacy = Directory(path.join(cacheRoot.path, 'videos'));
+        final source = oldMedia.existsSync()
+            ? oldMedia
+            : (oldLegacy.existsSync() ? oldLegacy : null);
+        if (source != null) {
           try {
-            await legacy.rename(dir.path);
+            await source.rename(dir.path);
           } catch (e) {
-            mainLog.w('MediaCache: failed to adopt the legacy folder', e);
+            mainLog.w('MediaCache: failed to move the cache directory', e);
           }
         }
       }
@@ -117,6 +122,8 @@ MediaCache mediaCache(Ref ref) {
       settings.get(Setting.videoCacheMaxBytes, or: MediaCache.defaultMaxBytes),
     ),
   );
+  ref.onDispose(cache.dispose);
+  return cache;
 }
 
 /// The PIN verifier and lock preferences, read from secure storage at boot.

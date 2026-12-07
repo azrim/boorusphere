@@ -138,12 +138,14 @@ void main() {
     int maxBytes = MediaCache.defaultMaxBytes,
     DateTime Function()? now,
   }) {
-    return MediaCache(
+    final cache = MediaCache(
       client: dio,
       directory: () async => dir,
       maxBytes: maxBytes,
       now: now,
     );
+    addTearDown(cache.dispose);
+    return cache;
   }
 
   File cachedFile(String url) {
@@ -891,5 +893,76 @@ void main() {
 
       expect(created, hasLength(1));
     });
+  });
+
+  group('MediaCache performance, events and encoding', () {
+    test('sends Accept-Encoding: identity and accepts gzipped media', () async {
+      final bytes = _mp4(size: 1024);
+      final adapter = _FakeAdapter(
+        (_) => ResponseBody.fromBytes(
+          bytes,
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['video/mp4'],
+            Headers.contentEncodingHeader: ['gzip'],
+            Headers.contentLengthHeader: ['512'],
+          },
+        ),
+      );
+      final cache = buildCache(_dio(adapter));
+      const url = 'https://cdn.test/file/gzipped.mp4';
+
+      final stored = await cache.cache(url, {});
+
+      expect(stored, isNotNull);
+      expect(stored!.lengthSync(), 1024);
+      expect(adapter.requests.single.headers['accept-encoding'], 'identity');
+    });
+
+    test('emits URLs on onStored when cached or adopted', () async {
+      final adapter = _FakeAdapter((_) => _video(_mp4()));
+      final cache = buildCache(_dio(adapter));
+      final stored = <String>[];
+      final sub = cache.onStored.listen(stored.add);
+      addTearDown(sub.cancel);
+
+      const videoUrl = 'https://cdn.test/file/streamed.mp4';
+      await cache.cache(videoUrl, {});
+
+      final foreign = File(p.join(dir.path, 'foreign.mp4'))
+        ..writeAsBytesSync(_mp4(size: 512), flush: true);
+      const adoptedUrl = 'https://cdn.test/file/adopted.mp4';
+      await cache.adopt(foreign, adoptedUrl);
+
+      await Future<void>.delayed(Duration.zero);
+      expect(stored, containsAll([videoUrl, adoptedUrl]));
+    });
+
+    test(
+      'lookup updates LRU in memory without rewriting index synchronously',
+      () async {
+        var tick = 1000;
+        final adapter = _FakeAdapter((_) => _video(_mp4()));
+        final cache = buildCache(
+          _dio(adapter),
+          now: () => DateTime.fromMillisecondsSinceEpoch(tick += 100),
+        );
+        const url = 'https://cdn.test/file/touch.mp4';
+
+        await cache.cache(url, {});
+        final indexFile = File(p.join(dir.path, 'index.json'));
+        final before = indexFile.readAsStringSync();
+
+        final hit = await cache.lookup(url);
+        expect(hit, isNotNull);
+        // Immediate read of index.json is still identical until debounced flush.
+        expect(indexFile.readAsStringSync(), before);
+
+        // stats() flushes dirty LRU state so reopen sees the updated timestamp.
+        await cache.stats();
+        final after = indexFile.readAsStringSync();
+        expect(after, isNot(before));
+      },
+    );
   });
 }
