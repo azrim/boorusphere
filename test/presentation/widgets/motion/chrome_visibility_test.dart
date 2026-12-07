@@ -9,21 +9,27 @@ Widget _host({
   required bool visible,
   bool reducedMotion = false,
   ChromeHidingDirection direction = ChromeHidingDirection.toTop,
+  TextDirection textDirection = TextDirection.ltr,
 }) {
   return MaterialApp(
-    home: Builder(
-      builder: (context) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
-        child: Scaffold(
-          body: Align(
-            alignment: Alignment.topCenter,
-            child: ChromeVisibility(
-              visible: visible,
-              direction: direction,
-              child: const SizedBox(
-                width: 200,
-                height: _chromeHeight,
-                child: Text('chrome'),
+    home: Directionality(
+      textDirection: textDirection,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reducedMotion),
+          child: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: ChromeVisibility(
+                visible: visible,
+                direction: direction,
+                child: const SizedBox(
+                  width: 200,
+                  height: _chromeHeight,
+                  child: Text('chrome'),
+                ),
               ),
             ),
           ),
@@ -116,5 +122,50 @@ void main() {
     final moving = tester.getTopLeft(find.text('chrome'));
     expect(moving.dy, lessThan(rest.dy));
     expect(moving.dy, greaterThan(rest.dy - _chromeHeight));
+  });
+
+  testWidgets('reversing mid-flight stays continuous without jumping', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(visible: false));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(_host(visible: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 140));
+    final forwardMid = opacity(tester);
+    expect(forwardMid, greaterThan(0.0));
+    expect(forwardMid, lessThan(1.0));
+
+    await tester.pumpWidget(_host(visible: false));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    final reversedFirstFrame = opacity(tester);
+    expect((forwardMid - reversedFirstFrame).abs(), lessThan(0.15));
+  });
+
+  testWidgets('horizontal direction flips under RTL', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        visible: true,
+        direction: ChromeHidingDirection.toStart,
+        textDirection: TextDirection.rtl,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rest = tester.getTopLeft(find.text('chrome'));
+
+    await tester.pumpWidget(
+      _host(
+        visible: false,
+        direction: ChromeHidingDirection.toStart,
+        textDirection: TextDirection.rtl,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    final moving = tester.getTopLeft(find.text('chrome'));
+    // In RTL, "start" is to the right (+x).
+    expect(moving.dx, greaterThan(rest.dx));
   });
 }

@@ -38,6 +38,13 @@ void main() async {
       expect(state().blur, false);
     });
 
+    test('haptics defaults to true and persists toggle', () async {
+      expect(state().haptics, true);
+
+      await notifier().setHaptics(false);
+      expect(state().haptics, false);
+    });
+
     test('grid', () async {
       final initial = state().grid;
       await notifier().cycleGrid();

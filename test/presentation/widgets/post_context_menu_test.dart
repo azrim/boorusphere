@@ -30,7 +30,7 @@ const _groups = [
   ],
 ];
 
-Widget _host({bool reducedMotion = false}) {
+Widget _host({bool reducedMotion = false, Offset? position}) {
   return MaterialApp(
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
@@ -39,7 +39,8 @@ Widget _host({bool reducedMotion = false}) {
     home: Center(
       child: Builder(
         builder: (context) => TextButton(
-          onPressed: () => showPostContextMenu(context, groups: _groups),
+          onPressed: () =>
+              showPostContextMenu(context, groups: _groups, position: position),
           child: const Text('open'),
         ),
       ),
@@ -111,5 +112,42 @@ void main() {
     await tester.pump(AppMotion.durationFade);
     expect(routeOpacity(tester), 1.0);
     expect(tester.getTopLeft(find.text('Select')), rest);
+  });
+
+  testWidgets('menu scales from anchor corner and dismisses simultaneously', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(position: const Offset(40, 40)));
+    await open(tester);
+    await tester.pump(const Duration(milliseconds: 20));
+
+    final scaleTopLeft = tester.widget<Transform>(
+      find
+          .byWidgetPredicate((w) => w is Transform && w.alignment != null)
+          .first,
+    );
+    expect(scaleTopLeft.alignment, Alignment.topLeft);
+
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('Select'))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+
+    // Rows exit simultaneously without reverse-staggering individually.
+    expect(rowOpacity(tester, 'Select'), 1.0);
+    expect(rowOpacity(tester, 'Share'), 1.0);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Select'), findsNothing);
+
+    await tester.pumpWidget(_host(position: const Offset(780, 580)));
+    await open(tester);
+    await tester.pump(const Duration(milliseconds: 20));
+    final scaleBottomRight = tester.widget<Transform>(
+      find
+          .byWidgetPredicate((w) => w is Transform && w.alignment != null)
+          .first,
+    );
+    expect(scaleBottomRight.alignment, Alignment.bottomRight);
   });
 }

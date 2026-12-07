@@ -1,8 +1,16 @@
+import 'package:boorusphere/data/repository/setting/user_setting_repo.dart';
+import 'package:boorusphere/domain/provider.dart';
+import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
+import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/widgets/motion/app_dialog.dart';
 import 'package:boorusphere/presentation/widgets/motion/shake_box.dart';
+import 'package:boorusphere/presentation/widgets/motion/tactile_press.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 void main() {
   test(
@@ -61,8 +69,111 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 45));
       expect(tester.getTopLeft(find.text('pin')).dx, rest.dx);
+
+      await tester.pumpWidget(buildHost(reducedMotion: false));
+      controller.shake();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 45));
+      expect(tester.getTopLeft(find.text('pin')).dx, isNot(rest.dx));
+      controller.stop();
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('pin')).dx, closeTo(rest.dx, 0.01));
     },
   );
+
+  testWidgets('TactilePress releases when pointer moves beyond touch slop', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: TactilePress(
+            child: SizedBox(width: 100, height: 100, child: Text('tile')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final restWidth = tester.getSize(find.text('tile')).width;
+
+    final center = tester.getCenter(find.text('tile'));
+    final gesture = await tester.startGesture(center);
+    await tester.pump();
+    await tester.pump(AppMotion.durationPress);
+    final pressedScale = tester.widget<AnimatedScale>(
+      find.byType(AnimatedScale),
+    );
+    expect(pressedScale.scale, AppMotion.pressScale);
+    expect(restWidth, 100.0);
+
+    await gesture.moveBy(const Offset(0, kTouchSlop + 10));
+    await tester.pump();
+    final releasedScale = tester.widget<AnimatedScale>(
+      find.byType(AnimatedScale),
+    );
+    expect(releasedScale.scale, 1.0);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('AppHaptics preserves value equality and fireHaptic gate', (
+    tester,
+  ) async {
+    expect(AppHaptics.standard, AppHaptics.standard);
+    expect(
+      AppHaptics.standard.copyWith(commit: null),
+      AppHaptics.standard.copyWith(commit: null),
+    );
+
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add(call.arguments?.toString() ?? 'default');
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsRepoProvider.overrideWithValue(UserSettingsRepo(null)),
+        ],
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) {
+              ref.watch(uiSettingStateProvider.select((it) => it.haptics));
+              return TextButton(
+                onPressed: () => fireHaptic(ref, AppHaptics.standard.commit),
+                child: const Text('fire'),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('fire'));
+    await tester.pump();
+    expect(calls, hasLength(1));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('fire')),
+    );
+    await container.read(uiSettingStateProvider.notifier).setHaptics(false);
+
+    await tester.tap(find.text('fire'));
+    await tester.pump();
+    expect(calls, hasLength(1));
+  });
 
   testWidgets(
     'showAppDialog scales in with spring and collapses to fade under reduced motion',

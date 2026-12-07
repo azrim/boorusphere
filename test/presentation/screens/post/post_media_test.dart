@@ -781,4 +781,74 @@ void main() {
     expect(find.byType(EnhancedPostViewer), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('video plays inside EnhancedPostViewer under reduced motion', (
+    tester,
+  ) async {
+    final platform = FakeVideoPlayerPlatform();
+    final previous = VideoPlayerPlatform.instance;
+    VideoPlayerPlatform.instance = platform;
+    addTearDown(() => VideoPlayerPlatform.instance = previous);
+
+    await tester.pumpWidget(
+      harness(videoPost, viewer: true, reducedMotion: true),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+    }
+    expect(platform.played, isNotEmpty);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('double-tap zoom can be interrupted mid-flight', (tester) async {
+    await tester.pumpWidget(harness(imagePost, viewer: true));
+    await tester.pump();
+
+    final center = tester.getCenter(find.byType(InteractiveViewer));
+    await tester.tapAt(center);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(center);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    final transform = tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!;
+    expect(transform.value.getMaxScaleOnAxis(), greaterThan(1.01));
+
+    // Second double-tap mid-flight reverses zoom back toward 1.0.
+    await tester.tapAt(center);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(center);
+    await tester.pumpAndSettle();
+
+    expect(transform.value.getMaxScaleOnAxis(), 1.0);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('pull-down followed by upward cancel does not open details sheet', (
+    tester,
+  ) async {
+    await tester.pumpWidget(harness(imagePost, viewer: true));
+    await tester.pumpAndSettle();
+
+    final center = tester.getCenter(find.byType(InteractiveViewer));
+    await tester.fling(find.byType(InteractiveViewer), const Offset(0, 60), 50);
+    // Simulate dragging down and flicking slightly up without crossing threshold.
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(0, 50));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.moveBy(const Offset(0, -15));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    final sheet = tester.widget<DraggableScrollableSheet>(
+      find.byType(DraggableScrollableSheet),
+    );
+    expect(sheet.controller!.size, closeTo(0.0, 0.01));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

@@ -172,6 +172,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('second'), findsOneWidget);
   });
+
+  testWidgets('RTL flips forward arrival and covered recede directions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(nav, textDirection: TextDirection.rtl));
+    await tester.pumpAndSettle();
+    final rootStartCenter = tester.getCenter(find.text('root'));
+
+    nav.currentState!.pushNamed('/second');
+    await _onstage(tester);
+    final start = tester.getTopLeft(find.text('second'));
+
+    await tester.pump(const Duration(milliseconds: 170));
+    final rootMiddleCenter = tester.getCenter(find.text('root'));
+    await tester.pump(const Duration(milliseconds: 169));
+    final rootCoveredCenter = tester.getCenter(find.text('root'));
+    expect(rootMiddleCenter.dx, greaterThan(rootStartCenter.dx));
+    expect(rootCoveredCenter.dx, greaterThan(rootMiddleCenter.dx));
+
+    await tester.pumpAndSettle();
+    final rest = tester.getTopLeft(find.text('second'));
+    expect(rest.dx - start.dx, closeTo(AppMotion.pageTravel, 0.01));
+  });
 }
 
 Future<void> _onstage(WidgetTester tester) async {
@@ -186,6 +209,7 @@ Widget _app(
   bool secondCanPop = true,
   bool secondOpaque = true,
   AppPageMotion secondMotion = AppPageMotion.forward,
+  TextDirection textDirection = TextDirection.ltr,
 }) {
   Route<dynamic> generate(RouteSettings settings) {
     final isRoot = settings.name == '/';
@@ -209,11 +233,16 @@ Widget _app(
       routerDelegate: _StackDelegate(navigatorKey: nav, generate: generate),
       backButtonDispatcher: _SwallowingDispatcher(blocked: () => !backAllowed),
     ),
-    builder: (context, child) => BackGate(
-      allowed: backAllowed,
-      child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
-        child: child!,
+    builder: (context, child) => Directionality(
+      textDirection: textDirection,
+      child: BackGate(
+        allowed: backAllowed,
+        child: MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reducedMotion),
+          child: child!,
+        ),
       ),
     ),
   );
