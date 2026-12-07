@@ -109,6 +109,9 @@ class _FakeNativeDownloader extends NativeDownloader {
   final List<EnqueueDownloadRequest> enqueued = [];
   final List<DownloadNotificationRequest> notifications = [];
   Future<void> Function(String taskId)? onPause;
+  Future<void> Function(String taskId, EnqueueDownloadRequest request)?
+  onEnqueue;
+  Future<String?> Function(String taskId)? onResume;
   int _nextId = 1;
 
   void seedTask({
@@ -146,6 +149,10 @@ class _FakeNativeDownloader extends NativeDownloader {
       savedDir: request.savedDir,
       timeCreated: 2000,
     );
+    final hook = onEnqueue;
+    if (hook != null) {
+      await hook(id, request);
+    }
     return id;
   }
 
@@ -176,7 +183,13 @@ class _FakeNativeDownloader extends NativeDownloader {
   }
 
   @override
-  Future<String?> resume(String taskId) async => null;
+  Future<String?> resume(String taskId) async {
+    final hook = onResume;
+    if (hook != null) {
+      return hook(taskId);
+    }
+    return null;
+  }
 
   @override
   Future<String?> retry(String taskId) async {
@@ -856,6 +869,172 @@ void main() {
         expect(native.notifications.single.id, 't-bad');
         expect(native.notifications.single.title, 'bad_notice.jpg');
         expect(native.notifications.single.status, NativeDownloadStatus.failed);
+      },
+    );
+  });
+
+  group('Downloader early-event reconciliation and clear', () {
+    test(
+      'preserves early failed event emitted before enqueue entry is recorded',
+      () async {
+        final handle = container.read(downloaderHandleProvider);
+        handle.listen(downloader().enqueueProgressEvent);
+
+        native.onEnqueue = (taskId, _) async {
+          native.tasks[taskId] = NativeDownloadTask(
+            taskId: taskId,
+            status: NativeDownloadStatus.failed,
+            progress: 0,
+            url: native.tasks[taskId]!.url,
+            fileName: native.tasks[taskId]!.fileName,
+            savedDir: native.tasks[taskId]!.savedDir,
+            timeCreated: 2000,
+          );
+          handle.onProgress(taskId, NativeDownloadStatus.failed, 0);
+        };
+
+        const post = Post(
+          id: 16,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/early_fail.jpg',
+        );
+        final id = await downloader().download(post, preferCache: false);
+
+        expect(id, isNotNull);
+        expect(
+          container.read(downloadProgressStateProvider).getById(id!).status,
+          DownloadStatus.failed,
+        );
+      },
+    );
+
+    test(
+      'reconciles early completion emitted during resume before rekey finishes',
+      () async {
+        final handle = container.read(downloaderHandleProvider);
+        handle.listen(downloader().enqueueProgressEvent);
+
+        const post = Post(
+          id: 17,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/early_resume.jpg',
+        );
+        repo.entries['t-old'] = const DownloadEntry(
+          id: 't-old',
+          post: post,
+          dest: 'early_resume.jpg',
+        );
+        repo.progresses['t-old'] = const DownloadProgress(
+          id: 't-old',
+          status: DownloadStatus.paused,
+          progress: 50,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-old',
+          status: NativeDownloadStatus.paused,
+          url: 'https://cdn.example.test/early_resume.jpg',
+          fileName: 'early_resume.jpg',
+          savedDir: storage.path,
+          progress: 50,
+        );
+        final destFile = File(p.join(storage.path, 'early_resume.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
+
+        native.onResume = (taskId) async {
+          const newId = 't-resumed';
+          native.tasks.remove(taskId);
+          native.seedTask(
+            id: newId,
+            status: NativeDownloadStatus.complete,
+            url: 'https://cdn.example.test/early_resume.jpg',
+            fileName: 'early_resume.jpg',
+            savedDir: storage.path,
+            progress: 100,
+          );
+          handle.onProgress(newId, NativeDownloadStatus.complete, 100);
+          return newId;
+        };
+
+        // Ensure size probe falls back cleanly to media-header check when no
+        // HTTP server is listening.
+        expect(destFile.existsSync(), isTrue);
+
+        await downloader().resume(id: 't-old');
+
+        expect(
+          container
+              .read(downloadProgressStateProvider)
+              .getById('t-resumed')
+              .status,
+          DownloadStatus.downloaded,
+        );
+      },
+    );
+
+    test(
+      'clear removes partial file for paused entry but keeps downloaded file',
+      () async {
+        const postPaused = Post(
+          id: 18,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/partial_clear.jpg',
+        );
+        repo.entries['t-clear-paused'] = const DownloadEntry(
+          id: 't-clear-paused',
+          post: postPaused,
+          dest: 'partial_clear.jpg',
+        );
+        repo.progresses['t-clear-paused'] = const DownloadProgress(
+          id: 't-clear-paused',
+          status: DownloadStatus.paused,
+          progress: 40,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-clear-paused',
+          status: NativeDownloadStatus.paused,
+          url: 'https://cdn.example.test/partial_clear.jpg',
+          fileName: 'partial_clear.jpg',
+          savedDir: storage.path,
+          progress: 40,
+        );
+        final partialFile = File(p.join(storage.path, 'partial_clear.jpg'))
+          ..writeAsBytesSync([1, 2, 3]);
+
+        const postDone = Post(
+          id: 19,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/done_clear.jpg',
+        );
+        repo.entries['t-clear-done'] = const DownloadEntry(
+          id: 't-clear-done',
+          post: postDone,
+          dest: 'done_clear.jpg',
+        );
+        repo.progresses['t-clear-done'] = const DownloadProgress(
+          id: 't-clear-done',
+          status: DownloadStatus.downloaded,
+          progress: 100,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-clear-done',
+          status: NativeDownloadStatus.complete,
+          url: 'https://cdn.example.test/done_clear.jpg',
+          fileName: 'done_clear.jpg',
+          savedDir: storage.path,
+          progress: 100,
+        );
+        final doneFile = File(p.join(storage.path, 'done_clear.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
+
+        await downloader().clear(id: 't-clear-paused');
+        await downloader().clear(id: 't-clear-done');
+
+        expect(partialFile.existsSync(), isFalse);
+        expect(doneFile.existsSync(), isTrue);
+        expect(repo.entries, isEmpty);
       },
     );
   });

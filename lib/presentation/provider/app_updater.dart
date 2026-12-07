@@ -6,11 +6,11 @@ import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/data/repository/downloads/download_status_mapper.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
-import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
 import 'package:boorusphere/data/repository/version/entity/app_version.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/pigeon/native_downloader.pi.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
+import 'package:boorusphere/presentation/provider/download/downloader.dart';
 import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/utils/apk_file.dart';
 import 'package:boorusphere/utils/logger.dart';
@@ -199,24 +199,7 @@ class AppUpdater extends _$AppUpdater {
           .add(
             DownloadEntry(id: taskId, post: Post.appReserved, dest: fileName),
           );
-      // The plugin never reports ENQUEUED to Dart, so without this row the
-      // About button would keep offering Download while the task waits for a
-      // network, and boot reconciliation would have nothing to settle. A worker
-      // that already settled while the entry write was in flight keeps its
-      // own status instead of being reset to pending.
-      final current = ref.read(downloadProgressStateProvider).getById(taskId);
-      if (current.status.isEmpty) {
-        await ref
-            .read(downloadProgressStateProvider.notifier)
-            .update(
-              DownloadProgress(
-                id: taskId,
-                status: DownloadStatus.pending,
-                progress: 0,
-                timestamp: DateTime.now().millisecondsSinceEpoch,
-              ),
-            );
-      }
+      await ref.read(downloaderProvider).reconcileStartedTask(taskId);
       // Published last: the button only sees the id once its row is readable.
       state = taskId;
     } catch (e, stack) {

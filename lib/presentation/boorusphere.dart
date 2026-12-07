@@ -12,7 +12,6 @@ import 'package:boorusphere/presentation/provider/app_boot_state.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
 import 'package:boorusphere/presentation/provider/app_updater.dart';
 import 'package:boorusphere/presentation/provider/data_backup/periodic_backup_runner.dart';
-import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
 import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
@@ -27,7 +26,6 @@ import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/utils/http/overrides.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/secure_screen.dart';
-import 'package:boorusphere/utils/serial_queue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -239,49 +237,11 @@ class Boorusphere extends HookConsumerWidget {
     }, [flagSecure]);
 
     useEffect(() {
-      final queue = SerialQueue();
-      ref.read(downloaderHandleProvider).listen((progress) {
-        queue.run(() async {
-          final downloader = ref.read(downloaderProvider);
-          final current = ref
-              .read(downloadProgressStateProvider)
-              .getById(progress.id);
-
-          // Terminal app-side states (downloaded, canceled, failed) cannot be
-          // rolled back by late or out-of-order worker ticks, and an app-paused
-          // row must not flip back to downloading while the worker unwinds.
-          if (current.status.isDownloaded ||
-              current.status.isCanceled ||
-              current.status.isFailed) {
-            return;
-          }
-
-          if (!progress.status.isDownloaded) {
-            if (ref
-                .read(downloadEntryStateProvider)
-                .getById(progress.id)
-                .id
-                .isEmpty) {
-              return;
-            }
-            if (current.status.isPaused &&
-                (progress.status.isDownloading || progress.status.isPending)) {
-              return;
-            }
-            await ref
-                .read(downloadProgressStateProvider.notifier)
-                .update(progress);
-            if (progress.status.isPaused) {
-              await downloader.settlePausedIfComplete(progress.id);
-            }
-            return;
-          }
-
-          await downloader.settleCompleted(progress);
-        });
-      });
-
-      unawaited(queue.run(() => ref.read(downloaderProvider).catchUp()));
+      final downloader = ref.read(downloaderProvider);
+      ref
+          .read(downloaderHandleProvider)
+          .listen(downloader.enqueueProgressEvent);
+      unawaited(downloader.enqueueCatchUp());
       return null;
     }, const []);
 

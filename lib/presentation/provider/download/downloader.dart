@@ -23,6 +23,7 @@ import 'package:boorusphere/utils/apk_file.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:boorusphere/utils/logger.dart';
+import 'package:boorusphere/utils/serial_queue.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -74,6 +75,128 @@ class Downloader {
   /// Original download URLs remembered across native task removal when
   /// [settleCompleted] rejects a task, so [retry] can re-enqueue variant URLs.
   final _rejectedUrls = <String, String>{};
+
+  static const _maxEarlyEvents = 64;
+
+  /// Serializes native progress callbacks, catch-up scans and newly started
+  /// task reconciliation so fast completion/failure events cannot be dropped or
+  /// overwritten while an entry write is in flight.
+  final _progressQueue = SerialQueue();
+
+  /// Latest progress event for a task id whose [DownloadEntry] was not yet
+  /// published when the event arrived.
+  final _earlyEvents = <String, DownloadProgress>{};
+
+  void enqueueProgressEvent(DownloadProgress progress) {
+    _progressQueue.run(() => _handleProgress(progress));
+  }
+
+  Future<void> enqueueCatchUp() {
+    return _progressQueue.run(catchUp);
+  }
+
+  Future<void> reconcileStartedTask(
+    String taskId, {
+    int defaultProgress = 0,
+  }) async {
+    try {
+      final early =
+          _earlyEvents.remove(taskId) ??
+          ref.read(downloaderHandleProvider).takeBuffered(taskId);
+      if (early != null) {
+        await _progressQueue.run(() => _handleProgress(early));
+      }
+
+      final afterEarly = ref
+          .read(downloadProgressStateProvider)
+          .getById(taskId);
+      if (afterEarly.status.isEmpty && _hasNativeTask(taskId)) {
+        final task = await _taskById(taskId);
+        if (task != null &&
+            task.status != NativeDownloadStatus.undefined &&
+            task.status != NativeDownloadStatus.enqueued) {
+          final status = downloadStatusOf(task.status);
+          final normalizedProgress = (task.progress < 0 || task.progress > 100)
+              ? (status.isDownloaded ? 100 : -1)
+              : task.progress;
+          final snapshot = DownloadProgress(
+            id: taskId,
+            status: status,
+            progress: normalizedProgress,
+            timestamp: DateTime.now().millisecondsSinceEpoch,
+          );
+          await _progressQueue.run(() => _handleProgress(snapshot));
+        }
+      }
+
+      final current = ref.read(downloadProgressStateProvider).getById(taskId);
+      if (current.status.isEmpty) {
+        await ref
+            .read(downloadProgressStateProvider.notifier)
+            .update(
+              DownloadProgress(
+                id: taskId,
+                status: DownloadStatus.pending,
+                progress: defaultProgress,
+                timestamp: DateTime.now().millisecondsSinceEpoch,
+              ),
+            );
+      }
+    } catch (e, stack) {
+      mainLog.e(
+        'Downloader: failed to record the pending state of $taskId',
+        e,
+        stack,
+      );
+    }
+  }
+
+  void _stashEarlyEvent(DownloadProgress progress) {
+    if (_earlyEvents.length >= _maxEarlyEvents &&
+        !_earlyEvents.containsKey(progress.id)) {
+      _earlyEvents.remove(_earlyEvents.keys.first);
+    }
+    _earlyEvents[progress.id] = progress;
+  }
+
+  void _discardEarlyEvent(String id) {
+    _earlyEvents.remove(id);
+    ref.read(downloaderHandleProvider).discardBuffered(id);
+  }
+
+  Future<void> _handleProgress(DownloadProgress progress) async {
+    if (ref.read(downloadEntryStateProvider).getById(progress.id).id.isEmpty) {
+      _stashEarlyEvent(progress);
+      return;
+    }
+
+    final current = ref
+        .read(downloadProgressStateProvider)
+        .getById(progress.id);
+
+    // Terminal app-side states (downloaded, canceled, failed) cannot be rolled
+    // back by late or out-of-order worker ticks, and an app-paused row must
+    // not flip back to downloading while the worker unwinds.
+    if (current.status.isDownloaded ||
+        current.status.isCanceled ||
+        current.status.isFailed) {
+      return;
+    }
+
+    if (!progress.status.isDownloaded) {
+      if (current.status.isPaused &&
+          (progress.status.isDownloading || progress.status.isPending)) {
+        return;
+      }
+      await ref.read(downloadProgressStateProvider.notifier).update(progress);
+      if (progress.status.isPaused) {
+        await settlePausedIfComplete(progress.id);
+      }
+      return;
+    }
+
+    await settleCompleted(progress);
+  }
 
   Future<void> _notifyStatus({
     required String id,
@@ -502,33 +625,7 @@ class Downloader {
         return null;
       }
 
-      // The plugin's ENQUEUED event has no Dart handler, so without this row
-      // the entry keeps reporting an empty status until the worker starts,
-      // which never happens while the device is offline. A task that already
-      // reported itself keeps the status it wrote. A write that fails here is
-      // rebuilt from the native row at the next boot, so it cannot take the
-      // running download down with it.
-      try {
-        final current = ref.read(downloadProgressStateProvider).getById(taskId);
-        if (current.status.isEmpty) {
-          await ref
-              .read(downloadProgressStateProvider.notifier)
-              .update(
-                DownloadProgress(
-                  id: taskId,
-                  status: DownloadStatus.pending,
-                  progress: 0,
-                  timestamp: DateTime.now().millisecondsSinceEpoch,
-                ),
-              );
-        }
-      } catch (e, stack) {
-        mainLog.e(
-          'Downloader: failed to record the pending state of $taskId',
-          e,
-          stack,
-        );
-      }
+      await reconcileStartedTask(taskId);
     }
     return taskId;
   }
@@ -586,21 +683,7 @@ class Downloader {
             .update(id, entry.copyWith(id: newId));
         await ref.read(downloadProgressStateProvider.notifier).remove(id);
 
-        // The plugin reports ENQUEUED to nobody, so the moved record would keep
-        // its failed or canceled status until the worker happens to run.
-        final current = ref.read(downloadProgressStateProvider).getById(newId);
-        if (current.status.isEmpty) {
-          await ref
-              .read(downloadProgressStateProvider.notifier)
-              .update(
-                DownloadProgress(
-                  id: newId,
-                  status: DownloadStatus.pending,
-                  progress: 0,
-                  timestamp: DateTime.now().millisecondsSinceEpoch,
-                ),
-              );
-        }
+        await reconcileStartedTask(newId);
         return true;
       }
 
@@ -1153,21 +1236,7 @@ class Downloader {
         await ref.read(downloadProgressStateProvider.notifier).remove(id);
       }
 
-      // The plugin reports ENQUEUED to nobody, so the moved record would keep
-      // the paused status of the old task until the worker happens to run.
-      final current = ref.read(downloadProgressStateProvider).getById(newId);
-      if (current.status.isEmpty) {
-        await ref
-            .read(downloadProgressStateProvider.notifier)
-            .update(
-              DownloadProgress(
-                id: newId,
-                status: DownloadStatus.pending,
-                progress: progress.progress,
-                timestamp: DateTime.now().millisecondsSinceEpoch,
-              ),
-            );
-      }
+      await reconcileStartedTask(newId, defaultProgress: progress.progress);
     } finally {
       _resuming.remove(id);
     }
@@ -1310,12 +1379,10 @@ class Downloader {
     }
   }
 
-  /// Drops the record of [id] and leaves the file on disk.
-  ///
-  /// The record and the bytes are separate: the list is a log of what was
-  /// downloaded, and forgetting an entry does not mean the file has to go.
-  /// [deleteContent] is the action that removes the file.
+  /// Drops the record of [id], keeping completed files on disk while removing
+  /// unfinished partial content of paused entries.
   Future<void> clear({required String id}) async {
+    final entry = ref.read(downloadEntryStateProvider).getById(id);
     final status = ref.read(downloadProgressStateProvider).getById(id).status;
     // Removing the native row of a running download pulls it out from under
     // the worker, which then fails on the missing row and reports an event no
@@ -1323,10 +1390,22 @@ class Downloader {
     // offered again.
     if (status.isDownloading || status.isPending) return;
 
+    _discardEarlyEvent(id);
+    final deletePartial =
+        status.isPaused &&
+        !entry.post.isReserved &&
+        entry.dest.isNotEmpty &&
+        !ref
+            .read(downloadEntryStateProvider)
+            .any((it) => it.id != id && it.dest == entry.dest);
+
     if (_hasNativeTask(id)) {
       // Also drops the native task row, which would otherwise be read back as
       // a pending download at the next boot.
-      await ref.read(nativeDownloaderProvider).remove(id, false);
+      await ref.read(nativeDownloaderProvider).remove(id, deletePartial);
+    }
+    if (deletePartial) {
+      await _deleteLocalContent(entry.dest);
     }
     _rejectedUrls.remove(id);
     await ref.read(downloadEntryStateProvider.notifier).remove(id);
@@ -1335,6 +1414,7 @@ class Downloader {
   /// Deletes the file behind [entry], keeping its record so the row can still
   /// offer a redownload.
   Future<void> deleteContent(DownloadEntry entry) async {
+    _discardEarlyEvent(entry.id);
     _rejectedUrls.remove(entry.id);
     // Cache and batch rows were never in the plugin, so only the file is left
     // to remove.

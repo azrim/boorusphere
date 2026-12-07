@@ -24,12 +24,30 @@ class DownloaderHandle implements NativeDownloaderCallback {
     NativeDownloaderCallback.setUp(this);
   }
 
+  static const _maxBuffered = 64;
+
   final _controller = StreamController<DownloadProgress>.broadcast();
+  final _buffered = <String, DownloadProgress>{};
   StreamSubscription<DownloadProgress>? _subscription;
 
   void listen(void Function(DownloadProgress progress) onUpdate) {
     if (_subscription != null) return;
     _subscription = _controller.stream.listen(onUpdate);
+    if (_buffered.isNotEmpty) {
+      final pending = _buffered.values.toList();
+      _buffered.clear();
+      for (final event in pending) {
+        onUpdate(event);
+      }
+    }
+  }
+
+  DownloadProgress? takeBuffered(String taskId) {
+    return _buffered.remove(taskId);
+  }
+
+  void discardBuffered(String taskId) {
+    _buffered.remove(taskId);
   }
 
   @override
@@ -39,20 +57,27 @@ class DownloaderHandle implements NativeDownloaderCallback {
     final normalizedProgress = (progress < 0 || progress > 100)
         ? (mappedStatus.isDownloaded ? 100 : -1)
         : progress;
-    _controller.add(
-      DownloadProgress(
-        id: taskId,
-        status: mappedStatus,
-        progress: normalizedProgress,
-        timestamp: DateTime.now().millisecondsSinceEpoch,
-      ),
+    final event = DownloadProgress(
+      id: taskId,
+      status: mappedStatus,
+      progress: normalizedProgress,
+      timestamp: DateTime.now().millisecondsSinceEpoch,
     );
+    if (!_controller.hasListener) {
+      if (_buffered.length >= _maxBuffered && !_buffered.containsKey(taskId)) {
+        _buffered.remove(_buffered.keys.first);
+      }
+      _buffered[taskId] = event;
+      return;
+    }
+    _controller.add(event);
   }
 
   void dispose() {
     NativeDownloaderCallback.setUp(null);
     unawaited(_subscription?.cancel());
     _subscription = null;
+    _buffered.clear();
     unawaited(_controller.close());
   }
 }
