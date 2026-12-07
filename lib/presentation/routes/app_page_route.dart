@@ -123,12 +123,15 @@ class AppPageRoute<T> extends PageRoute<T> {
 
     final width = MediaQuery.sizeOf(context).width;
     if (width <= 0) return page;
+    final direction = Directionality.of(context) == TextDirection.rtl
+        ? -1.0
+        : 1.0;
 
     Widget moved = page;
     if (motion == AppPageMotion.forward) {
       moved = SlideTransition(
         position: Tween<Offset>(
-          begin: Offset(AppMotion.pageTravel / width, 0),
+          begin: Offset(direction * AppMotion.pageTravel / width, 0),
           end: Offset.zero,
         ).animate(travel),
         child: moved,
@@ -141,7 +144,7 @@ class AppPageRoute<T> extends PageRoute<T> {
         child: moved,
         builder: (context, inner) {
           final t = cover.value.clamp(0.0, 1.0);
-          final dx = -AppMotion.pageRecede * t;
+          final dx = -direction * AppMotion.pageRecede * t;
           final scale = 1.0 - (1.0 - AppMotion.pageRecedeScale) * t;
           return Transform.translate(
             offset: Offset(dx, 0),

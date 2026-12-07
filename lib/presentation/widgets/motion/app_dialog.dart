@@ -17,48 +17,112 @@ Future<T?> showAppDialog<T>({
   final reduced = context.reducedMotion;
   final barrierColor =
       Theme.of(context).dialogTheme.barrierColor ?? Colors.black54;
-
-  return showGeneralDialog<T>(
-    context: context,
-    barrierDismissible: barrierDismissible,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: barrierColor,
-    useRootNavigator: useRootNavigator,
-    routeSettings: routeSettings,
-    transitionDuration: reduced
-        ? AppMotion.durationFade
-        : AppMotion.durationMedium,
-    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      final isForward =
-          animation.status == AnimationStatus.forward ||
-          animation.status == AnimationStatus.completed;
-      final opacityCurve = isForward
-          ? AppMotion.curveEnter
-          : AppMotion.curveExit;
-      final opacity = opacityCurve.transform(animation.value).clamp(0.0, 1.0);
-
-      if (context.reducedMotion) {
-        return FadeTransition(
-          opacity: AlwaysStoppedAnimation(opacity),
-          child: child,
-        );
-      }
-
-      final spatialCurve = isForward
-          ? AppMotion.curveSpringSoft
-          : AppMotion.curveExit;
-      final t = spatialCurve.transform(animation.value);
-      final scale = AppMotion.dialogScale + (1.0 - AppMotion.dialogScale) * t;
-      final offsetY = AppMotion.chromeTravel * (1.0 - t);
-
-      return Opacity(
-        opacity: opacity,
-        child: Transform.translate(
-          offset: Offset(0, offsetY),
-          child: Transform.scale(scale: scale, child: child),
-        ),
-      );
-    },
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context, rootNavigator: useRootNavigator).context,
   );
+
+  return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
+    _AppDialogRoute<T>(
+      builder: builder,
+      themes: themes,
+      barrierDismissible: barrierDismissible,
+      barrierColor: barrierColor,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      reducedMotion: reduced,
+      settings: routeSettings,
+    ),
+  );
+}
+
+class _AppDialogRoute<T> extends PopupRoute<T> {
+  _AppDialogRoute({
+    required this.builder,
+    required this.themes,
+    required this.barrierDismissible,
+    required this.barrierColor,
+    required this.barrierLabel,
+    required this.reducedMotion,
+    super.settings,
+  });
+
+  final WidgetBuilder builder;
+  final CapturedThemes themes;
+  final bool reducedMotion;
+
+  @override
+  final bool barrierDismissible;
+
+  @override
+  final Color? barrierColor;
+
+  @override
+  final String? barrierLabel;
+
+  @override
+  Duration get transitionDuration =>
+      reducedMotion ? AppMotion.durationFade : AppMotion.durationMedium;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      reducedMotion ? AppMotion.durationFade : AppMotion.durationMicro;
+
+  late final CurvedAnimation _opacity;
+  late final CurvedAnimation _spatial;
+
+  @override
+  void install() {
+    super.install();
+    _opacity = CurvedAnimation(
+      parent: animation!,
+      curve: AppMotion.curveEnter,
+      reverseCurve: AppMotion.curveExit,
+    );
+    _spatial = CurvedAnimation(
+      parent: animation!,
+      curve: AppMotion.curveSpringSoft,
+      reverseCurve: AppMotion.curveExit,
+    );
+  }
+
+  @override
+  void dispose() {
+    _opacity.dispose();
+    _spatial.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    return themes.wrap(Builder(builder: builder));
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (context.reducedMotion) {
+      return FadeTransition(opacity: _opacity, child: child);
+    }
+
+    final opacity = _opacity.value.clamp(0.0, 1.0);
+    final t = _spatial.value;
+    final scale = AppMotion.dialogScale + (1.0 - AppMotion.dialogScale) * t;
+    final offsetY = AppMotion.chromeTravel * (1.0 - t);
+
+    return Opacity(
+      opacity: opacity,
+      child: Transform.translate(
+        offset: Offset(0, offsetY),
+        child: Transform.scale(scale: scale, child: child),
+      ),
+    );
+  }
 }

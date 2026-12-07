@@ -272,7 +272,9 @@ class _SheetTabButton extends StatelessWidget {
                         TweenAnimationBuilder<double>(
                           tween: Tween<double>(end: selected ? 1.0 : 0.0),
                           duration: duration,
-                          curve: context.motionCurve(AppMotion.curveSpringSoft),
+                          curve: selected
+                              ? context.motionCurve(AppMotion.curveSpringSoft)
+                              : AppMotion.curveExit,
                           builder: (context, value, child) {
                             final scaleX = value < 0 ? 0.0 : value;
                             return Transform(

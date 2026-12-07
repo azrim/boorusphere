@@ -477,6 +477,8 @@ class HomeContent extends HookConsumerWidget {
         Positioned.fill(
           child: AnimatedSwitcher(
             duration: context.motionFadeDuration(AppMotion.durationMicro),
+            switchInCurve: AppMotion.curveEnter,
+            switchOutCurve: AppMotion.curveExit,
             transitionBuilder: _handoverTransition,
             child: hasSelection
                 ? const SizedBox.shrink(key: ValueKey('search-hidden'))
@@ -584,6 +586,8 @@ class HomeContent extends HookConsumerWidget {
           right: DesignTokens.spacingMd,
           child: AnimatedSwitcher(
             duration: context.motionFadeDuration(AppMotion.durationMicro),
+            switchInCurve: AppMotion.curveEnter,
+            switchOutCurve: AppMotion.curveExit,
             transitionBuilder: _handoverTransition,
             child: hasSelection
                 ? _SelectionActionBar(
@@ -729,19 +733,15 @@ List<String> _blockedNamesFor(Map<int, BooruTag> blockers, String serverId) {
 /// Fades a child while lifting it by [AppMotion.chromeTravel] into place, for
 /// chrome that replaces other chrome at the same edge.
 Widget _handoverTransition(Widget child, Animation<double> animation) {
-  final fade = animation.drive(CurveTween(curve: AppMotion.curveEnter));
   return FadeTransition(
-    opacity: fade,
+    opacity: animation,
     child: Builder(
       builder: (context) {
         if (context.reducedMotion) return child;
-        final slide = animation.drive(
-          CurveTween(curve: AppMotion.curveSpringSoft),
-        );
         return AnimatedBuilder(
-          animation: slide,
+          animation: animation,
           builder: (context, inner) => Transform.translate(
-            offset: Offset(0, (1 - slide.value) * AppMotion.chromeTravel),
+            offset: Offset(0, (1 - animation.value) * AppMotion.chromeTravel),
             child: inner,
           ),
           child: child,

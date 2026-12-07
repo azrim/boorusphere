@@ -45,6 +45,8 @@ class ChromeVisibility extends StatefulWidget {
 class _ChromeVisibilityState extends State<ChromeVisibility>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  late final CurvedAnimation _opacity;
+  late final CurvedAnimation _spatial;
 
   @override
   void initState() {
@@ -52,6 +54,16 @@ class _ChromeVisibilityState extends State<ChromeVisibility>
     _controller = AnimationController(
       vsync: this,
       value: widget.visible ? 1.0 : 0.0,
+    );
+    _opacity = CurvedAnimation(
+      parent: _controller,
+      curve: AppMotion.curveEnter,
+      reverseCurve: AppMotion.curveExit,
+    );
+    _spatial = CurvedAnimation(
+      parent: _controller,
+      curve: AppMotion.curveSpringSoft,
+      reverseCurve: AppMotion.curveExit,
     );
   }
 
@@ -79,17 +91,22 @@ class _ChromeVisibilityState extends State<ChromeVisibility>
 
   @override
   void dispose() {
+    _opacity.dispose();
+    _spatial.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  Offset _hiddenOffset() {
+  Offset _hiddenOffset(BuildContext context) {
     final f = widget.travelFraction;
+    final horizontalSign = Directionality.of(context) == TextDirection.rtl
+        ? -1.0
+        : 1.0;
     return switch (widget.direction) {
       ChromeHidingDirection.toBottom => Offset(0, f),
       ChromeHidingDirection.toTop => Offset(0, -f),
-      ChromeHidingDirection.toStart => Offset(-f, 0),
-      ChromeHidingDirection.toEnd => Offset(f, 0),
+      ChromeHidingDirection.toStart => Offset(-f * horizontalSign, 0),
+      ChromeHidingDirection.toEnd => Offset(f * horizontalSign, 0),
       ChromeHidingDirection.none => Offset.zero,
     };
   }
@@ -97,7 +114,7 @@ class _ChromeVisibilityState extends State<ChromeVisibility>
   @override
   Widget build(BuildContext context) {
     final reduced = context.reducedMotion;
-    final hiddenOffset = _hiddenOffset();
+    final hiddenOffset = _hiddenOffset(context);
 
     return RepaintBoundary(
       child: AnimatedBuilder(
@@ -105,23 +122,13 @@ class _ChromeVisibilityState extends State<ChromeVisibility>
         child: widget.child,
         builder: (context, child) {
           final raw = _controller.value;
-          final isForward =
-              _controller.status == AnimationStatus.forward ||
-              _controller.status == AnimationStatus.completed;
-
-          final opacityCurve = isForward
-              ? AppMotion.curveEnter
-              : AppMotion.curveExit;
-          final opacity = opacityCurve.transform(raw).clamp(0.0, 1.0);
+          final opacity = _opacity.value.clamp(0.0, 1.0);
 
           final hidden = raw == 0.0 && !widget.visible;
           Widget content = child!;
 
           if (!reduced) {
-            final spatialCurve = isForward
-                ? AppMotion.curveSpringSoft
-                : AppMotion.curveExit;
-            final t = spatialCurve.transform(raw);
+            final t = _spatial.value;
 
             if (widget.scale) {
               content = Transform.scale(scale: 0.90 + 0.10 * t, child: content);

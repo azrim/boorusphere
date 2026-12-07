@@ -32,6 +32,9 @@ class AppMotion {
   AppMotion._();
 
   // Durations
+  /// Immediate press-down acknowledgment on tactile controls.
+  static const Duration durationPress = Duration(milliseconds: 90);
+
   /// Short opacity handover kept under reduced motion and for instant state
   /// cross-fades.
   static const Duration durationFade = Duration(milliseconds: 120);
@@ -112,8 +115,8 @@ class AppMotion {
   /// size, and non-overshoot transitions.
   static const Curve curveEnter = Cubic(0.16, 1.0, 0.3, 1.0);
 
-  /// Brisk acceleration curve strictly bounded to `[0, 1]` for departures.
-  static const Curve curveExit = Cubic(0.4, 0.0, 1.0, 1.0);
+  /// Brisk deceleration curve strictly bounded to `[0, 1]` for departures.
+  static const Curve curveExit = Cubic(0.23, 1.0, 0.32, 1.0);
 
   /// Asymmetric shift curve for covered surfaces receding or returning.
   static const Curve curveShift = Cubic(0.45, 0.0, 0.2, 1.0);

@@ -42,31 +42,98 @@ Future<PostContextMenuAction?> showPostContextMenu(
   Offset? position,
 }) {
   final reduced = context.reducedMotion;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
 
-  return showGeneralDialog<PostContextMenuAction>(
-    context: context,
-    barrierDismissible: true,
-    barrierColor: Colors.transparent,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    transitionDuration: reduced
-        ? AppMotion.durationFade
-        : AppMotion.durationMedium,
-    pageBuilder: (context, animation, secondaryAnimation) {
-      return _ContextMenuView(
+  return navigator.push<PostContextMenuAction>(
+    _ContextMenuRoute(
+      groups: groups,
+      position: position,
+      reducedMotion: reduced,
+      themes: themes,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    ),
+  );
+}
+
+class _ContextMenuRoute extends PopupRoute<PostContextMenuAction> {
+  _ContextMenuRoute({
+    required this.groups,
+    required this.position,
+    required this.reducedMotion,
+    required this.themes,
+    required this.barrierLabel,
+  });
+
+  final List<List<PostContextMenuEntry>> groups;
+  final Offset? position;
+  final bool reducedMotion;
+  final CapturedThemes themes;
+
+  @override
+  final String? barrierLabel;
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  Color? get barrierColor => Colors.transparent;
+
+  @override
+  Duration get transitionDuration =>
+      reducedMotion ? AppMotion.durationFade : AppMotion.durationMedium;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      reducedMotion ? AppMotion.durationFade : AppMotion.durationMicro;
+
+  late final CurvedAnimation _fade;
+
+  @override
+  void install() {
+    super.install();
+    _fade = CurvedAnimation(
+      parent: animation!,
+      curve: AppMotion.curveEnter,
+      reverseCurve: AppMotion.curveExit,
+    );
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    return themes.wrap(
+      _ContextMenuView(
         animation: animation,
         groups: groups,
         position: position,
-      );
-    },
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      final isForward =
-          animation.status == AnimationStatus.forward ||
-          animation.status == AnimationStatus.completed;
-      final curve = isForward ? AppMotion.curveEnter : AppMotion.curveExit;
-      final opacity = curve.transform(animation.value).clamp(0.0, 1.0);
-      return Opacity(opacity: opacity, child: child);
-    },
-  );
+      ),
+    );
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return AnimatedBuilder(
+      animation: _fade,
+      builder: (context, inner) =>
+          Opacity(opacity: _fade.value.clamp(0.0, 1.0), child: inner),
+      child: child,
+    );
+  }
 }
 
 double _clamp01(double value) => value < 0 ? 0 : (value > 1 ? 1 : value);
@@ -90,7 +157,7 @@ class _ContextMenuViewState extends State<_ContextMenuView> {
   late final CurvedAnimation _card = CurvedAnimation(
     parent: widget.animation,
     curve: AppMotion.curveSpringSoft,
-    reverseCurve: AppMotion.curveEnter,
+    reverseCurve: AppMotion.curveExit,
   );
 
   @override
@@ -99,10 +166,42 @@ class _ContextMenuViewState extends State<_ContextMenuView> {
     super.dispose();
   }
 
+  Alignment _originAlignment(
+    Size screenSize,
+    double cardWidth,
+    double estimatedHeight,
+  ) {
+    final point = widget.position;
+    if (point == null) return Alignment.center;
+
+    final flippedX =
+        point.dx + _MenuLayout._gap + cardWidth >
+        screenSize.width - DesignTokens.spacingMd;
+    final flippedY =
+        point.dy + _MenuLayout._gap + estimatedHeight >
+        screenSize.height - DesignTokens.spacingMd;
+    return Alignment(flippedX ? 1.0 : -1.0, flippedY ? 1.0 : -1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final reduced = context.reducedMotion;
     final travel = reduced ? 0.0 : AppMotion.chromeTravel;
+    final screenSize = context.mqSize;
+    final cardWidth = math.min(
+      screenSize.width - DesignTokens.spacingXl,
+      _kCardMaxWidth,
+    );
+    final rowCount = widget.groups.fold<int>(0, (sum, g) => sum + g.length);
+    final estimatedHeight =
+        rowCount * DesignTokens.controlHeightMin +
+        math.max(0, widget.groups.length - 1) +
+        DesignTokens.spacingXs * 2;
+    final originAlignment = _originAlignment(
+      screenSize,
+      cardWidth,
+      estimatedHeight,
+    );
 
     return Stack(
       children: [
@@ -122,7 +221,11 @@ class _ContextMenuViewState extends State<_ContextMenuView> {
                 final t = _card.value;
                 return Transform.translate(
                   offset: Offset(0, travel * (1 - t)),
-                  child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
+                  child: Transform.scale(
+                    alignment: originAlignment,
+                    scale: 0.94 + 0.06 * t,
+                    child: child,
+                  ),
                 );
               },
               child: _MenuCard(
@@ -246,7 +349,33 @@ class _MenuCardState extends State<_MenuCard> {
       _kCardMaxWidth,
     );
 
+    final children = <Widget>[];
     var rowIndex = 0;
+    for (var g = 0; g < widget.groups.length; g++) {
+      if (g > 0) {
+        children.add(
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: DesignTokens.spacingSm,
+            endIndent: DesignTokens.spacingSm,
+            color: scheme.outlineVariant.withValues(alpha: 0.4),
+          ),
+        );
+      }
+      for (final entry in widget.groups[g]) {
+        final index = rowIndex++;
+        children.add(
+          _MenuRowTile(
+            entry: entry,
+            routeAnimation: widget.animation,
+            opacity: _rowOpacities[index],
+            motion: _rowMotions[index],
+            onTap: () => Navigator.of(context).pop(entry.action),
+          ),
+        );
+      }
+    }
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width),
@@ -279,31 +408,7 @@ class _MenuCardState extends State<_MenuCard> {
                 padding: const EdgeInsets.all(DesignTokens.spacingXs),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var g = 0; g < widget.groups.length; g++) ...[
-                      if (g > 0)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          indent: DesignTokens.spacingSm,
-                          endIndent: DesignTokens.spacingSm,
-                          color: scheme.outlineVariant.withValues(alpha: 0.4),
-                        ),
-                      for (final entry in widget.groups[g])
-                        Builder(
-                          builder: (context) {
-                            final index = rowIndex++;
-                            return _MenuRowTile(
-                              entry: entry,
-                              opacity: _rowOpacities[index],
-                              motion: _rowMotions[index],
-                              onTap: () =>
-                                  Navigator.of(context).pop(entry.action),
-                            );
-                          },
-                        ),
-                    ],
-                  ],
+                  children: children,
                 ),
               ),
             ),
@@ -313,9 +418,15 @@ class _MenuCardState extends State<_MenuCard> {
     );
   }
 
+  double _rowStart(int index) {
+    const starts = [0.03, 0.11, 0.175, 0.225, 0.265];
+    if (index < starts.length) return starts[index];
+    return math.min(0.265 + (index - starts.length + 1) * 0.03, 0.40);
+  }
+
   CurvedAnimation _rowCurve(int index, Curve curve) {
-    final start = 0.06 + index * 0.065;
-    final end = math.min(start + 0.52, 1.0);
+    final start = _rowStart(index);
+    final end = math.min(start + 0.50, 1.0);
     return CurvedAnimation(
       parent: widget.animation,
       curve: Interval(start, end, curve: curve),
@@ -326,12 +437,14 @@ class _MenuCardState extends State<_MenuCard> {
 class _MenuRowTile extends StatelessWidget {
   const _MenuRowTile({
     required this.entry,
+    required this.routeAnimation,
     required this.opacity,
     required this.motion,
     required this.onTap,
   });
 
   final PostContextMenuEntry entry;
+  final Animation<double> routeAnimation;
   final Animation<double> opacity;
   final Animation<double> motion;
   final VoidCallback onTap;
@@ -355,12 +468,19 @@ class _MenuRowTile extends StatelessWidget {
     final effectiveMotion = reduced ? kAlwaysCompleteAnimation : motion;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([effectiveOpacity, effectiveMotion]),
+      animation: Listenable.merge([
+        routeAnimation,
+        effectiveOpacity,
+        effectiveMotion,
+      ]),
       builder: (context, child) {
-        final op = _clamp01(effectiveOpacity.value);
-        final t = effectiveMotion.value;
+        final exiting =
+            routeAnimation.status == AnimationStatus.reverse ||
+            routeAnimation.status == AnimationStatus.dismissed;
+        final op = exiting ? 1.0 : _clamp01(effectiveOpacity.value);
+        final t = exiting ? 1.0 : effectiveMotion.value;
         return IgnorePointer(
-          ignoring: op == 0,
+          ignoring: op == 0 || exiting,
           child: ExcludeSemantics(
             excluding: op == 0,
             child: Opacity(
@@ -368,11 +488,8 @@ class _MenuRowTile extends StatelessWidget {
               child: reduced
                   ? child
                   : Transform.translate(
-                      offset: Offset(0, AppMotion.chromeTravel * (1 - t)),
-                      child: Transform.scale(
-                        scale: 0.96 + 0.04 * t,
-                        child: child,
-                      ),
+                      offset: Offset(0, AppMotion.chromeTravel * 0.6 * (1 - t)),
+                      child: child,
                     ),
             ),
           ),
