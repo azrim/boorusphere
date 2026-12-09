@@ -58,7 +58,11 @@ object DownloadFileIntent {
         candidates.add(null)
 
         for (mime in candidates) {
-            val intent = buildIntent(context, file, mime)
+            val intent = try {
+                buildIntent(context, file, mime)
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
             if (canBeHandled(context, intent)) {
                 return intent
             }

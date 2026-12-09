@@ -68,6 +68,11 @@ class Downloader {
   /// spawn duplicate native tasks or entries for the same row.
   final _retrying = <String>{};
 
+  /// Ids canceled or cleared while a native rekey (`resume` or `retry`) was in
+  /// flight, so the returning continuation cleans up the replacement task
+  /// instead of reviving the row.
+  final _abortedRekeys = <String>{};
+
   /// In-flight [settleCompleted] calls keyed by task id so concurrent callers
   /// (e.g. a listener event and [pause]) share one validation pass.
   final _settling = <String, Future<bool>>{};
@@ -673,6 +678,18 @@ class Downloader {
         }
       }
       if (newId != null) {
+        final aborted =
+            _abortedRekeys.remove(id) ||
+            ref.read(downloadEntryStateProvider).getById(id).id.isEmpty;
+        if (aborted) {
+          await ref.read(nativeDownloaderProvider).remove(newId, true);
+          if (!entry.post.isReserved &&
+              entry.dest.isNotEmpty &&
+              !_hasSibling(id, entry.dest)) {
+            await _deleteLocalContent(entry.dest);
+          }
+          return false;
+        }
         // The retried task carries a new id from here on, so nothing would ever
         // write the row of the old one again. The record moves to the new id
         // first: a death before the old rows are dropped leaves a duplicate the
@@ -687,6 +704,11 @@ class Downloader {
         return true;
       }
 
+      if (_abortedRekeys.remove(id) ||
+          ref.read(downloadEntryStateProvider).getById(id).id.isEmpty) {
+        return false;
+      }
+
       // The plugin only retries a FAILED or CANCELED row. A download cancelled
       // before its worker started keeps an ENQUEUED row that no Worker will ever
       // report, so the platform refuses it and the row here can never recover on
@@ -694,6 +716,7 @@ class Downloader {
       // the post when no native row survives.
       return await _reenqueue(entry, task: task);
     } finally {
+      _abortedRekeys.remove(id);
       _retrying.remove(id);
     }
   }
@@ -819,24 +842,36 @@ class Downloader {
       String? taskUrl,
     }) async {
       mainLog.w('Downloader: $reason, marking the download as failed');
+      final currentEntry = ref
+          .read(downloadEntryStateProvider)
+          .getById(progress.id);
+      final currentProgress = ref
+          .read(downloadProgressStateProvider)
+          .getById(progress.id);
+      final hasSibling = _hasSibling(progress.id, entry.dest);
+
       if (extraFile != null) {
         await _deleteFile(extraFile);
       }
-      if (!entry.post.isReserved) {
+      if (!entry.post.isReserved && !hasSibling) {
         // Keeping the bytes would let the platform retry append to them: the
         // worker resumes from whatever length the destination already has.
         await _deleteLocalContent(entry.dest);
       }
       if (_hasNativeTask(progress.id)) {
-        var recordedUrl = taskUrl;
-        if (recordedUrl == null || recordedUrl.isEmpty) {
-          recordedUrl = (await _taskById(progress.id))?.url;
-        }
-        if (recordedUrl != null && recordedUrl.isNotEmpty) {
-          _rejectedUrls[progress.id] = recordedUrl;
+        if (currentEntry.id.isNotEmpty) {
+          var recordedUrl = taskUrl;
+          if (recordedUrl == null || recordedUrl.isEmpty) {
+            recordedUrl = (await _taskById(progress.id))?.url;
+          }
+          if (recordedUrl != null && recordedUrl.isNotEmpty) {
+            _rejectedUrls[progress.id] = recordedUrl;
+          }
         }
         try {
-          await ref.read(nativeDownloaderProvider).remove(progress.id, true);
+          await ref
+              .read(nativeDownloaderProvider)
+              .remove(progress.id, !hasSibling);
         } catch (e, stack) {
           mainLog.e(
             'Downloader: failed to clear rejected task ${progress.id}',
@@ -844,6 +879,11 @@ class Downloader {
             stack,
           );
         }
+      }
+      if (currentEntry.id.isEmpty ||
+          currentProgress.status.isCanceled ||
+          currentProgress.status.isFailed) {
+        return;
       }
       await progressState.update(
         DownloadProgress(
@@ -951,7 +991,7 @@ class Downloader {
         postSidecarProgress.status.isFailed ||
         postSidecarEntry.id.isEmpty) {
       if (!entry.post.isReserved &&
-          postSidecarEntry.id.isNotEmpty &&
+          !_hasSibling(progress.id, entry.dest) &&
           !storage.fileExists(entry.dest)) {
         await deleteDownloadSidecar(root: storage.path, dest: entry.dest);
       }
@@ -1214,6 +1254,22 @@ class Downloader {
         mainLog.e('Downloader: failed to resume $id', e, stack);
       }
 
+      final aborted =
+          _abortedRekeys.remove(id) ||
+          ref.read(downloadEntryStateProvider).getById(id).id.isEmpty ||
+          ref.read(downloadProgressStateProvider).getById(id).status.isCanceled;
+      if (aborted) {
+        if (newId != null) {
+          await ref.read(nativeDownloaderProvider).remove(newId, true);
+        }
+        if (!entry.post.isReserved &&
+            entry.dest.isNotEmpty &&
+            !_hasSibling(id, entry.dest)) {
+          await _deleteLocalContent(entry.dest);
+        }
+        return;
+      }
+
       if (newId == null) {
         // If the task is still running in the background worker while pausing,
         // wait rather than re-enqueuing and destroying partial bytes.
@@ -1238,6 +1294,7 @@ class Downloader {
 
       await reconcileStartedTask(newId, defaultProgress: progress.progress);
     } finally {
+      _abortedRekeys.remove(id);
       _resuming.remove(id);
     }
   }
@@ -1339,6 +1396,11 @@ class Downloader {
       return;
     }
 
+    final rekeying = _resuming.contains(id) || _retrying.contains(id);
+    if (rekeying) {
+      _abortedRekeys.add(id);
+    }
+
     // The task row is left in place: retry() re-enqueues from it, and boot
     // reconciliation reads a canceled row back as canceled.
     await ref.read(nativeDownloaderProvider).cancel(id);
@@ -1366,15 +1428,12 @@ class Downloader {
           ),
         );
 
-    if (wasPaused) {
+    if (wasPaused && !rekeying) {
       final entry = ref.read(downloadEntryStateProvider).getById(id);
-      if (!entry.post.isReserved && entry.dest.isNotEmpty) {
-        final hasSibling = ref
-            .read(downloadEntryStateProvider)
-            .any((it) => it.id != id && it.dest == entry.dest);
-        if (!hasSibling) {
-          await _deleteLocalContent(entry.dest);
-        }
+      if (!entry.post.isReserved &&
+          entry.dest.isNotEmpty &&
+          !_hasSibling(id, entry.dest)) {
+        await _deleteLocalContent(entry.dest);
       }
     }
   }
@@ -1390,25 +1449,35 @@ class Downloader {
     // offered again.
     if (status.isDownloading || status.isPending) return;
 
+    final rekeying = _resuming.contains(id) || _retrying.contains(id);
+    if (rekeying) {
+      _abortedRekeys.add(id);
+    }
+
     _discardEarlyEvent(id);
     final deletePartial =
         status.isPaused &&
         !entry.post.isReserved &&
         entry.dest.isNotEmpty &&
-        !ref
-            .read(downloadEntryStateProvider)
-            .any((it) => it.id != id && it.dest == entry.dest);
+        !_hasSibling(id, entry.dest);
 
-    if (_hasNativeTask(id)) {
+    if (_hasNativeTask(id) && !rekeying) {
       // Also drops the native task row, which would otherwise be read back as
       // a pending download at the next boot.
       await ref.read(nativeDownloaderProvider).remove(id, deletePartial);
     }
-    if (deletePartial) {
+    if (deletePartial && !rekeying) {
       await _deleteLocalContent(entry.dest);
     }
     _rejectedUrls.remove(id);
     await ref.read(downloadEntryStateProvider.notifier).remove(id);
+  }
+
+  bool _hasSibling(String id, String dest) {
+    if (dest.isEmpty) return false;
+    return ref
+        .read(downloadEntryStateProvider)
+        .any((it) => it.id != id && it.dest == dest);
   }
 
   /// Deletes the file behind [entry], keeping its record so the row can still

@@ -14,9 +14,9 @@ import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/media_file.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as path;
-import 'package:sqflite/sqflite.dart' as sqflite;
 
 class UserDownloadsRepo implements DownloadsRepo {
   UserDownloadsRepo({
@@ -351,10 +351,6 @@ class UserDownloadsRepo implements DownloadsRepo {
       'adapt stored download paths',
       () => _adaptEntryDest(entryBox),
     );
-    await _guard(
-      'import native download tasks',
-      () => _migrateProgresses(progressBox),
-    );
     await _guard('initialize the download worker', downloader.initialize);
     await _guard(
       'reconcile download progress',
@@ -411,6 +407,21 @@ Future<String> _downloadDir() async {
   return path.join(downloadPath, 'Boorusphere');
 }
 
+@visibleForTesting
+Future<void> syncDownloadProgresses({
+  required Box<DownloadEntry> entryBox,
+  required Box<DownloadProgress> progressBox,
+  required NativeDownloader nativeDownloader,
+  Future<String?> Function()? downloadDir,
+}) {
+  return _syncProgresses(
+    entryBox,
+    progressBox,
+    nativeDownloader,
+    downloadDir: downloadDir,
+  );
+}
+
 /// Reconciles the persisted progress rows with the native task database.
 ///
 /// Progress is otherwise only written by the downloader callback, which cannot
@@ -419,15 +430,16 @@ Future<String> _downloadDir() async {
 Future<void> _syncProgresses(
   Box<DownloadEntry> entryBox,
   Box<DownloadProgress> progressBox,
-  NativeDownloader downloader,
-) async {
+  NativeDownloader downloader, {
+  Future<String?> Function()? downloadDir,
+}) async {
   final tasks = await downloader.loadTasks();
   if (tasks.isEmpty && entryBox.isEmpty && progressBox.isEmpty) return;
 
   final byId = {for (final task in tasks) task.taskId: task};
   final updates = <String, DownloadProgress>{};
   final orphans = <String>[];
-  final downloadDir = await _downloadDirOrNull();
+  final resolvedDownloadDir = await (downloadDir ?? _downloadDirOrNull)();
 
   // A process death between adding a retried/resumed entry and removing the
   // old one leaves duplicate entries pointing to the same file. Prune superseded
@@ -504,13 +516,18 @@ Future<void> _syncProgresses(
       continue;
     }
 
-    if (!hasEntry && isInFlightTask(task.status)) {
-      // A task that outlived the process which enqueued it, with its entry
-      // never written: the file is still on its way to disk, so the row stays
-      // instead of being dropped as an orphan.
-      mainLog.w(
-        'Downloads: task ${progress.id} is still in flight without an entry',
-      );
+    if (!hasEntry) {
+      if (isInFlightTask(task.status)) {
+        // A task that outlived the process which enqueued it, with its entry
+        // never written: the file is still on its way to disk, so the row
+        // stays instead of being dropped as an orphan.
+        mainLog.w(
+          'Downloads: task ${progress.id} is still in flight without an entry',
+        );
+      } else {
+        orphans.add(progress.id);
+        continue;
+      }
     }
 
     final status = downloadStatusOf(task.status);
@@ -526,7 +543,7 @@ Future<void> _syncProgresses(
         !progress.status.isDownloaded &&
         entry != null &&
         !entry.post.isReserved &&
-        !await _isCompletedFileUsable(downloadDir, entry)) {
+        !await _isCompletedFileUsable(resolvedDownloadDir, entry)) {
       mainLog.w(
         'Downloads: ${entry.dest} is not media, marking the download as failed',
       );
@@ -583,7 +600,7 @@ Future<void> _syncProgresses(
       final status = downloadStatusOf(task.status);
       final usable =
           !status.isDownloaded ||
-          await _isCompletedFileUsable(downloadDir, entry);
+          await _isCompletedFileUsable(resolvedDownloadDir, entry);
       final effectiveStatus = usable ? status : DownloadStatus.failed;
       repaired[entry.id] = DownloadProgress(
         id: entry.id,
@@ -594,7 +611,7 @@ Future<void> _syncProgresses(
       continue;
     }
 
-    final usable = await _isCompletedFileUsable(downloadDir, entry);
+    final usable = await _isCompletedFileUsable(resolvedDownloadDir, entry);
     repaired[entry.id] = DownloadProgress(
       id: entry.id,
       status: usable ? DownloadStatus.downloaded : DownloadStatus.failed,
@@ -711,58 +728,4 @@ int _restoredProgress(Object? raw, DownloadStatus status) {
 int _restoredTimestamp(Object? raw) {
   if (raw is int && raw > 0) return raw;
   return DateTime.now().millisecondsSinceEpoch;
-}
-
-Future<void> _migrateProgresses(Box<DownloadProgress> box) async {
-  const dbName = 'download_tasks.db';
-  if (!(await sqflite.databaseExists(dbName))) {
-    return;
-  }
-
-  sqflite.Database? db;
-  try {
-    db = await sqflite.openReadOnlyDatabase(dbName);
-    final checkTable = await db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='task'",
-    );
-    if (checkTable.isEmpty) {
-      return;
-    }
-
-    final table = await db.query('task');
-    final tasks = <MapEntry<String, DownloadProgress>>[];
-    for (var x in table) {
-      String id = x['task_id'].toString();
-      if (box.keys.contains(id)) {
-        continue;
-      }
-
-      int prog = int.tryParse(x['progress'].toString()) ?? 0;
-      int timestamp = int.tryParse(x['time_created'].toString()) ?? 0;
-      int status = int.tryParse(x['status'].toString()) ?? 0;
-      final progress = DownloadProgress(
-        id: id,
-        status: switch (status) {
-          1 => DownloadStatus.pending,
-          2 => DownloadStatus.downloading,
-          3 => DownloadStatus.downloaded,
-          4 => DownloadStatus.failed,
-          5 => DownloadStatus.canceled,
-          6 => DownloadStatus.paused,
-          _ => DownloadStatus.empty,
-        },
-        progress: prog,
-        timestamp: timestamp,
-      );
-      tasks.add(MapEntry(id, progress));
-    }
-
-    if (tasks.isNotEmpty) {
-      await box.putAll(Map.fromEntries(tasks));
-    }
-  } finally {
-    // Covers the open itself as well: a handle that was already created when
-    // a later call throws still gets closed.
-    await db?.close();
-  }
 }
