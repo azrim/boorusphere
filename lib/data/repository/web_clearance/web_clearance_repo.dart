@@ -100,18 +100,39 @@ class WebClearanceRepo {
     required String userAgent,
     required String cookies,
   }) async {
-    if (host.isEmpty || userAgent.isEmpty || cookies.isEmpty) return;
+    final normalizedHost = host.trim().toLowerCase();
+    if (normalizedHost.isEmpty || userAgent.isEmpty || cookies.isEmpty) return;
     final clearance = WebClearance(userAgent: userAgent, cookies: cookies);
-    _read()[host] = clearance;
-    _memory[host] = clearance;
+    final entries = _read();
+    final staleMemoryKeys = entries.keys
+        .where(
+          (it) => it != normalizedHost && it.toLowerCase() == normalizedHost,
+        )
+        .toList();
+    for (final stale in staleMemoryKeys) {
+      entries.remove(stale);
+      _memory.remove(stale);
+    }
+    entries[normalizedHost] = clearance;
+    _memory[normalizedHost] = clearance;
 
     final target = box;
     if (target == null) return;
     try {
-      await target.put(host, clearance.encode());
-      _memory.remove(host);
+      final staleBoxKeys = target.keys
+          .where(
+            (it) =>
+                '$it' != normalizedHost &&
+                '$it'.toLowerCase() == normalizedHost,
+          )
+          .toList();
+      for (final stale in staleBoxKeys) {
+        await target.delete(stale);
+      }
+      await target.put(normalizedHost, clearance.encode());
+      _memory.remove(normalizedHost);
     } catch (e, stack) {
-      debugPrint('WebClearance: failed to store "$host": $e\n$stack');
+      debugPrint('WebClearance: failed to store "$normalizedHost": $e\n$stack');
     }
   }
 
@@ -126,8 +147,14 @@ class WebClearanceRepo {
     final target = box;
     if (target != null) {
       for (final key in target.keys) {
+        final rawKey = '$key';
+        final normalizedKey = rawKey.trim().toLowerCase();
+        if (normalizedKey.isEmpty) continue;
         final parsed = WebClearance.tryParse(target.get(key));
-        if (parsed != null) entries['$key'] = parsed;
+        if (parsed != null &&
+            (rawKey == normalizedKey || !entries.containsKey(normalizedKey))) {
+          entries[normalizedKey] = parsed;
+        }
       }
     }
     entries.addAll(_memory);

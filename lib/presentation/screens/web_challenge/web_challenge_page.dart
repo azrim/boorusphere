@@ -94,6 +94,7 @@ class _WebChallengePageState extends ConsumerState<WebChallengePage> {
   }
 
   Future<void> _start() async {
+    if (!mounted) return;
     final server = ref.read(serverStateProvider).getById(widget.serverId);
     final homeSite = _validOrigin(server.homepage);
     final apiSite = _validOrigin(server.apiAddress);
@@ -171,6 +172,7 @@ class _WebChallengePageState extends ConsumerState<WebChallengePage> {
     // Read before the first gap: a pop while a cookie is being read leaves the
     // element disposed, and a read after that throws.
     final store = ref.read(webClearanceRepoProvider);
+    final clearanceRevision = ref.read(clearanceRevisionProvider.notifier);
     final apiSite = _apiSite;
 
     try {
@@ -198,7 +200,7 @@ class _WebChallengePageState extends ConsumerState<WebChallengePage> {
       // The image headers bake the UA and the clearance cookies in at build
       // time; without this the thumbnails and the viewer keep presenting the
       // pre-clearance pair after the page closes.
-      if (saved > 0) ref.read(clearanceRevisionProvider.notifier).bump();
+      if (saved > 0) clearanceRevision.bump();
 
       if (!mounted) return;
       if (saved == 0) {

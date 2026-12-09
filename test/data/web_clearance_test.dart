@@ -105,6 +105,38 @@ void main() {
         'cf_clearance=abc',
       );
     });
+
+    test(
+      'normalizes mixed-case host keys so updates do not get shadowed',
+      () async {
+        final box = await Hive.openBox<String>(WebClearanceRepo.key);
+        addTearDown(() async {
+          await Hive.deleteBoxFromDisk(WebClearanceRepo.key);
+        });
+
+        final repo = WebClearanceRepo(box);
+        await repo.save(
+          host: 'Danbooru.Donmai.US',
+          userAgent: 'agent-1',
+          cookies: 'cf_clearance=old',
+        );
+        await repo.save(
+          host: 'danbooru.donmai.us',
+          userAgent: 'agent-2',
+          cookies: 'cf_clearance=new',
+        );
+
+        expect(repo.forHost('danbooru.donmai.us')?.cookies, 'cf_clearance=new');
+        expect(repo.forHost('DANBOORU.DONMAI.US')?.userAgent, 'agent-2');
+
+        final reopened = WebClearanceRepo(box);
+        expect(
+          reopened.forHost('danbooru.donmai.us')?.cookies,
+          'cf_clearance=new',
+        );
+        expect(reopened.forHost('danbooru.donmai.us')?.userAgent, 'agent-2');
+      },
+    );
   });
 
   group('Cloudflare clearance origin and token helpers', () {
