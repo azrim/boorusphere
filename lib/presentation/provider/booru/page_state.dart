@@ -286,19 +286,23 @@ class PageState extends _$PageState {
     final windowChanged = _windowChanged(option, shown);
     final restart =
         option.clear || windowChanged || _feedMode == FeedMode.infinite;
+    final fetchIndex = restart ? 0 : _page;
 
     _fetching = true;
     try {
-      if (restart) _page = 0;
+      // Keep the landed infinite-feed cursor intact across a plain
+      // pull-to-refresh so a failed refresh leaves subsequent appends advancing
+      // from the displayed posts rather than re-fetching page 1.
+      if (option.clear || windowChanged) _page = 0;
 
       state = FetchResult.loading(state.data.copyWith(option: option));
 
-      var result = await _fetchPage(option, server, _page);
+      var result = await _fetchPage(option, server, fetchIndex);
       // The page can be popped while the request is on the wire; the element
       // is gone then and every further write would throw.
       if (!ref.mounted) return;
       var fellBackToFirst = false;
-      if ((result == null || result.posts.isEmpty) && _page > 0) {
+      if ((result == null || result.posts.isEmpty) && fetchIndex > 0) {
         // An empty answer for a deep page only proves that page is past the
         // end (or that every one of its entries is filtered). The window can
         // have shifted under a stale index, so ask for the first page before
@@ -313,11 +317,11 @@ class PageState extends _$PageState {
         // Nothing displayable on the first page. A literal empty response is
         // an empty query; entries the filters removed are a different answer,
         // and the status card names the filter that can bring them back.
-        // Drop stale deep-page posts when the fallback to page 0 also came
-        // back empty so they are never shown labeled as Page 1.
-        if (fellBackToFirst) _page = 0;
+        // Drop stale posts when a fallback or restart came back empty so they
+        // are never shown labeled as Page 1.
+        if (fellBackToFirst || restart) _page = 0;
         state = FetchResult.error(
-          windowChanged || fellBackToFirst
+          windowChanged || fellBackToFirst || restart
               ? _emptyWindow(state.data)
               : _alignPageLabel(state.data),
           error: result == null ? BooruError.empty : BooruError.filtered,
@@ -516,6 +520,9 @@ class PageState extends _$PageState {
           // A step replaces the displayed posts instead of growing a list, so
           // any ceiling an earlier infinite session hit does not apply here.
           limitReached: false,
+          restartSerial: windowChanged
+              ? current.restartSerial + 1
+              : current.restartSerial,
         ),
       );
     } catch (err, stack) {

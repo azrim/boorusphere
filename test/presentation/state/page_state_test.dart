@@ -1373,4 +1373,85 @@ void main() {
       expect(emptied.data.hasPrev, isFalse);
     },
   );
+
+  test(
+    'failed infinite pull-to-refresh keeps landed cursor for subsequent nextPage',
+    () async {
+      final repo = _FakeRepo({
+        0: ParsedPage(posts: [_post(1), _post(2)], rawCount: 2),
+        1: ParsedPage(posts: [_post(3)], rawCount: 1),
+        2: ParsedPage(posts: [_post(4)], rawCount: 1),
+      });
+      final container = _container(
+        repo,
+        window: _Window(limit: 2),
+        mode: FeedMode.infinite,
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(pageStateProvider.notifier);
+
+      await notifier.load();
+      await notifier.nextPage();
+      expect(container.read(pageStateProvider).data.pageIndex, 2);
+      expect(container.read(pageStateProvider).data.posts.map((it) => it.id), [
+        1,
+        2,
+        3,
+      ]);
+
+      repo.failing.add(0);
+      await notifier.load();
+
+      final failed = container.read(pageStateProvider);
+      expect(failed, isA<ErrorFetchResult>());
+      expect(failed.data.pageIndex, 2);
+      expect(failed.data.posts.map((it) => it.id), [1, 2, 3]);
+
+      repo.failing.clear();
+      repo.requested.clear();
+      await notifier.nextPage();
+
+      expect(repo.requested, [2]);
+      expect(container.read(pageStateProvider).data.posts.map((it) => it.id), [
+        1,
+        2,
+        3,
+        4,
+      ]);
+      expect(container.read(pageStateProvider).data.pageIndex, 3);
+    },
+  );
+
+  test(
+    'window change after failed step bumps restartSerial when landing on page 1',
+    () async {
+      final repo = _FakeRepo({
+        0: ParsedPage(posts: [_post(1)], rawCount: 1),
+        1: ParsedPage(posts: [_post(2)], rawCount: 1),
+      });
+      final window = _Window();
+      final container = _container(repo, window: window);
+      addTearDown(container.dispose);
+      final notifier = container.read(pageStateProvider.notifier);
+
+      await notifier.load();
+      final beforeSerial = container.read(pageStateProvider).data.restartSerial;
+
+      repo.failing.add(1);
+      await notifier.nextPage();
+      expect(container.read(pageStateProvider), isA<ErrorFetchResult>());
+
+      await container
+          .read(serverSettingStateProvider.notifier)
+          .setRating(BooruRating.explicit);
+      repo.failing.clear();
+      repo.requested.clear();
+      await notifier.load();
+
+      final landed = container.read(pageStateProvider).data;
+      expect(repo.requested, [0]);
+      expect(landed.pageIndex, 1);
+      expect(landed.restartSerial, greaterThan(beforeSerial));
+    },
+  );
 }
