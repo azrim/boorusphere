@@ -586,6 +586,13 @@ class EnhancedPostViewer extends HookConsumerWidget {
       ]),
       [controller.overlayShownListenable, isDraggingDismiss],
     );
+    final navListenable = useMemoized(
+      () => Listenable.merge([
+        controller.pageListenable,
+        chromeVisibleListenable,
+      ]),
+      [controller.pageListenable, chromeVisibleListenable],
+    );
 
     return PopScope(
       // Back closes the sheet, then resets a zoom, then leaves the viewer.
@@ -839,10 +846,10 @@ class EnhancedPostViewer extends HookConsumerWidget {
                             // Navigation buttons for desktop
                             if (isLargeScreen && !isVerticalMode)
                               ..._buildNavigationButtons(
+                                context,
                                 controller,
                                 isVerticalMode,
-                                chromeVisibleListenable:
-                                    chromeVisibleListenable,
+                                navListenable: navListenable,
                                 surfaceLanded: surfaceLanded,
                                 isDraggingDismiss: isDraggingDismiss,
                                 fullscreen: fullscreen,
@@ -870,73 +877,72 @@ class EnhancedPostViewer extends HookConsumerWidget {
   }
 
   List<Widget> _buildNavigationButtons(
+    BuildContext context,
     PostViewerController controller,
     bool isVerticalMode, {
-    required Listenable chromeVisibleListenable,
+    required Listenable navListenable,
     required bool surfaceLanded,
     required ValueNotifier<bool> isDraggingDismiss,
     required bool fullscreen,
   }) {
-    final navListenable = Listenable.merge([
-      controller.pageListenable,
-      chromeVisibleListenable,
-    ]);
-    final chromeActive =
+    bool isChromeActive() =>
         surfaceLanded &&
         !isDraggingDismiss.value &&
         controller.overlayShownListenable.value &&
         !fullscreen;
 
     return [
-      ListenableBuilder(
-        listenable: navListenable,
-        builder: (context, child) => Positioned(
-          right: 16,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: ChromeVisibility(
-              visible: !controller.isLastPage && chromeActive,
+      Positioned(
+        right: 16,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: ListenableBuilder(
+            listenable: navListenable,
+            builder: (context, child) => ChromeVisibility(
+              visible: !controller.isLastPage && isChromeActive(),
               direction: ChromeHidingDirection.none,
               scale: true,
-              child: IconButton.filledTonal(
-                tooltip: context.t.pagination.next,
-                iconSize: 28,
-                onPressed: () => controller.nextPage(
-                  duration: context.motionDuration(AppMotion.durationMedium),
-                ),
-                icon: Icon(
-                  isVerticalMode
-                      ? Icons.keyboard_arrow_down
-                      : Icons.keyboard_arrow_right,
-                ),
+              child: child!,
+            ),
+            child: IconButton.filledTonal(
+              tooltip: context.t.pagination.next,
+              iconSize: 28,
+              onPressed: () => controller.nextPage(
+                duration: context.motionDuration(AppMotion.durationMedium),
+              ),
+              icon: Icon(
+                isVerticalMode
+                    ? Icons.keyboard_arrow_down
+                    : Icons.keyboard_arrow_right,
               ),
             ),
           ),
         ),
       ),
-      ListenableBuilder(
-        listenable: navListenable,
-        builder: (context, child) => Positioned(
-          left: 16,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: ChromeVisibility(
-              visible: !controller.isFirstPage && chromeActive,
+      Positioned(
+        left: 16,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: ListenableBuilder(
+            listenable: navListenable,
+            builder: (context, child) => ChromeVisibility(
+              visible: !controller.isFirstPage && isChromeActive(),
               direction: ChromeHidingDirection.none,
               scale: true,
-              child: IconButton.filledTonal(
-                tooltip: context.t.pagination.previous,
-                iconSize: 28,
-                onPressed: () => controller.previousPage(
-                  duration: context.motionDuration(AppMotion.durationMedium),
-                ),
-                icon: Icon(
-                  isVerticalMode
-                      ? Icons.keyboard_arrow_up
-                      : Icons.keyboard_arrow_left,
-                ),
+              child: child!,
+            ),
+            child: IconButton.filledTonal(
+              tooltip: context.t.pagination.previous,
+              iconSize: 28,
+              onPressed: () => controller.previousPage(
+                duration: context.motionDuration(AppMotion.durationMedium),
+              ),
+              icon: Icon(
+                isVerticalMode
+                    ? Icons.keyboard_arrow_up
+                    : Icons.keyboard_arrow_left,
               ),
             ),
           ),
@@ -967,20 +973,45 @@ class _PostAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chrome = AppMediaChrome.of(context);
+    final textTheme = context.theme.textTheme;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final titleStyle =
+        context.theme.appBarTheme.titleTextStyle ?? textTheme.titleLarge;
+    final subtitleStyle = textTheme.labelSmall;
+    final titleHeight =
+        textScaler.scale(titleStyle?.fontSize ?? 20) *
+        (titleStyle?.height ?? 1.4);
+    final subtitleHeight =
+        textScaler.scale(subtitleStyle?.fontSize ?? 11) *
+        (subtitleStyle?.height ?? 1.45);
+    // Size the toolbar from the scaled title and subtitle lines so non-linear
+    // Android 14+ text scalers (which clamp kToolbarHeight to 1x) still give
+    // both lines room without clipping.
+    final toolbarHeight = max(
+      kToolbarHeight,
+      (titleHeight +
+              subtitleHeight +
+              DesignTokens.spacingSm +
+              DesignTokens.spacingXs +
+              DesignTokens.spacingSm)
+          .ceilToDouble(),
+    );
+    final labelShadows = [Shadow(color: chrome.labelShadow, blurRadius: 4)];
+
     return Container(
+      padding: const EdgeInsets.only(bottom: DesignTokens.spacingSm),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomLeft,
-          colors: [chrome.scrim, Colors.transparent],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0.0, 0.72, 1.0],
+          colors: [chrome.scrim, chrome.scrimMid, Colors.transparent],
         ),
       ),
       child: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: chrome.foreground,
-        // The title carries two lines, so the toolbar grows with the system
-        // font scale instead of clipping them at the default height.
-        toolbarHeight: MediaQuery.textScalerOf(context).scale(kToolbarHeight),
+        toolbarHeight: toolbarHeight,
         actions: [
           if (onToggleSlideshow != null)
             IconButton(
@@ -1000,7 +1031,7 @@ class _PostAppBar extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(
-                top: DesignTokens.spacingMd,
+                top: DesignTokens.spacingSm,
                 bottom: DesignTokens.spacingXs,
               ),
               child: Row(
@@ -1011,7 +1042,10 @@ class _PostAppBar extends StatelessWidget {
                       // The lightest weight the bundle ships: Geist has no thin,
                       // and the query line has to stay quiet under the artwork's
                       // own edges.
-                      style: const TextStyle(fontWeight: AppTypography.regular),
+                      style: TextStyle(
+                        fontWeight: AppTypography.regular,
+                        shadows: labelShadows,
+                      ),
                     ),
                   ),
                   // The mode is a fact about how the screen behaves, so it is
@@ -1033,8 +1067,9 @@ class _PostAppBar extends StatelessWidget {
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.theme.textTheme.labelSmall?.copyWith(
+              style: subtitleStyle?.copyWith(
                 color: chrome.foreground,
+                shadows: labelShadows,
               ),
             ),
           ],

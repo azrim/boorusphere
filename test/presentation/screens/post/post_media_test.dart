@@ -24,6 +24,7 @@ import 'package:boorusphere/presentation/routes/route_visibility.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
 import 'package:boorusphere/presentation/screens/post/post_media.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
+import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 // The cache manager exposes its own `DownloadProgress`; this test wants the
 // downloads entity of the same name.
 import 'package:cached_network_image/cached_network_image.dart'
@@ -48,6 +49,26 @@ import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interfac
 
 import '../../../utils/hive.dart';
 import '../../../utils/video_player.dart';
+
+class _NonLinearAndroidTextScaler extends TextScaler {
+  const _NonLinearAndroidTextScaler();
+
+  @override
+  double get textScaleFactor => 2.0;
+
+  @override
+  double scale(double fontSize) {
+    if (fontSize >= 30) return fontSize;
+    if (fontSize >= 20) return fontSize * 1.45;
+    return fontSize * 2.0;
+  }
+
+  @override
+  bool operator ==(Object other) => other is _NonLinearAndroidTextScaler;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
 
 class _FakeAppLock extends AppLock {
   @override
@@ -849,6 +870,94 @@ void main() {
       find.byType(DraggableScrollableSheet),
     );
     expect(sheet.controller!.size, closeTo(0.0, 0.01));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('viewer app bar grows under non-linear 2x Android text scaler', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(600, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final taggedPost = imagePost.copyWith(
+      tagsGeneral: const ['tag_one', 'tag_two', 'tag_three'],
+    );
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(600, 1000),
+          textScaler: _NonLinearAndroidTextScaler(),
+        ),
+        child: harness(taggedPost, viewer: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final appBarRect = tester.getRect(find.byType(AppBar));
+    final subtitleRect = tester.getRect(
+      find.text(taggedPost.tagsGeneral.join(' ')),
+    );
+    expect(appBarRect.height, greaterThan(kToolbarHeight));
+    expect(subtitleRect.bottom, lessThanOrEqualTo(appBarRect.bottom));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('large-screen navigation buttons hide during pull-to-dismiss', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(900, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final secondPost = makePost(
+      id: 2,
+      original: 'https://example.test/original2.jpg',
+      sample: 'https://example.test/sample2.jpg',
+    );
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(900, 600)),
+        child: ProviderScope(
+          overrides: [
+            appLockProvider.overrideWith(_FakeAppLock.new),
+            settingsRepoProvider.overrideWithValue(UserSettingsRepo(null)),
+            contentSettingStateProvider.overrideWith(_FakeContentSettings.new),
+            envRepoProvider.overrideWithValue(envRepo),
+            versionRepoProvider.overrideWithValue(versionRepo),
+            fullscreenStateProvider.overrideWith(_FakeFullscreenState.new),
+            mediaCacheProvider.overrideWithValue(_StubMediaCache()),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: EnhancedPostViewer(
+                initial: 0,
+                posts: [imagePost, secondPost],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final nextButtonFinder = find.byIcon(Icons.keyboard_arrow_right);
+    expect(nextButtonFinder, findsOneWidget);
+    final visibilityFinder = find.ancestor(
+      of: nextButtonFinder,
+      matching: find.byType(ChromeVisibility),
+    );
+    expect(tester.widget<ChromeVisibility>(visibilityFinder).visible, isTrue);
+
+    final center = tester.getCenter(find.byType(InteractiveViewer));
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(0, 30));
+    await tester.pump();
+
+    expect(tester.widget<ChromeVisibility>(visibilityFinder).visible, isFalse);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChromeVisibility>(visibilityFinder).visible, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
