@@ -170,12 +170,29 @@ class Boorusphere extends HookConsumerWidget {
       uiSettingStateProvider.select((ui) => ui.flagSecure),
     );
     final appLock = ref.watch(appLockProvider);
-    final backDispatcher = _LockAwareBackButtonDispatcher(
-      isLocked: () => ref.read(appLockProvider).isLocked,
+    final backDispatcher = useMemoized(
+      () => _LockAwareBackButtonDispatcher(
+        isLocked: () => ref.read(appLockProvider).isLocked,
+      ),
+      const [],
     );
     final envRepo = ref.watch(envRepoProvider);
     final cookieJar = ref.watch(cookieJarProvider);
     final router = useMemoized(AppRouter.new);
+    final routerConfig = useMemoized(
+      () => RouterConfig<UrlState>(
+        routeInformationProvider: router.routeInfoProvider(),
+        routeInformationParser: router.defaultRouteParser(),
+        routerDelegate: router.delegate(
+          navigatorObservers: () => [AppRouteObserver(ref), appRouteObserver],
+        ),
+        // Back must not reach the navigator under the lock cover: it would
+        // pop pages the user cannot see, or close the app. The builder sits
+        // above the Router, so a BackButtonListener cannot be used here.
+        backButtonDispatcher: backDispatcher,
+      ),
+      [router, backDispatcher],
+    );
     final messengerKey = useMemoized(
       GlobalKey<ScaffoldMessengerState>.new,
       const [],
@@ -196,7 +213,10 @@ class Boorusphere extends HookConsumerWidget {
           ref.read(appBootStateProvider.notifier).complete();
           initialized.value = true;
           if (problem != null) {
-            _reportBootFailure(context, ref, messengerKey, problem);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!context.mounted) return;
+              _reportBootFailure(context, ref, messengerKey, problem);
+            });
           }
           // The interval check reads stored settings, so it waits for the
           // boxes to be open instead of running during the first frame.
@@ -262,17 +282,7 @@ class Boorusphere extends HookConsumerWidget {
         theme: appTheme.day,
         darkTheme: isMidnight ? appTheme.midnight : appTheme.night,
         themeMode: theme,
-        routerConfig: RouterConfig<UrlState>(
-          routeInformationProvider: router.routeInfoProvider(),
-          routeInformationParser: router.defaultRouteParser(),
-          routerDelegate: router.delegate(
-            navigatorObservers: () => [AppRouteObserver(ref), appRouteObserver],
-          ),
-          // Back must not reach the navigator under the lock cover: it would
-          // pop pages the user cannot see, or close the app. The builder sits
-          // above the Router, so a BackButtonListener cannot be used here.
-          backButtonDispatcher: backDispatcher,
-        ),
+        routerConfig: routerConfig,
         locale: TranslationProvider.of(context).locale.digestedFlutterLocale,
         supportedLocales: AppLocaleUtils.supportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
