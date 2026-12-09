@@ -89,12 +89,28 @@ class SearchBarController extends ChangeNotifier {
   /// trailing space lets the reader start the next tag without adding it to the
   /// last one.
   void appendTags(Iterable<String> tags) {
+    _commitTags(value.toWordList(), tags);
+  }
+
+  /// Appends multi-selected suggestions while replacing any unfinished last word
+  /// that is still being completed.
+  void appendTypedTags(Iterable<String> tags) {
+    if (value.endsWith(' ') || value.trim().isEmpty) {
+      appendTags(tags);
+      return;
+    }
+
+    final current = value.toWordList();
+    final base = current.isEmpty
+        ? const <String>[]
+        : current.take(current.length - 1);
+    _commitTags(base, tags);
+  }
+
+  void _commitTags(Iterable<String> base, Iterable<String> tags) {
     final result = <String>[];
     final seen = <String>{};
-    for (final word in [
-      ...value.toWordList(),
-      ...tags.map((it) => it.trim()),
-    ]) {
+    for (final word in [...base, ...tags.map((it) => it.trim())]) {
       if (word.isEmpty) continue;
       if (seen.add(word.toLowerCase())) result.add(word);
     }

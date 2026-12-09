@@ -74,6 +74,30 @@ void main() {
     expect(controller.value, 'cat_ear touhou ');
   });
 
+  test('appendTypedTags replaces an unfinished single prefix', () {
+    controller.textEditingController.text = 'blue_ar';
+    controller.appendTypedTags(['blue_archive', 'blue_armband']);
+
+    expect(controller.value, 'blue_archive blue_armband ');
+  });
+
+  test(
+    'appendTypedTags replaces only the unfinished last word and deduplicates',
+    () {
+      controller.textEditingController.text = 'cat blue_ar';
+      controller.appendTypedTags(['blue_archive', 'CAT', 'blue_armband']);
+
+      expect(controller.value, 'cat blue_archive blue_armband ');
+    },
+  );
+
+  test('appendTypedTags appends cleanly when ending with a space', () {
+    controller.textEditingController.text = 'cat ';
+    controller.appendTypedTags(['blue_archive']);
+
+    expect(controller.value, 'cat blue_archive ');
+  });
+
   test('clearing query cancels stale in-flight suggestions', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final repo = _FakeRepo();

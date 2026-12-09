@@ -492,7 +492,7 @@ class _Suggestion extends HookConsumerWidget {
     void clearSelected() => selected.value = <String>{};
 
     void addSelected() {
-      searchBar.appendTags(selected.value);
+      searchBar.appendTypedTags(selected.value);
       clearSelected();
     }
 
