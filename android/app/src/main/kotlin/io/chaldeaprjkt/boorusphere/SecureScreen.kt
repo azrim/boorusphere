@@ -16,8 +16,12 @@ import io.flutter.plugin.common.MethodChannel
 object SecureScreen {
     private const val channel = "io.chaldeaprjkt.boorusphere/secure"
 
+    private var channelHandler: MethodChannel? = null
+
     fun setUp(messenger: BinaryMessenger, activity: FlutterFragmentActivity) {
-        MethodChannel(messenger, channel).setMethodCallHandler { call, result ->
+        val methodChannel = MethodChannel(messenger, channel)
+        channelHandler = methodChannel
+        methodChannel.setMethodCallHandler { call, result ->
             if (call.method != "setFlagSecure") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -33,5 +37,10 @@ object SecureScreen {
             }
             result.success(null)
         }
+    }
+
+    fun cleanUp() {
+        channelHandler?.setMethodCallHandler(null)
+        channelHandler = null
     }
 }

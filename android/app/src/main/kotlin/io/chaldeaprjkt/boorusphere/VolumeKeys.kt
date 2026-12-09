@@ -32,6 +32,12 @@ object VolumeKeys {
         }
     }
 
+    fun cleanUp() {
+        channel?.setMethodCallHandler(null)
+        channel = null
+        enabled = false
+    }
+
     /** Returns true when the viewer claimed this key and it must not change the volume. */
     fun handleKeyDown(keyCode: Int): Boolean {
         if (!enabled || !isVolumeKey(keyCode)) return false

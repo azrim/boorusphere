@@ -29,6 +29,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        VolumeKeys.cleanUp()
+        SecureScreen.cleanUp()
         NativeDownloaderBridge.clearCallback(downloaderCallback)
         downloaderCallback = null
         super.cleanUpFlutterEngine(flutterEngine)

@@ -4,11 +4,8 @@ import StorageUtil
 import android.content.Context
 import android.content.Intent
 import android.media.MediaScannerConnection
-import android.net.Uri
-import android.os.Build
 import android.os.Environment
-import androidx.core.content.FileProvider
-import java.io.File
+import io.chaldeaprjkt.boorusphere.downloader.DownloadFileIntent
 
 
 class AndroidStorageUtil(private val context: Context) : StorageUtil {
@@ -27,12 +24,7 @@ class AndroidStorageUtil(private val context: Context) : StorageUtil {
     }
 
     override fun open(filePath: String) {
-        val uri = uriOfPath(filePath)
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, context.contentResolver.getType(uri))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        println(uri)
+        val intent = DownloadFileIntent.validatedFileIntent(context, filePath, null) ?: return
         context.startActivity(intent)
     }
 
@@ -47,18 +39,5 @@ class AndroidStorageUtil(private val context: Context) : StorageUtil {
         val chooser = Intent.createChooser(sendIntent, null)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
-    }
-
-    private fun uriOfPath(path: String): Uri {
-        val file = File(path)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            return FileProvider.getUriForFile(
-                context,
-                context.applicationContext.packageName + ".fileprovider",
-                file
-            )
-        }
-
-        return Uri.fromFile(file)
     }
 }
