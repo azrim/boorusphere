@@ -11,6 +11,8 @@ import io.flutter.embedding.engine.FlutterEngine
 // FlutterFragmentActivity, not FlutterActivity: the biometric prompt is a
 // fragment, and it cannot be shown from a plain activity.
 class MainActivity : FlutterFragmentActivity() {
+    private var downloaderCallback: NativeDownloaderCallback? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -21,11 +23,14 @@ class MainActivity : FlutterFragmentActivity() {
         VolumeKeys.setUp(messenger)
         PinKdf.setUp(messenger)
         NativeDownloader.setUp(messenger, NativeDownloaderImpl(this))
-        NativeDownloaderBridge.setCallback(NativeDownloaderCallback(messenger))
+        val callback = NativeDownloaderCallback(messenger)
+        downloaderCallback = callback
+        NativeDownloaderBridge.setCallback(callback)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        NativeDownloaderBridge.setCallback(null)
+        NativeDownloaderBridge.clearCallback(downloaderCallback)
+        downloaderCallback = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

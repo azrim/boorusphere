@@ -11,8 +11,16 @@ object NativeDownloaderBridge {
     @Volatile
     private var callback: NativeDownloaderCallback? = null
 
+    @Synchronized
     fun setCallback(callback: NativeDownloaderCallback?) {
         this.callback = callback
+    }
+
+    @Synchronized
+    fun clearCallback(expected: NativeDownloaderCallback?) {
+        if (this.callback === expected) {
+            this.callback = null
+        }
     }
 
     fun notifyProgress(taskId: String, status: NativeDownloadStatus, progress: Int) {

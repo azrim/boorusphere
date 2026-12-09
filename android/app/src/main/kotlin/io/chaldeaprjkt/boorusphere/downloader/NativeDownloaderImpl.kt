@@ -16,6 +16,7 @@ import androidx.work.Data
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import org.json.JSONObject
 import java.io.File
@@ -35,6 +36,54 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
         DownloadNotificationHelper.ensureChannel(appContext)
         // Touch the database once so schema migrations run at boot.
         dbHelper.readableDatabase
+        reconcileStaleTasks()
+    }
+
+    private fun reconcileStaleTasks() {
+        for (task in taskDao.loadAllTasks()) {
+            if (task.status != NativeDownloadStatus.RUNNING &&
+                task.status != NativeDownloadStatus.ENQUEUED
+            ) {
+                continue
+            }
+            val workState = workStateOf(task.taskId)
+            when {
+                task.status == NativeDownloadStatus.RUNNING &&
+                    workState == WorkInfo.State.ENQUEUED -> {
+                    taskDao.updateStatusAndProgress(
+                        task.taskId,
+                        NativeDownloadStatus.ENQUEUED,
+                        task.progress,
+                    )
+                }
+
+                workState == WorkInfo.State.CANCELLED -> {
+                    val nextStatus = if (task.resumable) {
+                        NativeDownloadStatus.PAUSED
+                    } else {
+                        NativeDownloadStatus.CANCELED
+                    }
+                    taskDao.updateStatusAndProgress(task.taskId, nextStatus, task.progress)
+                }
+
+                workState == WorkInfo.State.FAILED || workState == null -> {
+                    taskDao.updateStatusAndProgress(
+                        task.taskId,
+                        NativeDownloadStatus.FAILED,
+                        task.progress,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun workStateOf(taskId: String): WorkInfo.State? {
+        return runCatching {
+            WorkManager.getInstance(appContext)
+                .getWorkInfoById(UUID.fromString(taskId))
+                .get(500L, TimeUnit.MILLISECONDS)
+                ?.state
+        }.getOrNull()
     }
 
     override fun enqueue(request: EnqueueDownloadRequest): String? {
@@ -86,10 +135,17 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
 
     override fun cancel(taskId: String) {
         val task = taskDao.loadTask(taskId)
-        if (task != null) {
+        if (task != null && task.status != NativeDownloadStatus.COMPLETE) {
+            val activeWorker = workStateOf(taskId) == WorkInfo.State.RUNNING
             taskDao.updateResumable(taskId, false)
-            if (task.status == NativeDownloadStatus.ENQUEUED) {
-                taskDao.updateStatusAndProgress(taskId, NativeDownloadStatus.CANCELED, task.progress)
+            taskDao.updateStatusAndProgress(taskId, NativeDownloadStatus.CANCELED, task.progress)
+            runCatching {
+                WorkManager.getInstance(appContext).cancelWorkById(UUID.fromString(taskId))
+            }
+            if (!activeWorker ||
+                task.status == NativeDownloadStatus.ENQUEUED ||
+                task.status == NativeDownloadStatus.PAUSED
+            ) {
                 if (task.showNotification) {
                     DownloadNotificationHelper.ensureChannel(appContext)
                     DownloadNotificationHelper.notify(
@@ -108,6 +164,7 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
                     task.progress,
                 )
             }
+            return
         }
         runCatching {
             WorkManager.getInstance(appContext).cancelWorkById(UUID.fromString(taskId))
@@ -115,12 +172,19 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
     }
 
     override fun pause(taskId: String) {
-        val task = taskDao.loadTask(taskId)
+        val task = taskDao.loadTask(taskId) ?: return
+        if (task.status == NativeDownloadStatus.COMPLETE ||
+            task.status == NativeDownloadStatus.FAILED ||
+            task.status == NativeDownloadStatus.CANCELED
+        ) {
+            return
+        }
+        val activeWorker = workStateOf(taskId) == WorkInfo.State.RUNNING
         taskDao.updateResumable(taskId, true)
         runCatching {
             WorkManager.getInstance(appContext).cancelWorkById(UUID.fromString(taskId))
         }
-        if (task != null && task.status == NativeDownloadStatus.ENQUEUED) {
+        if (task.status == NativeDownloadStatus.ENQUEUED || !activeWorker) {
             taskDao.updateStatusAndProgress(taskId, NativeDownloadStatus.PAUSED, task.progress)
             if (task.showNotification) {
                 DownloadNotificationHelper.ensureChannel(appContext)
@@ -218,13 +282,25 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
             currentTaskId = taskId,
             newTaskId = newTaskId,
             status = NativeDownloadStatus.ENQUEUED,
-            progress = task.progress,
+            progress = 0,
             resumable = false,
         )
+        if (task.showNotification) {
+            DownloadNotificationHelper.ensureChannel(appContext)
+            DownloadNotificationHelper.notify(
+                context = appContext,
+                primaryId = task.primaryId,
+                title = fileName.ifEmpty { task.url },
+                status = NativeDownloadStatus.ENQUEUED,
+                progress = 0,
+                intent = null,
+                finalize = false,
+            )
+        }
         NativeDownloaderBridge.notifyProgress(
             newTaskId,
             NativeDownloadStatus.ENQUEUED,
-            task.progress,
+            0,
         )
         WorkManager.getInstance(appContext).enqueue(workRequest)
         return newTaskId

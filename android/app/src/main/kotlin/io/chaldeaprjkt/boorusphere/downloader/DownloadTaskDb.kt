@@ -255,24 +255,32 @@ class DownloadTaskDao(private val dbHelper: DownloadTaskDbHelper) {
         taskId: String,
         status: NativeDownloadStatus,
         progress: Int,
-    ) {
+    ): Int {
         val db = dbHelper.writableDatabase
         val values = ContentValues().apply {
             put(DownloadTaskDbHelper.COL_STATUS, status.raw)
             put(DownloadTaskDbHelper.COL_PROGRESS, progress)
         }
+        val (whereClause, whereArgs) = if (status == NativeDownloadStatus.CANCELED) {
+            "${DownloadTaskDbHelper.COL_TASK_ID} = ?" to arrayOf(taskId)
+        } else {
+            "${DownloadTaskDbHelper.COL_TASK_ID} = ? AND ${DownloadTaskDbHelper.COL_STATUS} != ?" to
+                arrayOf(taskId, NativeDownloadStatus.CANCELED.raw.toString())
+        }
+        var updated = 0
         db.beginTransaction()
         try {
-            db.update(
+            updated = db.update(
                 DownloadTaskDbHelper.TABLE_NAME,
                 values,
-                "${DownloadTaskDbHelper.COL_TASK_ID} = ?",
-                arrayOf(taskId),
+                whereClause,
+                whereArgs,
             )
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
+        return updated
     }
 
     @Synchronized
