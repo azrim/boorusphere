@@ -491,6 +491,116 @@ void main() {
       },
     );
   });
+
+  group('syncDownloadProgresses', () {
+    test(
+      'rejects HTML payload when native task finished with missing progress row',
+      () async {
+        final target = File(p.join(root.path, 'Danbooru', 'bad.jpg'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('<html>blocked</html>');
+        expect(target.existsSync(), isTrue);
+
+        await entryBox.put(
+          'task-html',
+          const DownloadEntry(
+            id: 'task-html',
+            post: post,
+            dest: 'Danbooru/bad.jpg',
+          ),
+        );
+        final downloader = _FakeClearDownloader(
+          onLoadTasks: () async => [
+            NativeDownloadTask(
+              taskId: 'task-html',
+              status: NativeDownloadStatus.complete,
+              progress: 100,
+              url: 'https://example.test/bad.jpg',
+              fileName: 'bad.jpg',
+              savedDir: p.join(root.path, 'Danbooru'),
+              timeCreated: 100,
+            ),
+          ],
+          onRemove: (_, _) async {},
+        );
+
+        await syncDownloadProgresses(
+          entryBox: entryBox,
+          progressBox: progressBox,
+          nativeDownloader: downloader,
+          downloadDir: () async => root.path,
+        );
+
+        expect(progressBox.get('task-html')?.status, DownloadStatus.failed);
+      },
+    );
+
+    test(
+      'accepts valid media, writes sidecar, and prunes terminal orphan progress rows',
+      () async {
+        final mediaFile = File(p.join(root.path, 'Danbooru', 'ok.jpg'))
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
+        expect(mediaFile.existsSync(), isTrue);
+
+        await entryBox.put(
+          'task-ok',
+          const DownloadEntry(
+            id: 'task-ok',
+            post: post,
+            dest: 'Danbooru/ok.jpg',
+          ),
+        );
+        await progressBox.put(
+          'task-orphan',
+          const DownloadProgress(
+            id: 'task-orphan',
+            status: DownloadStatus.downloaded,
+            progress: 100,
+            timestamp: 50,
+          ),
+        );
+
+        final downloader = _FakeClearDownloader(
+          onLoadTasks: () async => [
+            NativeDownloadTask(
+              taskId: 'task-ok',
+              status: NativeDownloadStatus.complete,
+              progress: 100,
+              url: 'https://example.test/ok.jpg',
+              fileName: 'ok.jpg',
+              savedDir: p.join(root.path, 'Danbooru'),
+              timeCreated: 100,
+            ),
+            NativeDownloadTask(
+              taskId: 'task-orphan',
+              status: NativeDownloadStatus.complete,
+              progress: 100,
+              url: 'https://example.test/orphan.jpg',
+              fileName: 'orphan.jpg',
+              savedDir: p.join(root.path, 'Danbooru'),
+              timeCreated: 50,
+            ),
+          ],
+          onRemove: (_, _) async {},
+        );
+
+        await syncDownloadProgresses(
+          entryBox: entryBox,
+          progressBox: progressBox,
+          nativeDownloader: downloader,
+          downloadDir: () async => root.path,
+        );
+
+        expect(progressBox.get('task-ok')?.status, DownloadStatus.downloaded);
+        expect(
+          File(downloadSidecarPath(root.path, 'Danbooru/ok.jpg')).existsSync(),
+          isTrue,
+        );
+        expect(progressBox.containsKey('task-orphan'), isFalse);
+      },
+    );
+  });
 }
 
 class _FakeClearDownloader extends NativeDownloader {

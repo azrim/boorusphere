@@ -112,6 +112,7 @@ class _FakeNativeDownloader extends NativeDownloader {
   Future<void> Function(String taskId, EnqueueDownloadRequest request)?
   onEnqueue;
   Future<String?> Function(String taskId)? onResume;
+  Future<String?> Function(String taskId)? onRetry;
   int _nextId = 1;
 
   void seedTask({
@@ -193,6 +194,10 @@ class _FakeNativeDownloader extends NativeDownloader {
 
   @override
   Future<String?> retry(String taskId) async {
+    final hook = onRetry;
+    if (hook != null) {
+      return hook(taskId);
+    }
     final task = tasks[taskId];
     if (task == null) {
       throw PlatformException(code: 'invalid_task_id');
@@ -1035,6 +1040,270 @@ void main() {
         expect(partialFile.existsSync(), isFalse);
         expect(doneFile.existsSync(), isTrue);
         expect(repo.entries, isEmpty);
+      },
+    );
+  });
+
+  group('Downloader rekey and settlement race guards', () {
+    test(
+      'clear during resume aborts rekeyed task and deletes partial file',
+      () async {
+        const post = Post(
+          id: 20,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/rekey_clear.jpg',
+        );
+        repo.entries['t-rk'] = const DownloadEntry(
+          id: 't-rk',
+          post: post,
+          dest: 'rekey_clear.jpg',
+        );
+        repo.progresses['t-rk'] = const DownloadProgress(
+          id: 't-rk',
+          status: DownloadStatus.paused,
+          progress: 40,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-rk',
+          status: NativeDownloadStatus.paused,
+          url: 'https://cdn.example.test/rekey_clear.jpg',
+          fileName: 'rekey_clear.jpg',
+          savedDir: storage.path,
+          progress: 40,
+        );
+        final partialFile = File(p.join(storage.path, 'rekey_clear.jpg'))
+          ..writeAsBytesSync([1, 2, 3]);
+
+        final gate = Completer<String?>();
+        native.onResume = (_) => gate.future;
+
+        final resuming = downloader().resume(id: 't-rk');
+        await Future<void>.delayed(Duration.zero);
+
+        await downloader().clear(id: 't-rk');
+        native.seedTask(
+          id: 't-rk-new',
+          status: NativeDownloadStatus.enqueued,
+          url: 'https://cdn.example.test/rekey_clear.jpg',
+          fileName: 'rekey_clear.jpg',
+          savedDir: storage.path,
+          progress: 40,
+        );
+        gate.complete('t-rk-new');
+        await resuming;
+
+        expect(container.read(downloadEntryStateProvider), isEmpty);
+        expect(native.tasks.containsKey('t-rk-new'), isFalse);
+        expect(native.removed.any((r) => r.taskId == 't-rk-new'), isTrue);
+        expect(partialFile.existsSync(), isFalse);
+      },
+    );
+
+    test(
+      'cancel during resume aborts rekeyed task and deletes partial file',
+      () async {
+        const post = Post(
+          id: 21,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/rekey_cancel.jpg',
+        );
+        repo.entries['t-rc'] = const DownloadEntry(
+          id: 't-rc',
+          post: post,
+          dest: 'rekey_cancel.jpg',
+        );
+        repo.progresses['t-rc'] = const DownloadProgress(
+          id: 't-rc',
+          status: DownloadStatus.paused,
+          progress: 30,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-rc',
+          status: NativeDownloadStatus.paused,
+          url: 'https://cdn.example.test/rekey_cancel.jpg',
+          fileName: 'rekey_cancel.jpg',
+          savedDir: storage.path,
+          progress: 30,
+        );
+        final partialFile = File(p.join(storage.path, 'rekey_cancel.jpg'))
+          ..writeAsBytesSync([1, 2, 3]);
+
+        final gate = Completer<String?>();
+        native.onResume = (_) => gate.future;
+
+        final resuming = downloader().resume(id: 't-rc');
+        await Future<void>.delayed(Duration.zero);
+
+        await downloader().cancel(id: 't-rc');
+        native.seedTask(
+          id: 't-rc-new',
+          status: NativeDownloadStatus.enqueued,
+          url: 'https://cdn.example.test/rekey_cancel.jpg',
+          fileName: 'rekey_cancel.jpg',
+          savedDir: storage.path,
+          progress: 30,
+        );
+        gate.complete('t-rc-new');
+        await resuming;
+
+        expect(
+          container.read(downloadEntryStateProvider).getById('t-rc').id,
+          't-rc',
+        );
+        expect(
+          container.read(downloadProgressStateProvider).getById('t-rc').status,
+          DownloadStatus.canceled,
+        );
+        expect(native.tasks.containsKey('t-rc-new'), isFalse);
+        expect(partialFile.existsSync(), isFalse);
+      },
+    );
+
+    test(
+      'clear during retry aborts rekeyed task and does not resurrect entry',
+      () async {
+        const post = Post(
+          id: 22,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/rekey_retry.jpg',
+        );
+        repo.entries['t-rr'] = const DownloadEntry(
+          id: 't-rr',
+          post: post,
+          dest: 'rekey_retry.jpg',
+        );
+        repo.progresses['t-rr'] = const DownloadProgress(
+          id: 't-rr',
+          status: DownloadStatus.failed,
+          progress: 0,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-rr',
+          status: NativeDownloadStatus.failed,
+          url: 'https://cdn.example.test/rekey_retry.jpg',
+          fileName: 'rekey_retry.jpg',
+          savedDir: storage.path,
+        );
+
+        final gate = Completer<String?>();
+        native.onRetry = (_) => gate.future;
+
+        final retrying = downloader().retry(id: 't-rr');
+        await Future<void>.delayed(Duration.zero);
+
+        await downloader().clear(id: 't-rr');
+        native.seedTask(
+          id: 't-rr-new',
+          status: NativeDownloadStatus.enqueued,
+          url: 'https://cdn.example.test/rekey_retry.jpg',
+          fileName: 'rekey_retry.jpg',
+          savedDir: storage.path,
+        );
+        gate.complete('t-rr-new');
+        final restarted = await retrying;
+
+        expect(restarted, isFalse);
+        expect(container.read(downloadEntryStateProvider), isEmpty);
+        expect(native.tasks.containsKey('t-rr-new'), isFalse);
+      },
+    );
+
+    test(
+      'clear during settleCompleted size probe does not leave orphan failed progress or delete sibling',
+      () async {
+        final prevOverrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = prevOverrides);
+
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        final headRequested = Completer<void>();
+        final allowHeadResponse = Completer<void>();
+        server.listen((req) async {
+          if (!headRequested.isCompleted) headRequested.complete();
+          await allowHeadResponse.future;
+          if (req.method == 'HEAD') {
+            req.response.statusCode = HttpStatus.methodNotAllowed;
+            await req.response.close();
+            return;
+          }
+          req.response.statusCode = HttpStatus.partialContent;
+          req.response.headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes 0-0/9999',
+          );
+          req.response.add(const [0xFF]);
+          await req.response.close();
+        });
+
+        final url = 'http://127.0.0.1:${server.port}/truncated.jpg';
+        const post = Post(
+          id: 23,
+          serverId: 'danbooru',
+          originalFile: 'https://cdn.example.test/truncated.jpg',
+        );
+        repo.entries['t-settle'] = const DownloadEntry(
+          id: 't-settle',
+          post: post,
+          dest: 'truncated.jpg',
+        );
+        repo.progresses['t-settle'] = const DownloadProgress(
+          id: 't-settle',
+          status: DownloadStatus.downloading,
+          progress: 90,
+          timestamp: 10,
+        );
+        native.seedTask(
+          id: 't-settle',
+          status: NativeDownloadStatus.complete,
+          url: url,
+          fileName: 'truncated.jpg',
+          savedDir: storage.path,
+          progress: 100,
+        );
+        final file = File(p.join(storage.path, 'truncated.jpg'))
+          ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
+
+        final settling = downloader().settleCompleted(
+          const DownloadProgress(
+            id: 't-settle',
+            status: DownloadStatus.downloaded,
+            progress: 100,
+            timestamp: 20,
+          ),
+        );
+
+        await headRequested.future;
+        await container.read(downloadEntryStateProvider.notifier).clear();
+        await container.read(downloadProgressStateProvider.notifier).clear();
+        // A newer entry claiming the same destination must keep its file.
+        await container
+            .read(downloadEntryStateProvider.notifier)
+            .add(
+              const DownloadEntry(
+                id: 't-sibling',
+                post: post,
+                dest: 'truncated.jpg',
+              ),
+            );
+        file.writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0, 0x00]);
+
+        allowHeadResponse.complete();
+        final settled = await settling;
+
+        expect(settled, isFalse);
+        expect(
+          container
+              .read(downloadProgressStateProvider)
+              .getById('t-settle')
+              .status,
+          DownloadStatus.empty,
+        );
+        expect(native.notifications, isEmpty);
+        expect(file.existsSync(), isTrue);
       },
     );
   });
