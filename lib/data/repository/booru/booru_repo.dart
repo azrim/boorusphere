@@ -283,7 +283,10 @@ class BooruRepo implements ImageboardRepo {
       final res = await _request(_withCredentials(parser, url), parser);
       return read(res);
     } catch (e) {
-      _log.d('getTagInfo(${server.name}): optional part unavailable: $e');
+      final detail = e is DioException
+          ? '${e.type} (${e.response?.statusCode})'
+          : e.runtimeType;
+      _log.d('getTagInfo(${server.name}): optional part unavailable: $detail');
       return fallback;
     }
   }

@@ -24,7 +24,7 @@ BooruScanner useBooruScanner(
 
   useEffect(() {
     return scanner.stop;
-  }, keys);
+  }, [scanner]);
 
   return scanner;
 }
@@ -174,7 +174,7 @@ class BooruScanner {
         // whatever the engine calls a post page, and nothing else.
         final head = body is ResponseBody ? await _readHead(body) : '$body';
         if (!parser.isPostPage(head)) {
-          _log.v('Post probe of $probeUrl refused: not a post page');
+          _log.v('Post probe of $testUrl refused: not a post page');
           return _ScanResult.empty;
         }
 

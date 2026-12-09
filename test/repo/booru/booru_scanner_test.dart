@@ -22,6 +22,7 @@ import 'package:boorusphere/utils/logger.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:logging/logging.dart';
 
 import '../../presentation/state/app_version_test.dart';
 import '../../utils/dio.dart';
@@ -599,6 +600,47 @@ void main() async {
         );
         expect(request.uri.toString(), isNot(contains('api_key')));
         expect(request.uri.toString(), isNot(contains('user_id')));
+      }
+    });
+
+    test('never logs query credentials when post probe fails', () async {
+      const host = 'https://gelbooru-leak.test';
+      final previousLevel = Logger.root.level;
+      final messages = <String>[];
+      Logger.root.level = Level.ALL;
+      final sub = Logger.root.onRecord.listen((record) {
+        messages.add('${record.message} ${record.error ?? ''}');
+      });
+      addTearDown(() async {
+        await sub.cancel();
+        Logger.root.level = previousLevel;
+      });
+
+      final client = Dio(BaseOptions(validateStatus: (it) => it == 200))
+        ..httpClientAdapter = _RecordingAdapter(
+          _anubisWall,
+          contentType: _htmlContentType,
+        );
+      addTearDown(() => client.close(force: true));
+
+      final scanner = BooruScanner(
+        parsers: [GelbooruXmlParser()],
+        client: client,
+      );
+      await scanner.scan(
+        const Server(
+          homepage: host,
+          login: 'leak_user',
+          apiKey: 'secret_key_123',
+        ),
+      );
+
+      expect(messages, isNotEmpty);
+      for (final msg in messages) {
+        expect(msg, isNot(contains('secret_key_123')));
+        expect(msg, isNot(contains('leak_user')));
+        expect(msg, isNot(contains('api_key=')));
+        expect(msg, isNot(contains('user_id=')));
       }
     });
   });

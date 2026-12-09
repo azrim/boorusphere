@@ -14,6 +14,7 @@ import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 
 const _server = Server(id: 'Test', homepage: 'https://example.com');
 
@@ -495,6 +496,45 @@ void main() {
       expect(url, contains('user_id=user'));
       expect(url, contains('api_key=secret%20key'));
       expect(adapter.requests.single.headers['Authorization'], isNull);
+    });
+
+    test('never logs query credentials when an optional part fails', () async {
+      const moebooru = Server(
+        id: 'Moebooru',
+        homepage: 'https://moebooru.test',
+        searchUrl: 'post.json?tags={tags}&page={page-num}&limit={post-limit}',
+        login: 'leak_user',
+        apiKey: 'secret_key_123',
+      );
+      final previousLevel = Logger.root.level;
+      final messages = <String>[];
+      Logger.root.level = Level.ALL;
+      final sub = Logger.root.onRecord.listen((record) {
+        messages.add('${record.message} ${record.error ?? ''}');
+      });
+      addTearDown(() async {
+        await sub.cancel();
+        Logger.root.level = previousLevel;
+      });
+
+      final adapter = _TagAdapter({
+        '/tag.json': const _Reply([
+          {'name': 'cat', 'count': 42, 'type': 0},
+        ]),
+        '/tag/related.json': const _Reply('not found', status: 404),
+      });
+
+      final info = await _repo(moebooru, adapter).getTagInfo('cat');
+
+      expect(info.postCount, 42);
+      expect(info.related, isEmpty);
+      expect(messages, isNotEmpty);
+      for (final msg in messages) {
+        expect(msg, isNot(contains('secret_key_123')));
+        expect(msg, isNot(contains('leak_user')));
+        expect(msg, isNot(contains('api_key=')));
+        expect(msg, isNot(contains('user_id=')));
+      }
     });
   });
 }
