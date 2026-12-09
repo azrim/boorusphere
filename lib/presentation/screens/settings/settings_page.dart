@@ -106,10 +106,10 @@ class _HideMedia extends HookConsumerWidget {
     final sharedStorageHandle = ref.watch(sharedStorageHandleProvider);
     final hidden = useState(sharedStorageHandle.cachedIsHidden ?? false);
     final toggleEpoch = useRef(0);
+    final animation = ModalRoute.of(context)?.animation;
 
     useEffect(() {
       var cancelled = false;
-      final animation = ModalRoute.of(context)?.animation;
 
       Future<void> syncFromDisk() async {
         final epoch = toggleEpoch.value;
@@ -136,7 +136,7 @@ class _HideMedia extends HookConsumerWidget {
         cancelled = true;
         animation.removeStatusListener(onStatus);
       };
-    }, [sharedStorageHandle]);
+    }, [sharedStorageHandle, animation]);
 
     return SwitchListTile(
       title: Text(context.t.settings.hideMedia.title),
