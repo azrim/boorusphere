@@ -24,11 +24,15 @@ Future<SharedStorageHandle> provideSharedStorageHandle() async {
 }
 
 class SharedStorageHandle {
-  SharedStorageHandle({required this.downloadPath});
+  SharedStorageHandle({
+    required this.downloadPath,
+    this.requestStoragePermission,
+  });
 
   final String downloadPath;
+  final Future<void> Function()? requestStoragePermission;
 
-  bool _permissionRequested = false;
+  Future<void>? _permissionRequest;
   bool? _cachedIsHidden;
 
   /// Keeps the marker toggles in the order the screen asked for them.
@@ -70,12 +74,14 @@ class SharedStorageHandle {
   /// change in between. The folder check below is what decides, since a denied
   /// permission does not by itself mean the path is unwritable.
   Future<bool> init() async {
-    if (!_permissionRequested) {
-      _permissionRequested = true;
-      final status = await Permission.storage.request();
-      if (!status.isGranted) {
-        mainLog.w('SharedStorageHandle: storage permission not granted');
+    final request = _permissionRequest ??= _requestPermission();
+    try {
+      await request;
+    } catch (e) {
+      if (identical(_permissionRequest, request)) {
+        _permissionRequest = null;
       }
+      mainLog.w('SharedStorageHandle: storage permission request failed', e);
     }
     final dir = Directory(path);
     if (!dir.existsSync()) {
@@ -86,6 +92,18 @@ class SharedStorageHandle {
       }
     }
     return dir.existsSync();
+  }
+
+  Future<void> _requestPermission() async {
+    final override = requestStoragePermission;
+    if (override != null) {
+      await override();
+      return;
+    }
+    final status = await Permission.storage.request();
+    if (!status.isGranted) {
+      mainLog.w('SharedStorageHandle: storage permission not granted');
+    }
   }
 
   Directory createSubDir(String directory) {
