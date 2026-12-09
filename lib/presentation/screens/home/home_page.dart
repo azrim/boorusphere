@@ -116,8 +116,10 @@ class _Home extends HookConsumerWidget {
     final maybePopTimer = useMemoized(
       () => RestartableTimer(maybePopTimeout, () {
         if (context.mounted) allowPop.value = false;
-      }),
+      })..cancel(),
+      const [],
     );
+    useEffect(() => maybePopTimer.cancel, [maybePopTimer]);
 
     return Scaffold(
       key: scaffoldKey,

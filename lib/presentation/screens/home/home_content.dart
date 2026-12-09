@@ -148,7 +148,9 @@ class HomeContent extends HookConsumerWidget {
       ),
       (previous, next) {
         if (previous == next) return;
-        unawaited(ref.read(pageStateProvider.notifier).load());
+        unawaited(
+          ref.read(pageStateProvider.notifier).load(retryFailed: false),
+        );
       },
     );
 
@@ -595,6 +597,7 @@ class HomeContent extends HookConsumerWidget {
                     selectedCount: selectedCount,
                     progress: downloadProgress,
                     onDownload: () async {
+                      if (downloadProgress.value != null) return;
                       final selection = ref.read(postSelectionProvider);
                       final selectedPosts = filteredPosts
                           .where((post) => selection.contains(post.id))
@@ -611,24 +614,24 @@ class HomeContent extends HookConsumerWidget {
                           .map((post) => batchSourceUrlOf(post, quality))
                           .where((url) => url.isNotEmpty)
                           .toList();
+                      if (imageUrls.isEmpty) return;
 
-                      // The permission only gates the notifications, so a denial
-                      // must not keep the batch from running.
-                      await checkNotificationPermission(context);
-                      if (!context.mounted) return;
-
-                      // The bar carries the status: it counts the settled files and
-                      // moves its own progress line while the batch runs.
-                      if (imageUrls.isNotEmpty) {
-                        downloadProgress.value = (
-                          done: 0,
-                          total: imageUrls.length,
-                          fraction: 0,
-                        );
-                      }
+                      // The bar carries the status: mark active before the
+                      // permission prompt gap so double-taps cannot queue two
+                      // concurrent batches.
+                      downloadProgress.value = (
+                        done: 0,
+                        total: imageUrls.length,
+                        fraction: 0,
+                      );
 
                       final BatchDownloadResult result;
                       try {
+                        // The permission only gates the notifications, so a
+                        // denial must not keep the batch from running.
+                        await checkNotificationPermission(context);
+                        if (!context.mounted) return;
+
                         result = await BatchDownloadProvider.download(
                           imageUrls,
                           storage: ref.read(sharedStorageHandleProvider),
