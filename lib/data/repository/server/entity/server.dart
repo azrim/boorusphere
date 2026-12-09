@@ -1,6 +1,5 @@
 import 'package:boorusphere/data/repository/booru/entity/page_option.dart';
 import 'package:boorusphere/presentation/provider/settings/entity/booru_rating.dart';
-import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -44,7 +43,7 @@ abstract class Server with _$Server {
     // An empty query means "no tag filter". Sending a wildcard instead makes
     // some engines (Gelbooru) scan the whole tag table before answering.
     var tags = query;
-    if (searchUrl.toUri().queryParameters.containsKey('offset')) {
+    if (RegExp(r'(?:[?&])offset=').hasMatch(searchUrl)) {
       // Szurubooru has exclusive-way (but still same shit) of rating
       tags += ' ${_szuruRateString(option.searchRating)}';
     } else if (searchUrl.contains('api/v1/json/search') || _ratingIsAPlainTag) {
@@ -52,7 +51,7 @@ abstract class Server with _$Server {
       // either board reads `rating:safe` as a literal tag nothing carries,
       // which answered every Paheal search — the empty browse included — with
       // zero posts.
-      tags = tags.replaceAll(RegExp(r'\brating:\S+'), '');
+      tags = tags.replaceAll(RegExp(r'(?:^|\s)-?rating:\S+'), ' ');
     } else {
       tags += ' ${_rateString(option.searchRating)}';
     }

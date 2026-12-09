@@ -228,5 +228,40 @@ void main() {
       );
       expect(server.postUrlOf(42), 'https://danbooru.donmai.us/posts/42');
     });
+
+    test('searchUrlOf handles literal percent characters without throwing', () {
+      const server = Server(
+        homepage: 'https://custom.test',
+        searchUrl:
+            'search?tags={tags}&pattern=%25%foo%&page={page-id}&limit={post-limit}',
+      );
+      const option = PageOption(query: 'cat', searchRating: BooruRating.all);
+
+      final url = server.searchUrlOf(option, page: 0);
+      expect(url, contains('tags=cat'));
+      expect(url, contains('pattern=%25%foo%'));
+    });
+
+    test('philomena and paheal strip negated rating qualifiers cleanly', () {
+      const philomena = Server(
+        homepage: 'https://test.philomena.org',
+        searchUrl:
+            'api/v1/json/search/images?q={tags}&per_page={post-limit}&page={page-num}',
+      );
+      const paheal = Server(
+        homepage: 'https://rule34.paheal.net',
+        searchUrl:
+            'api/danbooru/find_posts?tags={tags}&limit={post-limit}&page={page-num}',
+      );
+      const option = PageOption(
+        query: '-rating:explicit test',
+        searchRating: BooruRating.all,
+      );
+
+      final philoUrl = philomena.searchUrlOf(option, page: 0);
+      final pahealUrl = paheal.searchUrlOf(option, page: 0);
+      expect(philoUrl, contains('q=test&'));
+      expect(pahealUrl, contains('tags=test&'));
+    });
   });
 }
