@@ -237,6 +237,43 @@ void main() {
       await pending;
 
       expect(container.read(suggestionCacheProvider).get('S', 'cat'), isNull);
+      expect(container.read(suggestionStateProvider).data, isEmpty);
+    },
+  );
+
+  test(
+    'in-flight suggestion after server deletion is dropped and resets last word',
+    () async {
+      final repo = _FakeRepo(const {
+        'cat': [Suggestion('old_cat', 5)],
+      });
+      final servers = _FakeServerState();
+      final container = ProviderContainer(
+        overrides: [
+          serverStateProvider.overrideWith(() => servers),
+          tagsBlockerStateProvider.overrideWith(_FakeTagsBlocker.new),
+          suggestionStateProvider.overrideWith(
+            () => SuggestionState(session: const SearchSession(serverId: 'S')),
+          ),
+          imageboardRepoProvider(_server).overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(
+        suggestionStateProvider,
+        (_, _) {},
+        fireImmediately: true,
+      );
+
+      final notifier = container.read(suggestionStateProvider.notifier);
+      final pending = notifier.get('cat');
+      servers.replace(const []);
+      await notifier.get('cat');
+      repo.gate.complete();
+      await pending;
+
+      expect(container.read(suggestionCacheProvider).get('S', 'cat'), isNull);
+      expect(container.read(suggestionStateProvider).data, isEmpty);
     },
   );
 }

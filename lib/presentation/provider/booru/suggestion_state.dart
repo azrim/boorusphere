@@ -75,6 +75,7 @@ class SuggestionState extends _$SuggestionState {
 
     final server = ref.read(serverStateProvider).getById(session.serverId);
     if (server == Server.empty) {
+      _lastWord = word;
       state = const FetchResult.data([]);
       return;
     }
@@ -101,13 +102,16 @@ class SuggestionState extends _$SuggestionState {
           .read(imageboardRepoProvider(server))
           .getSuggestion(word);
       final suggestions = res.toList();
-      // The search bar can close or the server can be edited while the answer is
-      // on the wire. Only cache answers whose server still matches what was
-      // asked, and bail out before touching a disposed element.
+      // The search bar can close or the server can be edited or removed while
+      // the answer is on the wire. Only cache and publish answers whose server
+      // still matches what was asked, and bail out before touching a disposed
+      // element.
       if (!ref.mounted) return;
-      if (ref.read(serverStateProvider).getById(server.id) == server) {
-        cache.put(server.id, word, suggestions);
+      final currentServer = ref.read(serverStateProvider).getById(server.id);
+      if (currentServer != server) {
+        return;
       }
+      cache.put(server.id, word, suggestions);
       if (word != _lastWord) return;
 
       _publish(suggestions, word, server);
