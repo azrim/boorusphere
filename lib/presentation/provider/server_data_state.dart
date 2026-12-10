@@ -18,10 +18,10 @@ class ServerState extends _$ServerState {
   ServerSettingState get settings =>
       ref.read(serverSettingStateProvider.notifier);
 
-  Future<void> populate() async {
+  Future<void> populate({bool seedDefaults = true}) async {
     final serverSetting = ref.read(serverSettingStateProvider);
     final repo = ref.read(serverRepoProvider);
-    await repo.populate();
+    await repo.populate(seedDefaults: seedDefaults);
     state = repo.servers;
 
     // An empty or stale id would leave the home session pointing at a server

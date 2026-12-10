@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
@@ -27,6 +28,7 @@ class AppRouteObserver extends AutoRouterObserver {
   void _setLastActiveServer(String id) {
     final lastActive = ref.read(serverSettingStateProvider).lastActiveId;
     if (id.isEmpty || lastActive == id) return;
+    if (!ref.read(serverStateProvider).any((it) => it.id == id)) return;
 
     ref.read(serverSettingStateProvider.notifier).setLastActiveId(id);
   }

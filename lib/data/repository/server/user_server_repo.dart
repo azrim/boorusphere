@@ -308,11 +308,13 @@ class UserServerRepo implements ServerRepo {
   }
 
   @override
-  Future<void> populate() async {
+  Future<void> populate({bool seedDefaults = true}) async {
     if (_defaults.isEmpty) return;
 
     if (box.isEmpty) {
-      await box.putAll(_defaults);
+      if (seedDefaults) {
+        await box.putAll(_defaults);
+      }
     } else {
       await _migrateKeys();
       await _healOutdatedEntries();

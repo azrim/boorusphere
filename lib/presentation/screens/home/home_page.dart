@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:async/async.dart';
 import 'package:auto_route/auto_route.dart';
+import 'package:boorusphere/data/repository/version/entity/app_version.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/booru/page_state.dart';
 import 'package:boorusphere/presentation/provider/booru/suggestion_state.dart';
 import 'package:boorusphere/presentation/provider/post_selection_provider.dart';
+import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
+import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/home_drawer.dart';
 import 'package:boorusphere/presentation/screens/home/home_content.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_bar.dart';
@@ -46,9 +51,10 @@ class HomePage extends HookConsumerWidget {
 
     useEffect(() {
       SchedulerBinding.instance.addPostFrameCallback((timeStamp) async {
-        if (envRepo.appVersion.isNewerThan(appStateRepo.version)) {
+        final previousVersion = appStateRepo.version;
+        if (envRepo.appVersion.isNewerThan(previousVersion)) {
           await appStateRepo.storeVersion(envRepo.appVersion);
-          if (context.mounted) {
+          if (previousVersion != AppVersion.zero && context.mounted) {
             WhatsNewBottomSheet.show(context);
           }
         }
@@ -99,6 +105,36 @@ class _Home extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(searchSessionProvider);
+    final servers = ref.watch(serverStateProvider);
+    final redirecting = useRef(false);
+    useEffect(() {
+      if (servers.isEmpty ||
+          servers.any((it) => it.id == session.serverId) ||
+          redirecting.value) {
+        return null;
+      }
+      redirecting.value = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        final currentServers = ref.read(serverStateProvider);
+        if (currentServers.isEmpty ||
+            currentServers.any((it) => it.id == session.serverId)) {
+          redirecting.value = false;
+          return;
+        }
+        final lastActiveId = ref.read(serverSettingStateProvider).lastActiveId;
+        final fallbackId = currentServers.any((it) => it.id == lastActiveId)
+            ? lastActiveId
+            : currentServers.first.id;
+        unawaited(
+          context.router.replaceAll([
+            HomeRoute(session: SearchSession(serverId: fallbackId)),
+          ]),
+        );
+      });
+      return null;
+    }, [servers, session.serverId]);
+
     final searchBar = ref.watch(searchBarControllerProvider(session));
     // Selection is a layer of state like the open search bar: Back unwinds it
     // before it leaves the screen.
@@ -124,12 +160,12 @@ class _Home extends HookConsumerWidget {
     return Scaffold(
       key: scaffoldKey,
       extendBody: true,
-      drawer: HomeDrawer(maxWidth: drawerWidth),
+      drawer: servers.isEmpty ? null : HomeDrawer(maxWidth: drawerWidth),
       // The whole width is draggable while the search bar is closed. A narrow
       // edge zone loses the gesture race to the system back gesture on
       // gesture-nav devices, so the drawer could not be swiped open at all;
       // the grid has no competing horizontal drag to lose here.
-      drawerEdgeDragWidth: searchBar.isOpen
+      drawerEdgeDragWidth: (searchBar.isOpen || servers.isEmpty)
           ? 0
           : MediaQuery.sizeOf(context).width,
       body: StyledOverlayRegion(

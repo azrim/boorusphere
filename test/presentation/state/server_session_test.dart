@@ -34,6 +34,28 @@ void main() {
   }
 
   group('session after a boot without servers', () {
+    test(
+      'populate with seedDefaults false leaves a fresh install empty',
+      () async {
+        const preset = Server(id: 'Preset', homepage: 'https://preset.test');
+        final ref = ProviderContainer(
+          overrides: [
+            defaultServersProvider.overrideWithValue({preset.key: preset}),
+          ],
+        );
+        addTearDown(ref.dispose);
+        ref.setupTestFor(serverStateProvider);
+        ref.setupTestFor(serverSettingStateProvider);
+
+        await ref
+            .read(serverStateProvider.notifier)
+            .populate(seedDefaults: false);
+
+        expect(ref.read(serverStateProvider), isEmpty);
+        expect(ref.read(serverSettingStateProvider).lastActiveId, '');
+      },
+    );
+
     test('the first server added becomes the active one', () async {
       final ref = emptyBoot();
       addTearDown(ref.dispose);

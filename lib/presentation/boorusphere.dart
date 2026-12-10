@@ -66,7 +66,9 @@ class Boorusphere extends HookConsumerWidget {
   }) async {
     BootProblem? problem;
     try {
-      await ref.read(serverStateProvider.notifier).populate();
+      await ref
+          .read(serverStateProvider.notifier)
+          .populate(seedDefaults: false);
     } catch (e, stack) {
       mainLog.e('Boot: failed to load the server list', e, stack);
       problem = BootProblem.servers;
@@ -140,18 +142,18 @@ class Boorusphere extends HookConsumerWidget {
       actionLabel: retryable ? t.retry : null,
       onAction: retryable
           ? () {
-              ref.read(serverStateProvider.notifier).populate().catchError((
-                Object error,
-                StackTrace stack,
-              ) {
-                mainLog.e(
-                  'Boot: retrying the server list failed',
-                  error,
-                  stack,
-                );
-                if (!context.mounted) return;
-                _reportBootFailure(context, ref, messenger, problem);
-              });
+              ref
+                  .read(serverStateProvider.notifier)
+                  .populate(seedDefaults: false)
+                  .catchError((Object error, StackTrace stack) {
+                    mainLog.e(
+                      'Boot: retrying the server list failed',
+                      error,
+                      stack,
+                    );
+                    if (!context.mounted) return;
+                    _reportBootFailure(context, ref, messenger, problem);
+                  });
             }
           : null,
     );

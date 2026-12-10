@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/booru/page_state.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
+import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/drawer_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_section_header.dart';
@@ -61,7 +65,12 @@ class DrawerServerSection extends ConsumerWidget {
                 },
                 onEdit: () =>
                     pushFromDrawer(context, ServerEditorRoute(server: server)),
-                onRemove: () => _removeServer(context, ref, server),
+                onRemove: () => _removeServer(
+                  context,
+                  ref,
+                  server,
+                  wasActive: server.id == activeServer.id,
+                ),
               );
             }),
             DrawerTile(
@@ -85,8 +94,9 @@ class DrawerServerSection extends ConsumerWidget {
 Future<void> _removeServer(
   BuildContext context,
   WidgetRef ref,
-  Server server,
-) async {
+  Server server, {
+  required bool wasActive,
+}) async {
   final confirmed = await confirmDestructive(
     context,
     title: context.t.remove,
@@ -100,7 +110,23 @@ Future<void> _removeServer(
   } on Exception {
     if (!context.mounted) return;
     showToast(context, context.t.servers.removeLastError);
+    return;
   }
+
+  if (!wasActive || !context.mounted) return;
+  final remaining = ref.read(serverStateProvider);
+  if (remaining.isEmpty) return;
+
+  final lastActiveId = ref.read(serverSettingStateProvider).lastActiveId;
+  final fallbackId = remaining.any((it) => it.id == lastActiveId)
+      ? lastActiveId
+      : remaining.first.id;
+  Scaffold.maybeOf(context)?.closeDrawer();
+  unawaited(
+    context.router.replaceAll([
+      HomeRoute(session: SearchSession(serverId: fallbackId)),
+    ]),
+  );
 }
 
 class _ManageServersButton extends StatelessWidget {
@@ -220,7 +246,7 @@ class _ServerRow extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 server.name,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.theme.textTheme.bodyMedium
                                     ?.copyWith(

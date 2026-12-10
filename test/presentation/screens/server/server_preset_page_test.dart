@@ -220,7 +220,7 @@ class _MemoryServerRepo implements ServerRepo {
   Iterable<Server> get servers => _saved.values.toList();
 
   @override
-  Future<void> populate() async {}
+  Future<void> populate({bool seedDefaults = true}) async {}
 
   @override
   Future<void> add(Server data) async {
