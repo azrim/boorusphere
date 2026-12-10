@@ -55,6 +55,92 @@ class BooruEngine {
   final String postUrl;
 }
 
+/// Normalizes user-entered server addresses by trimming whitespace, collapsing
+/// duplicate scheme prefixes, prepending `https://` for bare hosts, and
+/// stripping trailing slashes.
+String normalizeServerAddress(String raw) {
+  var value = raw.trim();
+  if (value.isEmpty) return '';
+
+  final duplicateScheme = RegExp(
+    r'^https?://(?=https?://)',
+    caseSensitive: false,
+  );
+  while (duplicateScheme.hasMatch(value)) {
+    value = value.replaceFirst(duplicateScheme, '');
+  }
+
+  if (!value.contains('://')) {
+    value = 'https://$value';
+  }
+
+  while (value.endsWith('/') && !value.endsWith('://')) {
+    value = value.substring(0, value.length - 1);
+  }
+  return value;
+}
+
+/// Whether [host] refers to a loopback or private-network address.
+bool isPrivateServerHost(String host) {
+  final normalized = host.toLowerCase();
+  if (normalized == '::1' || normalized == 'localhost') return true;
+  final addr = normalized.replaceAll(RegExp(r'[\[\]]'), '');
+  final parts = addr.split('.');
+  if (parts.length != 4) return false;
+  final first = int.tryParse(parts[0]);
+  final second = int.tryParse(parts[1]);
+  if (first == null || second == null) return false;
+  if (first == 10 || first == 127 || first == 0) return true;
+  if (first == 172 && second >= 16 && second <= 31) return true;
+  if (first == 192 && second == 168) return true;
+  return false;
+}
+
+/// Validates a server homepage or API address, accepting bare hosts.
+String? validateServerAddress(BuildContext context, String? value) {
+  final normalized = normalizeServerAddress(value ?? '');
+  if (normalized.isEmpty || normalized.contains(RegExp(r'\s'))) {
+    return context.t.servers.addrError;
+  }
+  final uri = Uri.tryParse(normalized);
+  if (uri == null ||
+      (uri.scheme != 'http' && uri.scheme != 'https') ||
+      !uri.hasAuthority ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty) {
+    return context.t.servers.addrError;
+  }
+  if (isPrivateServerHost(uri.host)) {
+    return context.t.servers.addrLocal;
+  }
+  if (!uri.host.contains('.')) {
+    return context.t.servers.addrError;
+  }
+  return null;
+}
+
+String _describeParser(String parserId, BuildContext context) {
+  if (parserId.isEmpty) return context.t.auto;
+  for (final engine in booruEngines) {
+    if (engine.searchParserId == parserId ||
+        engine.suggestionParserId == parserId) {
+      return engine.name;
+    }
+  }
+  return parserId.replaceFirst(RegExp(r'\.(json|xml|autocomplete)$'), '');
+}
+
+String _scanFailureMessage(ScanFailureReason reason, BuildContext context) {
+  return switch (reason) {
+    ScanFailureReason.cloudflareChallenge =>
+      context.t.servers.scanFailedChallenge,
+    ScanFailureReason.authRequired => context.t.servers.scanFailedAuth,
+    ScanFailureReason.unreachable => context.t.servers.scanFailedUnreachable,
+    ScanFailureReason.none ||
+    ScanFailureReason.noEngine => context.t.servers.scanFailed,
+  };
+}
+
 /// Available booru engine types
 const booruEngines = <BooruEngine>[
   BooruEngine(
@@ -167,9 +253,12 @@ class ServerAddPage extends HookConsumerWidget {
     final mode = useState(_AddMode.scan);
     final selectedEngine = useState<BooruEngine?>(null);
     final profileName = useTextEditingController();
-    final siteUrl = useTextEditingController(text: 'https://');
+    final siteUrl = useTextEditingController();
     final useApiAddr = useState(false);
-    final apiAddr = useTextEditingController(text: 'https://');
+    final apiAddr = useTextEditingController();
+    useListenable(profileName);
+    useListenable(siteUrl);
+    useListenable(apiAddr);
     final login = useTextEditingController();
     final apiKey = useTextEditingController();
     final profileNameFocus = useFocusNode();
@@ -190,54 +279,21 @@ class ServerAddPage extends HookConsumerWidget {
       ref.watch(booruParsersProvider),
     );
 
-    bool isPrivateIp(String host) {
-      if (host == '::1') return true;
-      if (host == 'localhost') return true;
-      final addr = host.replaceAll(RegExp(r'[\[\]]'), '');
-      final parts = addr.split('.');
-      if (parts.length != 4) return false;
-      final first = int.tryParse(parts[0]);
-      final second = parts.length > 1 ? int.tryParse(parts[1]) : null;
-      if (first == null) return false;
-      if (first == 10) return true;
-      if (first == 127) return true;
-      if (first == 0) return true;
-      if (first == 172 && second != null && second >= 16 && second <= 31) {
-        return true;
-      }
-      if (first == 192 && second == 168) return true;
-      return false;
-    }
+    String? validateAddress(String? value) =>
+        validateServerAddress(context, value);
 
-    validateAddress(String? value) {
-      if (value == null || value.trim().isEmpty) {
-        return context.t.servers.addrError;
-      }
-      if (!value.contains(RegExp(r'https?://.+\..+'))) {
-        return context.t.servers.addrError;
-      }
-      final uri = Uri.tryParse(value);
-      if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
-        return context.t.servers.addrError;
-      }
-      if (uri.userInfo.isNotEmpty) {
-        return context.t.servers.addrError;
-      }
-      if (isPrivateIp(uri.host)) {
-        return context.t.servers.addrLocal;
-      }
-      return null;
-    }
-
-    validateName(String? value) {
+    String? validateName(String? value) {
       if (value == null || value.trim().isEmpty) {
         return context.t.servers.nameError;
       }
       return null;
     }
 
-    String normalizeAddress(String raw) =>
-        raw.trim().replaceFirst(RegExp(r'/+$'), '');
+    final canSubmitManual =
+        selectedEngine.value != null &&
+        validateName(profileName.text) == null &&
+        validateAddress(siteUrl.text) == null &&
+        (!useApiAddr.value || validateAddress(apiAddr.text) == null);
 
     /// Credentials are part of the request itself: a booru that gates its API
     /// answers nothing until the key is attached. Manual mode rebuilds the whole
@@ -257,8 +313,8 @@ class ServerAddPage extends HookConsumerWidget {
       server.value = withCredentials(
         Server(
           id: profileName.text.trim(),
-          homepage: normalizeAddress(siteUrl.text),
-          apiAddr: useApiAddr.value ? normalizeAddress(apiAddr.text) : '',
+          homepage: normalizeServerAddress(siteUrl.text),
+          apiAddr: useApiAddr.value ? normalizeServerAddress(apiAddr.text) : '',
           searchUrl: engine.searchQuery,
           tagSuggestionUrl: engine.suggestionQuery,
           postUrl: engine.postUrl,
@@ -293,11 +349,11 @@ class ServerAddPage extends HookConsumerWidget {
       // account typed now to the host the scan asked about, then send that key
       // there with the first request.
       final name = profileName.text.trim();
-      final url = normalizeAddress(siteUrl.text);
+      final url = normalizeServerAddress(siteUrl.text);
       final base = Server(
         id: name,
         homepage: url,
-        apiAddr: useApiAddr.value ? normalizeAddress(apiAddr.text) : '',
+        apiAddr: useApiAddr.value ? normalizeServerAddress(apiAddr.text) : '',
         login: login.text.trim(),
         apiKey: apiKey.text.trim(),
       );
@@ -388,7 +444,10 @@ class ServerAddPage extends HookConsumerWidget {
           ? profileNameFocus
           : validateAddress(siteUrl.text) != null
           ? siteUrlFocus
-          : apiAddrFocus;
+          : useApiAddr.value
+          ? apiAddrFocus
+          : null;
+      if (target == null) return;
       target.requestFocus();
       final targetContext = target.context;
       if (targetContext != null) {
@@ -456,7 +515,140 @@ class ServerAddPage extends HookConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: DesignTokens.spacingSm),
-                    if (mode.value == _AddMode.scan)
+                    SectionHeading(context.t.servers.title),
+                    SectionSurface(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(DesignTokens.spacingSm),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (mode.value == _AddMode.manual) ...[
+                                DropdownButtonFormField<BooruEngine>(
+                                  initialValue: selectedEngine.value,
+                                  borderRadius: BorderRadius.circular(
+                                    DesignTokens.radiusXl,
+                                  ),
+                                  dropdownColor:
+                                      AppSurfacePolicy.of(context).flat
+                                      ? context.colorScheme.surface
+                                      : context.colorScheme.surfaceContainer,
+                                  elevation: AppSurfacePolicy.of(context).flat
+                                      ? 0
+                                      : DesignTokens.elevationOverlay.toInt(),
+                                  decoration: flatFieldDecoration(
+                                    context,
+                                    label: context.t.servers.engineType,
+                                  ),
+                                  items: booruEngines.map((engine) {
+                                    return DropdownMenuItem(
+                                      value: engine,
+                                      child: Text(engine.name),
+                                    );
+                                  }).toList(),
+                                  onChanged: (engine) {
+                                    selectedEngine.value = engine;
+                                    updateServer();
+                                  },
+                                  validator: (value) {
+                                    if (value == null) {
+                                      return context.t.servers.engineRequired;
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: DesignTokens.spacingSm),
+                              ],
+                              Semantics(
+                                label: context.t.servers.profileName,
+                                child: TextFormField(
+                                  controller: profileName,
+                                  focusNode: profileNameFocus,
+                                  enableIMEPersonalizedLearning: !imeIncognito,
+                                  decoration: flatFieldDecoration(
+                                    context,
+                                    label: context.t.servers.profileName,
+                                    hint: context.t.servers.profileNameHint,
+                                  ),
+                                  validator: validateName,
+                                  onChanged: (_) {
+                                    resetScan();
+                                    updateServer();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(height: DesignTokens.spacingSm),
+                              Semantics(
+                                label: context.t.servers.homepage,
+                                child: TextFormField(
+                                  controller: siteUrl,
+                                  focusNode: siteUrlFocus,
+                                  keyboardType: TextInputType.url,
+                                  autocorrect: false,
+                                  enableIMEPersonalizedLearning: !imeIncognito,
+                                  decoration: flatFieldDecoration(
+                                    context,
+                                    label: context.t.servers.homepage,
+                                    hint: context.t.servers.homepageHint,
+                                  ),
+                                  validator: validateAddress,
+                                  onChanged: (_) {
+                                    resetScan();
+                                    updateServer();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(height: DesignTokens.spacingSm),
+                              // The same opt-in as the editor's, in the one
+                              // row shape: its tick now lines up with the field
+                              // above it instead of stepping in another 12 dp.
+                              BlockCheckboxTile(
+                                value: useApiAddr.value,
+                                title: context.t.servers.useCustomApi,
+                                subtitle: context.t.servers.useCustomApiDesc,
+                                onChanged: (isChecked) {
+                                  // Which address the scan probed is decided
+                                  // here, so the result it wrote belongs to the
+                                  // opt-in as it was when the scan ran.
+                                  useApiAddr.value = isChecked;
+                                  resetScan();
+                                  updateServer();
+                                },
+                              ),
+                              if (useApiAddr.value) ...[
+                                const SizedBox(height: DesignTokens.spacingSm),
+                                Semantics(
+                                  label: context.t.servers.apiAddr,
+                                  child: TextFormField(
+                                    controller: apiAddr,
+                                    focusNode: apiAddrFocus,
+                                    keyboardType: TextInputType.url,
+                                    autocorrect: false,
+                                    enableIMEPersonalizedLearning:
+                                        !imeIncognito,
+                                    decoration: flatFieldDecoration(
+                                      context,
+                                      label: context.t.servers.apiAddr,
+                                      hint: context.t.servers.apiAddrHint,
+                                    ),
+                                    validator: validateAddress,
+                                    onChanged: (_) {
+                                      // Same as the opt-in above: this address is
+                                      // where the engine was looked for, so a new
+                                      // one asks for a scan of its own.
+                                      resetScan();
+                                      updateServer();
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (mode.value == _AddMode.scan) ...[
+                      const SizedBox(height: DesignTokens.spacingSm),
                       SectionSurface(
                         children: [
                           Padding(
@@ -508,13 +700,14 @@ class ServerAddPage extends HookConsumerWidget {
                                           context,
                                         ).primary,
                                         message: context.t.servers.scanResult(
-                                          search: result.searchParserId.isEmpty
-                                              ? context.t.auto
-                                              : result.searchParserId,
-                                          suggestion:
-                                              result.suggestionParserId.isEmpty
-                                              ? context.t.auto
-                                              : result.suggestionParserId,
+                                          search: _describeParser(
+                                            result.searchParserId,
+                                            context,
+                                          ),
+                                          suggestion: _describeParser(
+                                            result.suggestionParserId,
+                                            context,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -522,10 +715,19 @@ class ServerAddPage extends HookConsumerWidget {
                                       const SizedBox(
                                         height: DesignTokens.spacingMd,
                                       ),
-                                      _ScanNotice(
-                                        icon: Icons.error_outline,
-                                        color: AppActionRoles.of(context).error,
-                                        message: context.t.servers.scanFailed,
+                                      ValueListenableBuilder<ScanFailureReason>(
+                                        valueListenable: scanner.failureReason,
+                                        builder: (context, reason, _) =>
+                                            _ScanNotice(
+                                              icon: Icons.error_outline,
+                                              color: AppActionRoles.of(
+                                                context,
+                                              ).error,
+                                              message: _scanFailureMessage(
+                                                reason,
+                                                context,
+                                              ),
+                                            ),
                                       ),
                                     ],
                                   ],
@@ -535,117 +737,7 @@ class ServerAddPage extends HookConsumerWidget {
                           ),
                         ],
                       ),
-                    SectionHeading(context.t.servers.title),
-                    SectionSurface(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(DesignTokens.spacingSm),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (mode.value == _AddMode.manual) ...[
-                                DropdownButtonFormField<BooruEngine>(
-                                  decoration: flatFieldDecoration(
-                                    context,
-                                    label: context.t.servers.engineType,
-                                  ),
-                                  items: booruEngines.map((engine) {
-                                    return DropdownMenuItem(
-                                      value: engine,
-                                      child: Text(engine.name),
-                                    );
-                                  }).toList(),
-                                  onChanged: (engine) {
-                                    selectedEngine.value = engine;
-                                    updateServer();
-                                  },
-                                  validator: (value) {
-                                    if (value == null) {
-                                      return context.t.servers.engineRequired;
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: DesignTokens.spacingSm),
-                              ],
-                              TextFormField(
-                                controller: profileName,
-                                focusNode: profileNameFocus,
-                                enableIMEPersonalizedLearning: !imeIncognito,
-                                decoration: flatFieldDecoration(
-                                  context,
-                                  label: context.t.servers.profileName,
-                                  hint: context.t.servers.profileNameHint,
-                                ),
-                                validator: validateName,
-                                onChanged: (_) {
-                                  resetScan();
-                                  updateServer();
-                                },
-                              ),
-                              const SizedBox(height: DesignTokens.spacingSm),
-                              TextFormField(
-                                controller: siteUrl,
-                                focusNode: siteUrlFocus,
-                                keyboardType: TextInputType.url,
-                                autocorrect: false,
-                                enableIMEPersonalizedLearning: !imeIncognito,
-                                decoration: flatFieldDecoration(
-                                  context,
-                                  label: context.t.servers.homepage,
-                                  hint: context.t.servers.homepageHint,
-                                ),
-                                validator: validateAddress,
-                                onChanged: (_) {
-                                  resetScan();
-                                  updateServer();
-                                },
-                              ),
-                              const SizedBox(height: DesignTokens.spacingSm),
-                              // The same opt-in as the editor's, in the one
-                              // row shape: its tick now lines up with the field
-                              // above it instead of stepping in another 12 dp.
-                              BlockCheckboxTile(
-                                value: useApiAddr.value,
-                                title: context.t.servers.useCustomApi,
-                                subtitle: context.t.servers.useCustomApiDesc,
-                                onChanged: (isChecked) {
-                                  // Which address the scan probed is decided
-                                  // here, so the result it wrote belongs to the
-                                  // opt-in as it was when the scan ran.
-                                  useApiAddr.value = isChecked;
-                                  resetScan();
-                                  updateServer();
-                                },
-                              ),
-                              if (useApiAddr.value) ...[
-                                const SizedBox(height: DesignTokens.spacingSm),
-                                TextFormField(
-                                  controller: apiAddr,
-                                  focusNode: apiAddrFocus,
-                                  keyboardType: TextInputType.url,
-                                  autocorrect: false,
-                                  enableIMEPersonalizedLearning: !imeIncognito,
-                                  decoration: flatFieldDecoration(
-                                    context,
-                                    label: context.t.servers.apiAddr,
-                                    hint: context.t.servers.apiAddrHint,
-                                  ),
-                                  validator: validateAddress,
-                                  onChanged: (_) {
-                                    // Same as the opt-in above: this address is
-                                    // where the engine was looked for, so a new
-                                    // one asks for a scan of its own.
-                                    resetScan();
-                                    updateServer();
-                                  },
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                     SectionHeading(context.t.servers.credentials.title),
                     SectionSurface(
                       children: [
@@ -665,47 +757,57 @@ class ServerAddPage extends HookConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: DesignTokens.spacingSm),
-                              TextFormField(
-                                controller: login,
-                                enableIMEPersonalizedLearning: !imeIncognito,
-                                decoration: flatFieldDecoration(
-                                  context,
-                                  label: context.t.servers.credentials.login,
+                              Semantics(
+                                label: context.t.servers.credentials.login,
+                                child: TextFormField(
+                                  controller: login,
+                                  enableIMEPersonalizedLearning: !imeIncognito,
+                                  decoration: flatFieldDecoration(
+                                    context,
+                                    label: context.t.servers.credentials.login,
+                                  ),
+                                  onChanged: (_) {
+                                    resetScan();
+                                    updateServer();
+                                  },
                                 ),
-                                onChanged: (_) {
-                                  resetScan();
-                                  updateServer();
-                                },
                               ),
                               const SizedBox(height: DesignTokens.spacingSm),
-                              TextFormField(
-                                controller: apiKey,
-                                enableIMEPersonalizedLearning: !imeIncognito,
-                                obscureText: !showApiKey.value,
-                                decoration:
-                                    flatFieldDecoration(
-                                      context,
-                                      label:
-                                          context.t.servers.credentials.apiKey,
-                                    ).copyWith(
-                                      suffixIcon: IconButton(
-                                        tooltip: showApiKey.value
-                                            ? context.t.hidePassword
-                                            : context.t.showPassword,
-                                        icon: Icon(
-                                          showApiKey.value
-                                              ? Icons.visibility_off_outlined
-                                              : Icons.visibility_outlined,
+                              Semantics(
+                                label: context.t.servers.credentials.apiKey,
+                                child: TextFormField(
+                                  controller: apiKey,
+                                  enableIMEPersonalizedLearning: !imeIncognito,
+                                  obscureText: !showApiKey.value,
+                                  decoration:
+                                      flatFieldDecoration(
+                                        context,
+                                        label: context
+                                            .t
+                                            .servers
+                                            .credentials
+                                            .apiKey,
+                                      ).copyWith(
+                                        suffixIcon: IconButton(
+                                          tooltip: showApiKey.value
+                                              ? context.t.hidePassword
+                                              : context.t.showPassword,
+                                          icon: Icon(
+                                            showApiKey.value
+                                                ? Icons.visibility_off_outlined
+                                                : Icons.visibility_outlined,
+                                          ),
+                                          onPressed: () {
+                                            showApiKey.value =
+                                                !showApiKey.value;
+                                          },
                                         ),
-                                        onPressed: () {
-                                          showApiKey.value = !showApiKey.value;
-                                        },
                                       ),
-                                    ),
-                                onChanged: (_) {
-                                  resetScan();
-                                  updateServer();
-                                },
+                                  onChanged: (_) {
+                                    resetScan();
+                                    updateServer();
+                                  },
+                                ),
                               ),
                             ],
                           ),
@@ -725,15 +827,17 @@ class ServerAddPage extends HookConsumerWidget {
                   onPressed: isSubmitting.value
                       ? null
                       : mode.value == _AddMode.manual
-                      ? () {
-                          if (formKey.currentState?.validate() != true) {
-                            focusFirstInvalid();
-                            return;
-                          }
+                      ? (canSubmitManual
+                            ? () {
+                                if (formKey.currentState?.validate() != true) {
+                                  focusFirstInvalid();
+                                  return;
+                                }
 
-                          updateServer();
-                          submit();
-                        }
+                                updateServer();
+                                submit();
+                              }
+                            : null)
                       : (scanResult.value == null ? null : submit),
                   child: isSubmitting.value
                       ? const SizedBox(

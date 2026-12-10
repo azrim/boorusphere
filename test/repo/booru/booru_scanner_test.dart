@@ -302,6 +302,39 @@ void main() async {
         expect(result.searchParserId, '');
         expect(result.postUrl, 'post/show/{post-id}');
         expect(result.homepage, host);
+        expect(scanner.failureReason.value, ScanFailureReason.noEngine);
+      },
+    );
+
+    test(
+      'records cloudflare challenge and skips extra passes when search hits gate',
+      () async {
+        const host = 'https://cf-gated.test';
+        final recording = _RuleAdapter(
+          (_) => ResponseBody.fromString(
+            '<title>Just a moment...</title>',
+            403,
+            headers: {
+              Headers.contentTypeHeader: [_htmlContentType],
+              'cf-mitigated': ['challenge'],
+            },
+          ),
+        );
+        final client = Dio()..httpClientAdapter = recording;
+        addTearDown(() => client.close(force: true));
+
+        final scanner = BooruScanner(
+          parsers: [DanbooruJsonParser()],
+          client: client,
+        );
+        final result = await scanner.scan(const Server(homepage: host));
+
+        expect(result.searchParserId, '');
+        expect(
+          scanner.failureReason.value,
+          ScanFailureReason.cloudflareChallenge,
+        );
+        expect(recording.requests, hasLength(1));
       },
     );
 

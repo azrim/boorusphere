@@ -5,6 +5,8 @@ import 'package:boorusphere/data/repository/booru/parser/booru_parser.dart';
 import 'package:boorusphere/data/repository/booru/utils/booru_auth.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
+import 'package:boorusphere/utils/http/auth_error.dart';
+import 'package:boorusphere/utils/http/cloudflare.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
@@ -30,6 +32,16 @@ BooruScanner useBooruScanner(
 }
 
 enum _ScanType { search, suggestion, post }
+
+/// High-level cause recorded when [BooruScanner.scan] fails to detect a
+/// search engine.
+enum ScanFailureReason {
+  none,
+  cloudflareChallenge,
+  authRequired,
+  unreachable,
+  noEngine,
+}
 
 class _ScanResult {
   const _ScanResult({
@@ -58,9 +70,26 @@ class BooruScanner {
 
   final _uiLogs = ValueNotifier(<String>[]);
   final _isScanning = ValueNotifier(false);
+  final _failureReason = ValueNotifier(ScanFailureReason.none);
+  ScanFailureReason _observedFailure = ScanFailureReason.none;
 
   ValueListenable<List<String>> get logs => _uiLogs;
   ValueListenable<bool> get isScanning => _isScanning;
+  ValueListenable<ScanFailureReason> get failureReason => _failureReason;
+
+  static int _failurePriority(ScanFailureReason reason) => switch (reason) {
+    ScanFailureReason.none => 0,
+    ScanFailureReason.noEngine => 1,
+    ScanFailureReason.unreachable => 2,
+    ScanFailureReason.authRequired => 3,
+    ScanFailureReason.cloudflareChallenge => 4,
+  };
+
+  void _recordFailure(ScanFailureReason reason) {
+    if (_failurePriority(reason) > _failurePriority(_observedFailure)) {
+      _observedFailure = reason;
+    }
+  }
 
   _uilog([String msg = '']) {
     _uiLogs.value = [..._uiLogs.value, msg];
@@ -186,6 +215,11 @@ class BooruScanner {
       }
 
       if (type == _ScanType.search) {
+        if (isAuthFailurePayload(body)) {
+          _recordFailure(ScanFailureReason.authRequired);
+          return _ScanResult.empty;
+        }
+
         if (parser.canParsePage(res)) {
           return _ScanResult(
             origin: origin,
@@ -231,6 +265,19 @@ class BooruScanner {
     } on DioException catch (e) {
       if (e.type == DioExceptionType.cancel) {
         rethrow;
+      }
+
+      if (type == _ScanType.search) {
+        if (isCloudflareChallenge(e)) {
+          _recordFailure(ScanFailureReason.cloudflareChallenge);
+        } else if (isAuthRequired(e)) {
+          _recordFailure(ScanFailureReason.authRequired);
+        } else if (e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.sendTimeout) {
+          _recordFailure(ScanFailureReason.unreachable);
+        }
       }
 
       return _ScanResult.empty;
@@ -310,6 +357,8 @@ class BooruScanner {
     );
 
     _isScanning.value = true;
+    _observedFailure = ScanFailureReason.none;
+    _failureReason.value = ScanFailureReason.none;
     _clearUiLog();
 
     try {
@@ -325,6 +374,17 @@ class BooruScanner {
           searchParserId: ev.parserId,
           searchUrl: ev.query,
           apiAddr: ev.origin,
+        );
+      }
+
+      if (data.searchParserId.isEmpty) {
+        _failureReason.value = _observedFailure == ScanFailureReason.none
+            ? ScanFailureReason.noEngine
+            : _observedFailure;
+        _isScanning.value = false;
+        return data.copyWith(
+          apiAddr: data.apiAddr == data.homepage ? '' : data.apiAddr,
+          id: data.id.isEmpty ? home.toUri().host : data.id,
         );
       }
 

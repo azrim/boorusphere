@@ -139,11 +139,29 @@ class _Content extends ConsumerWidget {
                         return [
                           PopupMenuItem(
                             value: 'edit',
-                            child: Text(context.t.edit),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.edit,
+                                  size: DesignTokens.iconInline,
+                                ),
+                                const SizedBox(width: DesignTokens.spacingSm),
+                                Text(context.t.edit),
+                              ],
+                            ),
                           ),
                           PopupMenuItem(
                             value: 'remove',
-                            child: Text(context.t.remove),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.delete,
+                                  size: DesignTokens.iconInline,
+                                ),
+                                const SizedBox(width: DesignTokens.spacingSm),
+                                Text(context.t.remove),
+                              ],
+                            ),
                           ),
                         ];
                       },

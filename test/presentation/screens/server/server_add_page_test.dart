@@ -13,6 +13,7 @@ import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/screens/server/server_add_page.dart';
 import 'package:boorusphere/presentation/screens/server/server_editor_page.dart';
+import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,38 @@ void main() {
 
     expect(find.byType(DropdownButtonFormField<BooruEngine>), findsOneWidget);
     expect(find.text(t.servers.scanHint), findsNothing);
+    expect(tester.widget<FilledButton>(_addButton).onPressed, isNull);
+
+    final dropdown = tester.widget<DropdownButton<BooruEngine>>(
+      find.byType(DropdownButton<BooruEngine>),
+    );
+    expect(dropdown.borderRadius, BorderRadius.circular(DesignTokens.radiusXl));
+
+    await tester.tap(find.byType(DropdownButtonFormField<BooruEngine>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Danbooru').last);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(_addButton).onPressed, isNull);
+
+    await tester.enterText(_field(t.servers.profileName), 'Manual A');
+    await tester.enterText(_field(t.servers.homepage), 'manual-a.test');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(_addButton).onPressed, isNotNull);
+  });
+
+  test('normalizeServerAddress handles bare hosts and duplicate schemes', () {
+    expect(
+      normalizeServerAddress('safebooru.donmai.us'),
+      'https://safebooru.donmai.us',
+    );
+    expect(
+      normalizeServerAddress('https://https://safebooru.donmai.us/'),
+      'https://safebooru.donmai.us',
+    );
+    expect(
+      normalizeServerAddress('http://konachan.net///'),
+      'http://konachan.net',
+    );
   });
 
   group('a scan answer belongs to the inputs it was taken from', () {
@@ -230,6 +263,59 @@ void main() {
 
         expect(capture.submitted?.homepage, 'https://a.test');
         expect(capture.submitted?.apiAddress, 'https://a.test');
+      },
+    );
+
+    testWidgets('scans bare hosts and collapses duplicate https:// prefixes', (
+      tester,
+    ) async {
+      final recording = _ScanAdapter(
+        (request) =>
+            request.uri.path == '/posts.json' ? _json(_danbooruOnePost) : _gone,
+      );
+      final capture = await _mountScanPage(tester, recording);
+
+      await tester.enterText(
+        _field(t.servers.homepage),
+        'https://https://a.test',
+      );
+      await tester.pump();
+      await tester.tap(_scanButton);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_addButton).onPressed, isNotNull);
+      expect(find.textContaining('Danbooru'), findsWidgets);
+
+      await tester.enterText(_field(t.servers.homepage), 'bare.test');
+      await tester.pump();
+      await tester.tap(_scanButton);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_addButton).onPressed, isNotNull);
+
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+      expect(capture.submitted?.homepage, 'https://bare.test');
+    });
+
+    testWidgets(
+      'surfaces Cloudflare challenge notice when scan hits 403 gate',
+      (tester) async {
+        final recording = _ScanAdapter(
+          (request) => ResponseBody.fromString(
+            '<title>Just a moment...</title>',
+            403,
+            headers: {
+              Headers.contentTypeHeader: ['text/html'],
+              'cf-mitigated': ['challenge'],
+            },
+          ),
+        );
+        await _mountScanPage(tester, recording);
+
+        await tester.tap(_scanButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text(t.servers.scanFailedChallenge), findsOneWidget);
+        expect(tester.widget<FilledButton>(_addButton).onPressed, isNull);
       },
     );
   });

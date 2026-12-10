@@ -8,6 +8,7 @@ import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart
 import 'package:boorusphere/presentation/screens/server/server_add_page.dart';
 import 'package:boorusphere/presentation/screens/server/server_details.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
+import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/widgets/block_checkbox_tile.dart';
@@ -65,23 +66,13 @@ class _ServerEditor extends HookConsumerWidget {
     final alias = useTextEditingController(
       text: server.alias.isEmpty ? server.id : server.alias,
     );
-    final apiAddr = useTextEditingController(
-      text: server.apiAddr.isEmpty ? 'https://' : server.apiAddr,
-    );
+    final apiAddr = useTextEditingController(text: server.apiAddr);
     final homepageFocus = useFocusNode();
     final apiAddrFocus = useFocusNode();
     final selectedEngine = useState<BooruEngine?>(_detectEngine(server));
 
-    validateAddress(String? value) {
-      if (value?.contains(RegExp(r'https?://.+\..+')) == false) {
-        return context.t.servers.addrError;
-      }
-
-      return null;
-    }
-
-    String normalizeAddress(String raw) =>
-        raw.trim().replaceFirst(RegExp(r'/+$'), '');
+    String? validateAddress(String? value) =>
+        validateServerAddress(context, value);
 
     void updateServerFromEngine(BooruEngine? engine) {
       if (engine == null) return;
@@ -117,6 +108,15 @@ class _ServerEditor extends HookConsumerWidget {
                         children: [
                           DropdownButtonFormField<BooruEngine>(
                             initialValue: selectedEngine.value,
+                            borderRadius: BorderRadius.circular(
+                              DesignTokens.radiusXl,
+                            ),
+                            dropdownColor: AppSurfacePolicy.of(context).flat
+                                ? context.colorScheme.surface
+                                : context.colorScheme.surfaceContainer,
+                            elevation: AppSurfacePolicy.of(context).flat
+                                ? 0
+                                : DesignTokens.elevationOverlay.toInt(),
                             decoration: flatFieldDecoration(
                               context,
                               label: context.t.servers.engineType,
@@ -219,9 +219,11 @@ class _ServerEditor extends HookConsumerWidget {
             serverPod.edit(
               server,
               newServer.copyWith(
-                homepage: normalizeAddress(homepage.text),
+                homepage: normalizeServerAddress(homepage.text),
                 alias: alias.text.trim(),
-                apiAddr: useApiAddr.value ? normalizeAddress(apiAddr.text) : '',
+                apiAddr: useApiAddr.value
+                    ? normalizeServerAddress(apiAddr.text)
+                    : '',
               ),
             );
 
