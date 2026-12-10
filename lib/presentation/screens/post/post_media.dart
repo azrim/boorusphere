@@ -28,6 +28,7 @@ import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/url_validator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -35,6 +36,53 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
+
+/// Clamps a zoomed [InteractiveViewer] transform so panning stays flush with the
+/// fitted artwork rectangle inside [viewport] without exposing letterbox/pillarbox
+/// margins.
+@visibleForTesting
+Matrix4 clampZoomMatrix(Matrix4 matrix, Size viewport, double aspectRatio) {
+  if (viewport.isEmpty) return matrix.clone();
+  final s = matrix.getMaxScaleOnAxis();
+  if (s <= 1.001) return Matrix4.identity();
+
+  final effectiveRatio = aspectRatio > 0 ? aspectRatio : viewport.aspectRatio;
+  final double fittedW;
+  final double fittedH;
+  if (effectiveRatio > viewport.aspectRatio) {
+    fittedW = viewport.width;
+    fittedH = viewport.width / effectiveRatio;
+  } else {
+    fittedH = viewport.height;
+    fittedW = viewport.height * effectiveRatio;
+  }
+
+  final padX = (viewport.width - fittedW) / 2;
+  final padY = (viewport.height - fittedH) / 2;
+
+  var tx = matrix.storage[12];
+  var ty = matrix.storage[13];
+
+  if (fittedW * s <= viewport.width) {
+    tx = (viewport.width - viewport.width * s) / 2;
+  } else {
+    final minTx = viewport.width - (padX + fittedW) * s;
+    final maxTx = -padX * s;
+    tx = tx.clamp(minTx, maxTx);
+  }
+
+  if (fittedH * s <= viewport.height) {
+    ty = (viewport.height - viewport.height * s) / 2;
+  } else {
+    final minTy = viewport.height - (padY + fittedH) * s;
+    final maxTy = -padY * s;
+    ty = ty.clamp(minTy, maxTy);
+  }
+
+  return matrix.clone()
+    ..storage[12] = tx
+    ..storage[13] = ty;
+}
 
 /// Dispatches a [Post] to the widget that renders its media kind.
 ///
@@ -59,6 +107,7 @@ class PostMedia extends StatelessWidget {
     this.zoomResetSignal,
     this.isRouteVisible = true,
     this.isCurrentPage,
+    this.chromeVisibleListenable,
   });
 
   final Post post;
@@ -96,6 +145,9 @@ class PostMedia extends StatelessWidget {
   /// activation falls back to the enclosing [HeroMode] state.
   final bool? isCurrentPage;
 
+  /// Shared chrome visibility controlled by the parent viewer.
+  final ValueListenable<bool>? chromeVisibleListenable;
+
   @override
   Widget build(BuildContext context) {
     return switch (post.content.type) {
@@ -113,6 +165,7 @@ class PostMedia extends StatelessWidget {
       ),
       PostType.video => _PostVideo(
         post: post,
+        onTap: onTap,
         onShowDetails: onShowDetails,
         onSwipeUp: onSwipeUp,
         onSwipeDown: onSwipeDown,
@@ -122,6 +175,7 @@ class PostMedia extends StatelessWidget {
         onVerticalDragCancel: onVerticalDragCancel,
         isRouteVisible: isRouteVisible,
         isCurrentPage: isCurrentPage,
+        chromeVisibleListenable: chromeVisibleListenable,
       ),
       _ => _PostUnknown(
         post: post,
@@ -208,6 +262,8 @@ class _PostImage extends HookConsumerWidget {
     final zoomedNotifier = useMemoized(() => ValueNotifier<bool>(false));
     final activePointers = useRef(0);
     final tapPosition = useRef(Offset.zero);
+    final viewportSize = useRef<Size?>(null);
+    final isClamping = useRef(false);
     final retryNonce = useState(0);
     final createdAt = useState(DateTime.now().millisecondsSinceEpoch);
     // Only the status pill reads the load state, so it lives in a notifier:
@@ -225,6 +281,27 @@ class _PostImage extends HookConsumerWidget {
     useEffect(() {
       void onTransformChange() {
         final scale = transformController.value.getMaxScaleOnAxis();
+        if (!isClamping.value && scale > 1.001) {
+          final size = viewportSize.value;
+          if (size != null && !size.isEmpty) {
+            final clamped = clampZoomMatrix(
+              transformController.value,
+              size,
+              post.aspectRatio,
+            );
+            final dx =
+                (clamped.storage[12] - transformController.value.storage[12])
+                    .abs();
+            final dy =
+                (clamped.storage[13] - transformController.value.storage[13])
+                    .abs();
+            if (dx > 0.5 || dy > 0.5) {
+              isClamping.value = true;
+              transformController.value = clamped;
+              isClamping.value = false;
+            }
+          }
+        }
         final zoomed = scale > 1.01;
         if (zoomed != wasZoomed.value) {
           wasZoomed.value = zoomed;
@@ -249,7 +326,12 @@ class _PostImage extends HookConsumerWidget {
         final tween = zoomTween.value;
         if (tween != null) {
           final t = zoomCurve.value.transform(zoomAnimator.value);
-          transformController.value = tween.transform(t);
+          var next = tween.transform(t);
+          final size = viewportSize.value;
+          if (zoomTargetScale.value > 1.0 && size != null && !size.isEmpty) {
+            next = clampZoomMatrix(next, size, post.aspectRatio);
+          }
+          transformController.value = next;
         }
       }
 
@@ -482,12 +564,16 @@ class _PostImage extends HookConsumerWidget {
       zoomTargetScale.value = targetScale;
 
       final tap = tapPosition.value;
-      final target = targetScale == 1.0
+      final rawTarget = targetScale == 1.0
           ? Matrix4.identity()
           : (Matrix4.identity()
               ..translateByDouble(tap.dx, tap.dy, 0, 1)
               ..scaleByDouble(targetScale, targetScale, targetScale, 1)
               ..translateByDouble(-tap.dx, -tap.dy, 0, 1));
+      final size = viewportSize.value;
+      final target = targetScale == 1.0 || size == null || size.isEmpty
+          ? rawTarget
+          : clampZoomMatrix(rawTarget, size, post.aspectRatio);
 
       zoomAnimator.duration = context.motionDuration(AppMotion.durationMedium);
       zoomCurve.value = targetScale == 1.0
@@ -557,53 +643,130 @@ class _PostImage extends HookConsumerWidget {
             Hero(
               tag: post.viewId,
               curve: context.motionCurve(AppMotion.curveSpringSoft),
-              child: InteractiveViewer(
-                transformationController: transformController,
-                maxScale: scaleRatio * 5,
-                minScale: 1,
-                panEnabled: !isBlur.value,
-                scaleEnabled: !isBlur.value,
-                onInteractionStart: (_) => cancelZoomAnimation(),
-                // The image is the screen's content; without a label the only
-                // thing a screen reader found here was the chrome around it.
-                child: Semantics(
-                  image: true,
-                  label: post.describeTags.isEmpty
-                      ? '#${post.id}'
-                      : post.describeTags,
-                  child: !probeDone.value
-                      ? PostPlaceholderImage(
-                          post: post,
-                          shouldBlur: isBlur.value,
-                          headers: headers,
-                        )
-                      : cachedFile.value != null
-                      ? Builder(
-                          builder: (context) {
-                            final image = Image.file(
-                              cachedFile.value!,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  viewportSize.value = constraints.biggest;
+                  return InteractiveViewer(
+                    transformationController: transformController,
+                    maxScale: scaleRatio * 5,
+                    minScale: 1,
+                    panEnabled: !isBlur.value,
+                    scaleEnabled: !isBlur.value,
+                    onInteractionStart: (_) => cancelZoomAnimation(),
+                    // The image is the screen's content; without a label the only
+                    // thing a screen reader found here was the chrome around it.
+                    child: Semantics(
+                      image: true,
+                      label: post.describeTags.isEmpty
+                          ? '#${post.id}'
+                          : post.describeTags,
+                      child: !probeDone.value
+                          ? PostPlaceholderImage(
+                              post: post,
+                              shouldBlur: isBlur.value,
+                              headers: headers,
+                            )
+                          : cachedFile.value != null
+                          ? Builder(
+                              builder: (context) {
+                                final image = Image.file(
+                                  cachedFile.value!,
+                                  key: ValueKey(
+                                    'postFile_${cachedFile.value!.path}_${retryNonce.value}',
+                                  ),
+                                  fit: BoxFit.contain,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  frameBuilder: (context, child, frame, _) {
+                                    if (frame == null) {
+                                      return PostPlaceholderImage(
+                                        post: post,
+                                        shouldBlur: isBlur.value,
+                                        headers: headers,
+                                      );
+                                    }
+                                    stallTimer.value?.cancel();
+                                    firstFrameSeen.value = true;
+                                    loadState.schedule(
+                                      const _PostImageLoadState.completed(),
+                                    );
+                                    return child;
+                                  },
+                                  errorBuilder: (_, _, _) {
+                                    stallTimer.value?.cancel();
+                                    loadState.schedule(
+                                      const _PostImageLoadState.failed(),
+                                    );
+                                    return PostPlaceholderImage(
+                                      post: post,
+                                      shouldBlur: isBlur.value,
+                                      headers: headers,
+                                    );
+                                  },
+                                );
+                                return isBlur.value
+                                    ? ImageFiltered(
+                                        imageFilter: _kExplicitBlur,
+                                        child: image,
+                                      )
+                                    : image;
+                              },
+                            )
+                          : CachedNetworkImage(
                               key: ValueKey(
-                                'postFile_${cachedFile.value!.path}_${retryNonce.value}',
+                                'postImage_${post.viewId}_${contentSetting.loadOriginal}_${retryNonce.value}_${headerSignature}_${createdAt.value}',
                               ),
+                              imageUrl: imageUrl,
+                              httpHeaders: headers,
                               fit: BoxFit.contain,
-                              width: double.infinity,
-                              height: double.infinity,
-                              frameBuilder: (context, child, frame, _) {
-                                if (frame == null) {
-                                  return PostPlaceholderImage(
-                                    post: post,
-                                    shouldBlur: isBlur.value,
-                                    headers: headers,
-                                  );
-                                }
+                              imageBuilder: (context, provider) {
                                 stallTimer.value?.cancel();
                                 firstFrameSeen.value = true;
                                 loadState.schedule(
                                   const _PostImageLoadState.completed(),
                                 );
-                                return child;
+                                // Moves the stored bytes to the media cache for
+                                // future visits without tearing down this image.
+                                unawaited(adoptPaintedImage());
+                                // The network widget builds its own image from the same
+                                // provider object handed to this builder, so both resolve
+                                // to one cache entry and one decode. Sizing that internal
+                                // image (`memCacheWidth`/`memCacheHeight`) would put it
+                                // behind a different key: a second, wasted decode of the
+                                // same bytes. This one stays at the file's resolution
+                                // because `InteractiveViewer` can scale past the screen.
+                                final image = Image(
+                                  image: provider,
+                                  fit: BoxFit.contain,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                );
+                                return isBlur.value
+                                    ? ImageFiltered(
+                                        imageFilter: _kExplicitBlur,
+                                        child: image,
+                                      )
+                                    : image;
                               },
-                              errorBuilder: (_, _, _) {
+                              progressIndicatorBuilder: (context, url, progress) {
+                                // Only the real download phase reaches here: once a frame
+                                // has been painted, later calls are the fade-out pass.
+                                if (!firstFrameSeen.value) {
+                                  // Bytes moved, so the watch starts again from now.
+                                  armStallWatch();
+                                  loadState.schedule(
+                                    _PostImageLoadState.loading(
+                                      progress.progress,
+                                    ),
+                                  );
+                                }
+                                return PostPlaceholderImage(
+                                  post: post,
+                                  shouldBlur: isBlur.value,
+                                  headers: headers,
+                                );
+                              },
+                              errorWidget: (context, url, error) {
                                 stallTimer.value?.cancel();
                                 loadState.schedule(
                                   const _PostImageLoadState.failed(),
@@ -614,80 +777,10 @@ class _PostImage extends HookConsumerWidget {
                                   headers: headers,
                                 );
                               },
-                            );
-                            return isBlur.value
-                                ? ImageFiltered(
-                                    imageFilter: _kExplicitBlur,
-                                    child: image,
-                                  )
-                                : image;
-                          },
-                        )
-                      : CachedNetworkImage(
-                          key: ValueKey(
-                            'postImage_${post.viewId}_${contentSetting.loadOriginal}_${retryNonce.value}_${headerSignature}_${createdAt.value}',
-                          ),
-                          imageUrl: imageUrl,
-                          httpHeaders: headers,
-                          fit: BoxFit.contain,
-                          imageBuilder: (context, provider) {
-                            stallTimer.value?.cancel();
-                            firstFrameSeen.value = true;
-                            loadState.schedule(
-                              const _PostImageLoadState.completed(),
-                            );
-                            // Moves the stored bytes to the media cache for
-                            // future visits without tearing down this image.
-                            unawaited(adoptPaintedImage());
-                            // The network widget builds its own image from the same
-                            // provider object handed to this builder, so both resolve
-                            // to one cache entry and one decode. Sizing that internal
-                            // image (`memCacheWidth`/`memCacheHeight`) would put it
-                            // behind a different key: a second, wasted decode of the
-                            // same bytes. This one stays at the file's resolution
-                            // because `InteractiveViewer` can scale past the screen.
-                            final image = Image(
-                              image: provider,
-                              fit: BoxFit.contain,
-                              width: double.infinity,
-                              height: double.infinity,
-                            );
-                            return isBlur.value
-                                ? ImageFiltered(
-                                    imageFilter: _kExplicitBlur,
-                                    child: image,
-                                  )
-                                : image;
-                          },
-                          progressIndicatorBuilder: (context, url, progress) {
-                            // Only the real download phase reaches here: once a frame
-                            // has been painted, later calls are the fade-out pass.
-                            if (!firstFrameSeen.value) {
-                              // Bytes moved, so the watch starts again from now.
-                              armStallWatch();
-                              loadState.schedule(
-                                _PostImageLoadState.loading(progress.progress),
-                              );
-                            }
-                            return PostPlaceholderImage(
-                              post: post,
-                              shouldBlur: isBlur.value,
-                              headers: headers,
-                            );
-                          },
-                          errorWidget: (context, url, error) {
-                            stallTimer.value?.cancel();
-                            loadState.schedule(
-                              const _PostImageLoadState.failed(),
-                            );
-                            return PostPlaceholderImage(
-                              post: post,
-                              shouldBlur: isBlur.value,
-                              headers: headers,
-                            );
-                          },
-                        ),
-                ),
+                            ),
+                    ),
+                  );
+                },
               ),
             ),
             // Single-finger gesture overlay. Layered on top of the
@@ -1047,6 +1140,7 @@ class _PostImageLoadingPill extends StatelessWidget {
 class _PostVideo extends StatefulWidget {
   const _PostVideo({
     required this.post,
+    this.onTap,
     this.onShowDetails,
     this.onSwipeUp,
     this.onSwipeDown,
@@ -1056,6 +1150,7 @@ class _PostVideo extends StatefulWidget {
     this.onVerticalDragCancel,
     this.isRouteVisible = true,
     this.isCurrentPage,
+    this.chromeVisibleListenable,
   });
 
   final Post post;
@@ -1063,6 +1158,8 @@ class _PostVideo extends StatefulWidget {
   /// Whether the viewer's route is the one on screen.
   final bool isRouteVisible;
   final bool? isCurrentPage;
+  final ValueListenable<bool>? chromeVisibleListenable;
+  final VoidCallback? onTap;
 
   /// Wired by the post viewer to expand the details sheet. Used by both
   /// the new details icon button in the video toolbox and the swipe-up
@@ -1106,6 +1203,7 @@ class _PostVideoState extends State<_PostVideo> {
           'video_content_${widget.post.id}_${widget.post.serverId}',
         ),
         post: widget.post,
+        onTap: widget.onTap,
         onShowDetails: widget.onShowDetails,
         onSwipeUp: widget.onSwipeUp,
         onSwipeDown: widget.onSwipeDown,
@@ -1116,6 +1214,7 @@ class _PostVideoState extends State<_PostVideo> {
         isVisible: _visible,
         isRouteVisible: widget.isRouteVisible,
         isCurrentPage: widget.isCurrentPage,
+        chromeVisibleListenable: widget.chromeVisibleListenable,
       ),
     );
   }
@@ -1128,6 +1227,8 @@ class _PostVideoContent extends HookConsumerWidget {
     required this.isVisible,
     this.isRouteVisible = true,
     this.isCurrentPage,
+    this.chromeVisibleListenable,
+    this.onTap,
     this.onShowDetails,
     this.onSwipeUp,
     this.onSwipeDown,
@@ -1141,6 +1242,8 @@ class _PostVideoContent extends HookConsumerWidget {
   final bool isVisible;
   final bool isRouteVisible;
   final bool? isCurrentPage;
+  final ValueListenable<bool>? chromeVisibleListenable;
+  final VoidCallback? onTap;
   final VoidCallback? onShowDetails;
   final VoidCallback? onSwipeUp;
   final VoidCallback? onSwipeDown;
@@ -1167,12 +1270,13 @@ class _PostVideoContent extends HookConsumerWidget {
         contentSettings.blurExplicit && !contentSettings.blurTimelineOnly;
     final shouldBlur = post.rating.isExplicit && shouldBlurExplicit;
     final isBlur = useState(shouldBlur);
-    final showOverlay = useState(true);
-    // don't show pause button on initial load
-    final showPauseOverlay = useState(false);
+    final fallbackChrome = useMemoized(() => ValueNotifier<bool>(true));
+    useEffect(() => fallbackChrome.dispose, [fallbackChrome]);
+    final chromeVisible = useValueListenable(
+      chromeVisibleListenable ?? fallbackChrome,
+    );
     final markMayNeedRebuild = useMarkMayNeedRebuild();
     final isPlaying = useState(true);
-    final hideTimer = useRef<Timer?>(null);
     final video = useVideoPostSource(ref, post: post, active: isActive);
     final source = video.source;
     final controller = isBlur.value ? null : source.controller;
@@ -1185,38 +1289,19 @@ class _PostVideoContent extends HookConsumerWidget {
     final routeVisibleRef = useRef(isRouteVisible);
     routeVisibleRef.value = isRouteVisible;
 
-    // Both timers are page-owned: a pending auto-hide left running past the
-    // page's death is a leak the test framework can only forgive by pumping
-    // the clock until it fires.
     useEffect(
       () => () {
         feedbackTimer.value?.cancel();
-        hideTimer.value?.cancel();
       },
       [],
     );
 
-    onVisibilityChange(bool value) {
-      showOverlay.value = value;
-      showPauseOverlay.value = value;
-    }
-
-    // Hiding the toolbox assumes the viewer can tap the picture to bring it
-    // back. Under TalkBack, or with animations removed, that tap is not
-    // discoverable, so the controls stay up instead of timing out.
-    final keepControlsVisible =
-        context.reducedMotion ||
-        (MediaQuery.maybeAccessibleNavigationOf(context) ?? false);
-
-    scheduleHide() {
-      if (!context.mounted) return;
-      hideTimer.value?.cancel();
-      if (keepControlsVisible) return;
-      hideTimer.value = Timer(const Duration(seconds: 2), () {
-        if (context.mounted) {
-          onVisibilityChange.call(false);
-        }
-      });
+    void handleViewportTap() {
+      if (onTap != null) {
+        onTap!();
+      } else {
+        fallbackChrome.value = !fallbackChrome.value;
+      }
     }
 
     void showFeedback(_VideoGestureHint hint) {
@@ -1235,7 +1320,6 @@ class _PostVideoContent extends HookConsumerWidget {
       }
       isPlaying.value = !player.value.isPlaying;
       player.value.isPlaying ? player.pause() : player.play();
-      scheduleHide();
     }
 
     void seekRelative(Duration delta) {
@@ -1248,7 +1332,6 @@ class _PostVideoContent extends HookConsumerWidget {
           ? Duration.zero
           : (target > duration ? duration : target);
       player.seekTo(clamped);
-      scheduleHide();
     }
 
     void handleDoubleTap() {
@@ -1391,7 +1474,6 @@ class _PostVideoContent extends HookConsumerWidget {
           if (isPlaying.value && context.mounted && routeVisibleRef.value) {
             await player.play();
             if (cancelled) return;
-            scheduleHide();
           }
         } catch (_) {
           // Surface the failure instead of letting it escape as an
@@ -1446,9 +1528,7 @@ class _PostVideoContent extends HookConsumerWidget {
           ),
           GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onTap: () {
-              onVisibilityChange.call(!showOverlay.value);
-            },
+            onTap: handleViewportTap,
             onDoubleTapDown: (details) {
               doubleTapPosition.value = details.localPosition;
             },
@@ -1456,7 +1536,7 @@ class _PostVideoContent extends HookConsumerWidget {
             child: AnimatedContainer(
               duration: context.motionFadeDuration(AppMotion.durationMicro),
               curve: AppMotion.curveEnter,
-              color: showOverlay.value && showPauseOverlay.value
+              color: chromeVisible && !isPlaying.value
                   ? AppMediaChrome.of(context).scrimSoft
                   : Colors.transparent,
               child: SafeArea(
@@ -1464,7 +1544,7 @@ class _PostVideoContent extends HookConsumerWidget {
                   alignment: Alignment.center,
                   children: [
                     ChromeVisibility(
-                      visible: showOverlay.value && showPauseOverlay.value,
+                      visible: chromeVisible && !isPlaying.value,
                       direction: ChromeHidingDirection.none,
                       scale: true,
                       enterDuration: AppMotion.durationMicro,
@@ -1475,7 +1555,7 @@ class _PostVideoContent extends HookConsumerWidget {
                       ),
                     ),
                     ChromeVisibility(
-                      visible: showOverlay.value,
+                      visible: chromeVisible,
                       direction: ChromeHidingDirection.toBottom,
                       child: _ToolboxOverlay(
                         isPlaying: isPlaying.value,
@@ -1485,11 +1565,8 @@ class _PostVideoContent extends HookConsumerWidget {
                         post: post,
                         isMuted: contentSettings.videoMuted,
                         isFullscreen: fullscreen,
-                        onAutoHideRequest: scheduleHide,
+                        onPlayToggle: togglePlayback,
                         onShowDetails: onShowDetails,
-                        onPlayChange: (value) {
-                          isPlaying.value = value;
-                        },
                       ),
                     ),
                   ],
@@ -1584,8 +1661,7 @@ class _ToolboxOverlay extends ConsumerWidget {
     required this.isPlaying,
     required this.isMuted,
     required this.isFullscreen,
-    this.onAutoHideRequest,
-    this.onPlayChange,
+    this.onPlayToggle,
     this.onShowDetails,
   });
 
@@ -1607,8 +1683,7 @@ class _ToolboxOverlay extends ConsumerWidget {
   final Post post;
   final bool isMuted;
   final bool isFullscreen;
-  final void Function()? onAutoHideRequest;
-  final void Function(bool value)? onPlayChange;
+  final VoidCallback? onPlayToggle;
   final VoidCallback? onShowDetails;
 
   @override
@@ -1634,8 +1709,18 @@ class _ToolboxOverlay extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              if (onPlayToggle != null)
+                IconButton(
+                  padding: const EdgeInsets.all(DesignTokens.spacingMd),
+                  color: chrome.foreground,
+                  tooltip: isPlaying
+                      ? context.t.viewer.pause
+                      : context.t.viewer.play,
+                  onPressed: onPlayToggle,
+                  icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+                ),
+              const Spacer(),
               if (onShowDetails != null)
                 PostDetailsButton(onPressed: onShowDetails!),
               PostFavoriteButton(
@@ -1675,7 +1760,6 @@ class _ToolboxOverlay extends ConsumerWidget {
                   ref
                       .read(fullscreenStateProvider.notifier)
                       .toggle(shouldLandscape: post.width > post.height);
-                  onAutoHideRequest?.call();
                 },
               ),
             ],

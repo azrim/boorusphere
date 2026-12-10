@@ -6,6 +6,7 @@ import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
 import 'package:boorusphere/presentation/provider/fullscreen_state.dart';
 import 'package:boorusphere/presentation/provider/settings/content_setting_state.dart';
+import 'package:boorusphere/presentation/provider/settings/gesture_setting_state.dart';
 import 'package:boorusphere/presentation/routes/app_page_route.dart';
 import 'package:boorusphere/presentation/routes/route_visibility.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
@@ -300,8 +301,19 @@ class EnhancedPostViewer extends HookConsumerWidget {
       return null;
     }, [loadOriginal]);
 
-    final isVerticalMode = swipeMode == SwipeMode.vertical;
+    final activeSwipeMode = useState(swipeMode);
+    final isVerticalMode = activeSwipeMode.value == SwipeMode.vertical;
     final isLargeScreen = MediaQuery.sizeOf(context).width > 600;
+
+    void toggleSwipeMode() {
+      final next = activeSwipeMode.value == SwipeMode.vertical
+          ? SwipeMode.horizontal
+          : SwipeMode.vertical;
+      activeSwipeMode.value = next;
+      unawaited(
+        ref.read(gestureSettingStateProvider.notifier).updateSwipeMode(next),
+      );
+    }
 
     useEffect(() => zoomResetTick.dispose, [zoomResetTick]);
 
@@ -466,17 +478,6 @@ class EnhancedPostViewer extends HookConsumerWidget {
       );
     }
 
-    void handlePostTap() {
-      if (sheetExpanded.value) {
-        unawaited(
-          moveSheet(0, context.motionDuration(AppMotion.durationMicro)),
-        );
-        return;
-      }
-      controller.toggleOverlay();
-      ref.read(fullscreenStateProvider.notifier).toggle();
-    }
-
     void snapBackDismiss(double velocity) {
       if (context.reducedMotion) {
         dismissController.animateTo(
@@ -586,6 +587,44 @@ class EnhancedPostViewer extends HookConsumerWidget {
       ]),
       [controller.overlayShownListenable, isDraggingDismiss],
     );
+    final chromeVisibleNotifier = useMemoized(() => ValueNotifier<bool>(true));
+    useEffect(() => chromeVisibleNotifier.dispose, [chromeVisibleNotifier]);
+
+    void syncChromeVisible() {
+      chromeVisibleNotifier.value =
+          surfaceLanded &&
+          !isDraggingDismiss.value &&
+          controller.overlayShownListenable.value &&
+          !fullscreen;
+    }
+
+    useEffect(() {
+      syncChromeVisible();
+      chromeVisibleListenable.addListener(syncChromeVisible);
+      return () => chromeVisibleListenable.removeListener(syncChromeVisible);
+    }, [surfaceLanded, fullscreen, chromeVisibleListenable]);
+
+    void handlePostTap() {
+      if (sheetExpanded.value) {
+        unawaited(
+          moveSheet(0, context.motionDuration(AppMotion.durationMicro)),
+        );
+        return;
+      }
+      final wantVisible = !chromeVisibleNotifier.value;
+      if (wantVisible) {
+        controller.showOverlay();
+        if (fullscreen) {
+          unawaited(ref.read(fullscreenStateProvider.notifier).toggle());
+        }
+      } else {
+        controller.hideOverlay();
+        if (!fullscreen) {
+          unawaited(ref.read(fullscreenStateProvider.notifier).toggle());
+        }
+      }
+    }
+
     final navListenable = useMemoized(
       () => Listenable.merge([
         controller.pageListenable,
@@ -722,6 +761,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
                                 },
                                 onTap: handlePostTap,
                                 onShowDetails: expandSheet,
+                                chromeVisibleListenable: chromeVisibleNotifier,
                                 onSwipeUp: onSwipeUp,
                                 onSwipeDown: onSwipeDown,
                                 onVerticalDragStart: verticalGesturesActive
@@ -806,8 +846,9 @@ class EnhancedPostViewer extends HookConsumerWidget {
                                       index: currentPageIndex + 1,
                                       total: postsList.length,
                                     ),
-                                    swipeMode: swipeMode,
+                                    swipeMode: activeSwipeMode.value,
                                     slideshowPlaying: slideshowPlaying.value,
+                                    onToggleSwipeMode: toggleSwipeMode,
                                     onToggleSlideshow: post.content.isVideo
                                         ? null
                                         : toggleSlideshow,
@@ -958,6 +999,7 @@ class _PostAppBar extends StatelessWidget {
     required this.subtitle,
     required this.swipeMode,
     required this.slideshowPlaying,
+    required this.onToggleSwipeMode,
     this.onToggleSlideshow,
   });
 
@@ -965,6 +1007,7 @@ class _PostAppBar extends StatelessWidget {
   final String subtitle;
   final SwipeMode swipeMode;
   final bool slideshowPlaying;
+  final VoidCallback onToggleSwipeMode;
 
   /// Null on video posts: the slideshow pauses there rather than advancing
   /// in the middle of playback.
@@ -1013,6 +1056,17 @@ class _PostAppBar extends StatelessWidget {
         foregroundColor: chrome.foreground,
         toolbarHeight: toolbarHeight,
         actions: [
+          IconButton(
+            tooltip: swipeMode == SwipeMode.vertical
+                ? context.t.viewer.swipeModeVertical
+                : context.t.viewer.swipeModeHorizontal,
+            onPressed: onToggleSwipeMode,
+            icon: Icon(
+              swipeMode == SwipeMode.vertical
+                  ? Icons.swap_vert
+                  : Icons.swap_horiz,
+            ),
+          ),
           if (onToggleSlideshow != null)
             IconButton(
               tooltip: slideshowPlaying
@@ -1034,33 +1088,15 @@ class _PostAppBar extends StatelessWidget {
                 top: DesignTokens.spacingSm,
                 bottom: DesignTokens.spacingXs,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      // The lightest weight the bundle ships: Geist has no thin,
-                      // and the query line has to stay quiet under the artwork's
-                      // own edges.
-                      style: TextStyle(
-                        fontWeight: AppTypography.regular,
-                        shadows: labelShadows,
-                      ),
-                    ),
-                  ),
-                  // The mode is a fact about how the screen behaves, so it is
-                  // named for a reader rather than left as a glyph.
-                  Icon(
-                    swipeMode == SwipeMode.vertical
-                        ? Icons.swap_vert
-                        : Icons.swap_horiz,
-                    semanticLabel: swipeMode == SwipeMode.vertical
-                        ? context.t.viewer.swipeModeVertical
-                        : context.t.viewer.swipeModeHorizontal,
-                    size: DesignTokens.iconInline,
-                    color: chrome.foregroundMuted,
-                  ),
-                ],
+              child: Text(
+                title,
+                // The lightest weight the bundle ships: Geist has no thin,
+                // and the query line has to stay quiet under the artwork's
+                // own edges.
+                style: TextStyle(
+                  fontWeight: AppTypography.regular,
+                  shadows: labelShadows,
+                ),
               ),
             ),
             Text(

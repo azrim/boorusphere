@@ -960,4 +960,43 @@ void main() {
     expect(tester.widget<ChromeVisibility>(visibilityFinder).visible, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  group('clampZoomMatrix', () {
+    test('clamps portrait pillarbox margins flush with viewport edges', () {
+      const viewport = Size(600, 1000);
+      // aspectRatio 0.5 -> fittedW = 500, fittedH = 1000, padX = 50, padY = 0
+      final overLeft = Matrix4.identity()
+        ..translateByDouble(50.0, 0.0, 0.0, 1.0)
+        ..scaleByDouble(2.0, 2.0, 2.0, 1.0);
+      final clampedLeft = clampZoomMatrix(overLeft, viewport, 0.5);
+      expect(clampedLeft.storage[12], closeTo(-100.0, 0.01));
+
+      final overRight = Matrix4.identity()
+        ..translateByDouble(-700.0, 0.0, 0.0, 1.0)
+        ..scaleByDouble(2.0, 2.0, 2.0, 1.0);
+      final clampedRight = clampZoomMatrix(overRight, viewport, 0.5);
+      expect(clampedRight.storage[12], closeTo(-500.0, 0.01));
+    });
+
+    test('centers axis when scaled artwork is narrower than viewport', () {
+      const viewport = Size(600, 1000);
+      // aspectRatio 0.25 -> fittedW = 250, fittedH = 1000. At 2x, 500 <= 600.
+      final shifted = Matrix4.identity()
+        ..translateByDouble(0.0, 0.0, 0.0, 1.0)
+        ..scaleByDouble(2.0, 2.0, 2.0, 1.0);
+      final clamped = clampZoomMatrix(shifted, viewport, 0.25);
+      expect(clamped.storage[12], closeTo(-300.0, 0.01));
+    });
+
+    test('clamps landscape letterbox margins vertically', () {
+      const viewport = Size(600, 1000);
+      // aspectRatio 2.0 -> fittedW = 600, fittedH = 300, padY = 350.
+      // At 4x: fittedH*4 = 1200 > 1000, maxTy = -350*4 = -1400, minTy = 1000 - 650*4 = -1600.
+      final overTop = Matrix4.identity()
+        ..translateByDouble(0.0, 0.0, 0.0, 1.0)
+        ..scaleByDouble(4.0, 4.0, 4.0, 1.0);
+      final clampedTop = clampZoomMatrix(overTop, viewport, 2.0);
+      expect(clampedTop.storage[13], closeTo(-1400.0, 0.01));
+    });
+  });
 }

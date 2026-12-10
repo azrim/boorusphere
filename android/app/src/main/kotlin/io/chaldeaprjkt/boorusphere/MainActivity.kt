@@ -20,6 +20,7 @@ class MainActivity : FlutterFragmentActivity() {
         AppEnv.setUp(messenger, AndroidAppEnv(this))
         StorageUtil.setUp(messenger, AndroidStorageUtil(this))
         SecureScreen.setUp(messenger, this)
+        SystemBars.setUp(messenger, this)
         VolumeKeys.setUp(messenger)
         PinKdf.setUp(messenger)
         NativeDownloader.setUp(messenger, NativeDownloaderImpl(this))
@@ -31,6 +32,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         VolumeKeys.cleanUp()
         SecureScreen.cleanUp()
+        SystemBars.cleanUp()
         NativeDownloaderBridge.clearCallback(downloaderCallback)
         downloaderCallback = null
         super.cleanUpFlutterEngine(flutterEngine)

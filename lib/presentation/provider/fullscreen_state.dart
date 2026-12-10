@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:boorusphere/domain/provider.dart';
+import 'package:boorusphere/utils/system_bars.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -31,9 +32,12 @@ class FullscreenState extends _$FullscreenState {
       await SystemChrome.setPreferredOrientations(orientations);
     }
 
-    state
-        ? await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive)
-        : await unfullscreen();
+    if (state) {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      await SystemBars.setFullscreen(true);
+    } else {
+      await unfullscreen();
+    }
   }
 
   Future<void> unfullscreen() {
@@ -50,6 +54,7 @@ class FullscreenState extends _$FullscreenState {
     } else {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
+    await SystemBars.setFullscreen(false);
   }
 
   void reset() {
