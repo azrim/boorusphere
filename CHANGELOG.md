@@ -1,3 +1,13 @@
+## 3.2.1
+
+* **Downloads**: the downloader now runs on Android's native WorkManager with split progress and status notifications, hardened redirect, pause and content-length handling, guarded rekey and settlement races, coalesced concurrent storage permission prompts, and platform-channel cleanup on engine teardown
+* **Haptics**: tactile feedback now acknowledges commits, selections, destructive actions and lock errors behind a single toggle in Settings
+* **Servers and onboarding**: a fresh install with no servers shows direct actions to add or scan one, removing the active server falls back to the next server instead of stranding the home screen, bare hostnames normalize cleanly, scan failures diagnose HTTP, TLS and network causes, and percent-encoded templates and negated rating tags no longer fail
+* **Viewer**: video and image posts share unified tap-to-toggle chrome, fullscreen hides system bars reliably on Android 16, pinch zoom clamps to sane bounds without trapping swipes, reduced-motion video playback and fling-velocity search dismissal are restored, and non-linear font scaling, scrim contrast and large-screen navigation chrome are fixed
+* **Home, drawer and search**: routes opened from the drawer paint an opaque surface over it and defer closing until covered, notice cards stay compact below the search bar, batch selection clears cleanly on navigation and guards batch downloads, and grid columns, infinite-scroll recovery, stale suggestion cancellation and multi-select tag prefix replacement are fixed
+* **Settings and locales**: screen-capture blocking now defaults to off so screenshots work out of the box while remaining toggleable under Privacy, the Catppuccin palette spelling is corrected, settings transitions avoid synchronous disk I/O, and Indonesian and Filipino translations are complete
+* **Privacy and reliability**: scanner and tag-info logs no longer leak credentials, web clearance challenges guard disposed state and normalize host keys, root router config is memoized, and post-boot failure toasts are guarded
+
 ## 3.2.0
 
 * **Cache**: the viewer's on-disk cache now keeps full-size images and GIFs alongside videos, so a post opened once is served locally the next time; the default budget is 512 MB with options up to 2 GB, and an existing cache is carried over. The image cache and the media cache no longer keep two copies of a viewed photo: the bytes the image cache holds are moved into the media cache instead of being downloaded again, so one view costs one download and one disk copy
