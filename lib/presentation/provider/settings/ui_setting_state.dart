@@ -30,7 +30,7 @@ class UiSettingState extends _$UiSettingState {
         (it) => it.name == repo.get(Setting.uiFeedMode, or: ''),
         orElse: () => FeedMode.paged,
       ),
-      flagSecure: repo.get(Setting.flagSecure, or: true),
+      flagSecure: repo.get(Setting.flagSecure, or: false),
     );
   }
 

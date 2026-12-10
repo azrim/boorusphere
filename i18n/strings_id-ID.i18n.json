@@ -21,11 +21,21 @@
     "limit_reached": "Batas satu sesi tercapai. Tarik ke bawah untuk mulai lagi."
   },
   "clearing": "Membersihkan...",
+  "findRelated": "Cari yang serupa",
   "details": "Rincian",
   "location": "Lokasi",
   "source": "Sumber",
   "file_sample": "File contoh",
   "file_og": "File asli",
+  "dimensions": "Dimensi",
+  "format": "Format",
+  "unit_kb": "${value} KB",
+  "unit_mb": "${value} MB",
+  "unit_gb": "${value} GB",
+  "unit_px": "${value} px",
+  "unit_sec": "${value} dtk",
+  "unit_posts": "${value} pos",
+  "links": "Tautan",
   "tags": "Tag",
   "meta": "Meta",
   "artist": "Artis",
@@ -39,16 +49,39 @@
   "copy_success": "Disalin ke clipboard",
   "show_password": "Tampilkan kata sandi",
   "hide_password": "Sembunyikan kata sandi",
-  "video_position": "Posisi video",
   "load_image_failed": "Gagal memuat konten",
+  "load_video_failed": "Gagal memuat video",
+  "loading_media": "Memuat media",
+  "video_position": "Posisi video",
   "unsafe_content": "Berisi konten eksplisit",
   "unblur": "Perlihatkan",
   "unsupported_media": "${file_ext} tidak didukung",
   "open_externally": "Buka secara eksternal",
   "retry_pop_back": "Tekan kembali lagi untuk keluar",
+  "exit": "Keluar",
+  "exit_confirmation": "Apakah kamu yakin ingin keluar dari Boorusphere?",
+  "sidebar": {
+    "servers": "Server",
+    "library": "Pustaka",
+    "preferences": "Preferensi",
+    "manage": "Kelola",
+    "tagline": "Penjelajah karya multi-mesin",
+    "add_custom_server": "Tambah server",
+    "open_navigation": "Buka navigasi",
+    "theme_system": "Tema: sistem",
+    "theme_light": "Tema: terang",
+    "theme_dark": "Tema: gelap"
+  },
   "home": "Beranda",
   "recently": "Baru-baru ini",
   "search_hint": "Cari di ${server_name}...",
+  "back_to_top": "Kembali ke atas",
+  "change_grid": "Ubah kolom grid",
+  "reset_query": "Setel ulang kueri",
+  "clear_query": "Hapus pencarian",
+  "clear_selection": "Bersihkan pilihan",
+  "undo": "Urungkan",
+  "dismiss": "Tutup",
   "version": "Versi ${version}",
   "backup": "Cadangkan",
   "restore": "Pulihkan",
@@ -65,6 +98,17 @@
     "sensitive": "Sensitif",
     "all": "Semua",
     "disable_rating_safe": "Matikan penilaian aman"
+  },
+  "help": {
+    "title": "Gestur & tag",
+    "long_press_hint": "Tekan lama pos untuk tindakan",
+    "tap": "Ketuk pos untuk membukanya",
+    "long_press": "Tekan lama untuk memilih, memfavoritkan, mengunduh, atau membagikan",
+    "double_tap": "Ketuk dua kali untuk memperbesar",
+    "swipe_up": "Usap ke atas untuk rincian",
+    "swipe_down": "Usap ke bawah untuk menutup penampil",
+    "tag_info": "Tekan lama tag untuk rinciannya",
+    "rating": "Huruf penilaian: S aman, Q dipertanyakan, E eksplisit, SN sensitif"
   },
   "tag_info": {
     "loading": "Memuat info tag...",
@@ -92,6 +136,7 @@
     "unauthorized": "${server_name} memerlukan masuk. Tambahkan akun atau API key di pengaturan server.",
     "forbidden": "${server_name} menolak permintaan ini. Periksa izin akun atau tag pencarian.",
     "rate_limited": "${server_name} membatasi permintaan. Tunggu sebentar lalu coba lagi.",
+    "change_server": "Ganti server",
     "cloudflare_challenge": "${server_name} meminta pemeriksaan browser yang tidak bisa dijalankan aplikasi ini. Verifikasi sekali di browser bawaan.",
     "verify": "Verifikasi",
     "filtered_empty": "Semua pos di halaman ini disembunyikan oleh filter lokal Anda.",
@@ -104,7 +149,10 @@
     "done": "Selesai",
     "saved": "Sesi disimpan untuk ${server_name}",
     "nothing_saved": "Belum ada sesi yang bisa disimpan",
-    "verify_failed": "Pemeriksaan belum lolos. Selesaikan di halaman, lalu tekan Selesai lagi."
+    "verify_failed": "Pemeriksaan belum lolos. Selesaikan di halaman, lalu tekan Selesai lagi.",
+    "badAddress": "Alamat tidak dapat dibuka",
+    "badAddressDesc": "Beranda ${name} bukan alamat web yang dapat dibaca, sehingga tidak ada halaman untuk menjalankan pemeriksaan.",
+    "fixServer": "Edit server"
   },
   "suggestion": {
     "not_supported": "${server_name} tidak mendukung saran pencarian",
@@ -116,14 +164,21 @@
     "add_selected": "Tambahkan",
     "clear_selection": "Bersihkan pilihan",
     "usage_count": "dicari ${count}×",
-    "history_removed": "'${query}' dihapus dari riwayat"
+    "history_removed": "'${query}' dihapus dari riwayat",
+    "history_empty": "Belum ada riwayat pencarian",
+    "history_no_match": "Tidak ada riwayat yang cocok",
+    "history_hint": "Pencarian terakhirmu akan muncul di sini",
+    "history_hint_query": "Coba kata kunci pencarian lain",
+    "clear_history": "Hapus riwayat pencarian",
+    "clear_history_warning": "Semua pencarian yang tersimpan akan dihapus. Tindakan ini tidak bisa dibatalkan."
   },
   "action_tag": {
     "copy": "Salin tag",
     "block": "Blokir tag yang dipilih",
     "blocked": "Ditambahkan ke pemblokir tag",
     "append": "Tambahkan tag ke pencarian saat ini",
-    "search": "Cari tag"
+    "search": "Cari tag",
+    "show_more": "Tampilkan ${count} tag lainnya"
   },
   "post_action": {
     "select": "Pilih",
@@ -133,6 +188,21 @@
     "download": "Unduh",
     "share": "Bagikan",
     "open_source": "Buka sumber"
+  },
+  "post_counter": "${index} dari ${total}",
+  "viewer": {
+    "mute": "Bisukan",
+    "unmute": "Suarakan",
+    "fullscreen": "Layar penuh",
+    "exit_fullscreen": "Keluar dari layar penuh",
+    "play": "Putar",
+    "pause": "Jeda",
+    "open_link": "Buka tautan",
+    "start_slideshow": "Mulai slideshow",
+    "stop_slideshow": "Hentikan slideshow",
+    "slideshow_progress": "Progres slideshow",
+    "swipe_mode_vertical": "Post berganti dengan usapan vertikal",
+    "swipe_mode_horizontal": "Post berganti dengan usapan horizontal"
   },
   "updater": {
     "check": "Periksa pembaruan",
@@ -149,6 +219,7 @@
     "title": "Perubahan",
     "view": "Lihat perubahan",
     "none": "Tidak ada changelog yang tersedia",
+    "loadFailed": "Changelog tidak dapat dimuat",
     "whats_new": "Yang baru di versi ${version}"
   },
   "license": {
@@ -174,9 +245,11 @@
     "delete_file_warning": "File akan dihapus dari penyimpanan. Kamu bisa mengunduhnya lagi nanti.",
     "detail": "Tampilkan detail",
     "placeholder": "File yang kamu unduh akan muncul di sini",
+    "no_match": "Tidak ada unduhan yang cocok dengan filter ini",
     "ungroup": "Batalkan grup",
     "group_by_server": "Pengelompokan server",
-    "no_permission": "Tidak dapat mengunduh file; gagal mendapatkan izin",
+    "no_permission": "Tidak dapat mengunduh file; izin notifikasi tidak tersedia",
+    "failed_to_start": "Unduhan tidak dapat dimulai",
     "quality": "Kualitas unduhan",
     "status": {
       "empty": "Kosong",
@@ -200,12 +273,14 @@
     "title": "Pemblokir Tag",
     "desc": "Setiap entri adalah satu ekspresi. Spasi berarti DAN, ~ berarti ATAU, dan - mengecualikan tag. Contoh: foo bar menyembunyikan post yang punya keduanya; ~foo ~bar menyembunyikan salah satunya; -foo menyembunyikan post tanpa foo.",
     "empty": "Belum ada tag yang diblokir",
+    "add": "Blokir ekspresi tag",
     "hint": "Contoh: foo bar, ~foo ~bar, -foo"
   },
   "servers": {
     "title": "Server",
     "reset_warning": "Apakah kamu yakin ingin mengatur ulang daftar server ke bawaan ?\n\nIni akan menghapus semua server yang kamu tambahkan",
     "remove_last_error": "Server terakhir tidak dapat dihapus",
+    "remove_warning": "Hapus ${name}? Pengaturan pengolah dan kredensialnya akan dihapus.",
     "preset": "Dari Preset",
     "select": "Pilih Server",
     "add": "Tambahkan server baru",
@@ -219,12 +294,36 @@
     "addr_local": "Alamat jaringan lokal tidak didukung",
     "api_addr": "Alamat API",
     "api_addr_hint": "Alamat API, contoh: https://api-v69.verycoolbooru.com",
+    "engine_type": "Mesin booru",
+    "engine_required": "Silakan pilih mesin booru",
+    "mode": {
+      "scan": "Pindai",
+      "manual": "Manual"
+    },
+    "scanHint": "Isi nama profil dan beranda di atas, lalu pindai untuk mendeteksi mesin secara otomatis.",
+    "scanning": "Memindai...",
+    "scanFailed": "Tidak ada mesin yang didukung terdeteksi. Beralih ke mode Manual untuk memilihnya sendiri.",
+    "scanFailedChallenge": "Situs ini dilindungi pemeriksaan browser. Beralih ke mode Manual untuk menambahkannya, lalu verifikasi dari feed.",
+    "scanFailedAuth": "Server ini memerlukan autentikasi. Masukkan User ID dan API Key di bawah, lalu pindai ulang.",
+    "scanFailedUnreachable": "Tidak dapat menjangkau alamat ini. Periksa URL dan koneksimu, lalu coba lagi.",
+    "scanResult": "Terdeteksi. Pencarian: ${search}, saran: ${suggestion}",
+    "profile_name": "Nama profil",
+    "profile_name_hint": "contoh: Safebooru",
+    "name_error": "Silakan masukkan nama",
     "already_exists": "Data server untuk ${name} sudah ada",
     "invalid_search_query": "Search query tidak valid",
     "incompatible": "Tidak menemukan pengolah data yang cocok untuk ${addr}",
+    "id": "ID",
     "parser_type": {
       "search": "Pengolah Pencarian",
       "suggestion": "Pengolah Saran Pencarian"
+    },
+    "credentials": {
+      "title": "Kredensial API",
+      "desc": "Beberapa server seperti Gelbooru dan Rule34 memerlukan user ID dan API key untuk menjelajah. Kamu bisa menemukannya di pengaturan akun di situs web server.",
+      "login": "User ID",
+      "apiKey": "API Key",
+      "getKey": "Dapatkan API key"
     }
   },
   "server_query": {
@@ -258,11 +357,15 @@
     },
     "midnight_theme": {
       "title": "Tema Tengah Malam",
-      "desc": "Gunakan warna yang lebih gelap untuk mode malam"
+      "desc": "Latar belakang hitam murni di mode gelap, agar layar OLED mematikan piksel tersebut"
     },
     "ui_blur": {
       "title": "Aktifkan blur",
       "desc": "Aktifkan latar belakang blur pada berbagai elemen UI"
+    },
+    "haptics": {
+      "title": "Umpan balik haptik",
+      "desc": "Getaran taktil untuk gestur, pilihan, dan tindakan"
     },
     "hide_media": {
       "title": "Sembunyikan media yang diunduh",
@@ -286,7 +389,7 @@
     },
     "post_limit": {
       "title": "Maksimum konten setiap muatan",
-      "desc": "Hasil mungkin kurang dari yang diharapkan (disebabkan oleh tag yang diblokir atau data yang tidak valid)"
+      "desc": "Berapa banyak post yang diminta sekali muat. Tag yang diblokir dan entri yang tidak valid dibuang setelah diambil, jadi jumlahnya bisa lebih sedikit."
     },
     "feed_mode": {
       "title": "Mode feed",
@@ -307,6 +410,7 @@
     "cache": {
       "title": "Cache",
       "stored": "Cache media tersimpan",
+      "counting": "Menghitung media tersimpan...",
       "stored_count": "Media dari viewer yang disimpan: ${count}",
       "empty": "Belum ada media yang di-cache",
       "limit": "Batas ukuran cache",
@@ -316,32 +420,166 @@
       "clear_desc": "Hapus gambar dan video yang tersimpan di perangkat ini",
       "clear_title": "Hapus cache?",
       "clear_message": "Gambar dan video yang tersimpan di cache akan dihapus dari perangkat ini. Semuanya akan diunduh lagi saat dibutuhkan.",
-      "done": "Cache dibersihkan"
+      "done": "Cache dibersihkan",
+      "clear_failed": "Sebagian file cache gagal dihapus"
     }
   },
   "data_backup": {
     "title": "Cadangan dan Pulihkan",
-    "desc": "Mencadangkan atau memulihkan data aplikasi",
+    "desc": "Salin server, favorit, dan pengaturanmu ke sebuah file, atau pulihkan kembali",
     "backup": {
       "title": "Mencadangkan data",
       "desc": "Buat file cadangan data aplikasi",
       "success": "File cadangan telah dibuat :\n${dest}",
+      "failed": "Cadangan gagal dibuat. Periksa folder cadangan dan ruang kosong di perangkat ini.",
       "storageUnavailable": "Cadangan tidak dibuat karena penyimpanan tidak tersedia pada sesi ini.",
       "loading": "Membuat cadangan data..."
     },
     "restore": {
       "title": "Memulihkan data",
       "desc": "Pulihkan data aplikasi dari file cadangan",
+      "completed": "Pemulihan selesai: ${file}",
+      "completedDesc": "Mulai ulang aplikasi agar data yang dipulihkan dimuat.",
+      "restartNow": "Mulai ulang sekarang",
       "invalid": "File cadangan tidak valid",
       "storageUnavailable": "Sesi ini tidak dapat menyimpan data hasil pemulihan, jadi tidak ada yang dipulihkan.",
       "partial": "Pemulihan belum selesai: ${file}",
       "notRestored": "Tidak dipulihkan: ${stores}",
-      "warningFile": "${file}\n\nPerhatian! tindakan ini akan menimpa data yang ada.\nApakah kamu yakin ingin melanjutkan?",
+      "warningFile": "Pulihkan \"${file}\"?\nTindakan ini menimpa data yang sudah ada.\nApakah kamu yakin ingin melanjutkan?",
       "loading": "Memulihkan data..."
     },
     "busy": "Backup atau pemulihan lain masih berjalan. Coba lagi setelah selesai.",
     "downloadRecords": "Riwayat unduhan",
-    "downloadRecordsDesc": "Simpan daftar unduhan beserta statusnya; file media tidak ikut disalin"
+    "downloadRecordsDesc": "Simpan daftar unduhan beserta statusnya; file media tidak ikut disalin",
+    "encrypt": "Enkripsi dengan kata sandi",
+    "encryptDesc": "Lindungi cadangan dengan frasa sandi yang hanya kamu ketahui",
+    "passphrase": "Frasa sandi",
+    "passphraseConfirm": "Konfirmasi frasa sandi",
+    "passphraseHint": "Minimal ${n} karakter",
+    "passphraseTooShort": "Gunakan minimal ${n} karakter",
+    "passphraseMismatch": "Frasa sandi tidak cocok",
+    "passphraseTitle": "Frasa sandi cadangan",
+    "passphraseTile": "Frasa sandi cadangan",
+    "passphraseTileDesc": "Digunakan untuk cadangan otomatis dan pemulihan terenkripsi",
+    "passphraseNotSet": "Belum diatur",
+    "passphraseSaved": "Tersimpan",
+    "passphraseRemove": "Hapus frasa sandi",
+    "savePassphrase": "Simpan untuk cadangan otomatis",
+    "wrongPassphrase": "Frasa sandi salah, atau file rusak"
+  },
+  "periodicBackup": {
+    "title": "Cadangan Berkala",
+    "enable": "Aktifkan cadangan berkala",
+    "turnOnForSchedule": "Aktifkan untuk memilih seberapa sering berjalan dan tujuannya",
+    "frequency": "Frekuensi cadangan",
+    "frequency_daily": "Setiap hari",
+    "frequency_weekly": "Setiap minggu",
+    "frequency_monthly": "Setiap bulan",
+    "deleteOld": "Hapus cadangan lama",
+    "deleteOldDesc": "Hapus file cadangan lama secara otomatis untuk menghemat ruang penyimpanan",
+    "maxBackups": "Jumlah maksimal cadangan",
+    "encrypt": "Enkripsi cadangan",
+    "encryptDesc": "Kunci cadangan dengan frasa sandimu agar tidak dapat dibuka tanpanya",
+    "encryptNeedsPassphrase": "Frasa sandi belum diatur, jadi cadangan manual akan memintanya",
+    "encryptPaused": "Frasa sandi belum diatur, jadi cadangan terjadwal dijeda",
+    "lastBackup": "Cadangan berhasil terakhir",
+    "never": "Belum pernah",
+    "justNow": "Baru saja",
+    "minutesAgo": {
+      "one": "${n} menit lalu",
+      "other": "${n} menit lalu"
+    },
+    "hoursAgo": {
+      "one": "${n} jam lalu",
+      "other": "${n} jam lalu"
+    },
+    "daysAgo": {
+      "one": "${n} hari lalu",
+      "other": "${n} hari lalu"
+    },
+    "telegram": {
+      "title": "Integrasi Telegram",
+      "enable": "Kirim cadangan ke Telegram",
+      "turnOnFirst": "Aktifkan cadangan berkala terlebih dahulu untuk mengaturnya",
+      "chatId": "ID chat Telegram",
+      "chatIdHint": "contoh: -1001234567890",
+      "chatIdValue": "ID Chat ${value}",
+      "botToken": "Token bot",
+      "botTokenHint": "contoh: 123456789:ABCdefGHI...",
+      "botTokenSaved": "Tersimpan",
+      "notSet": "Belum diatur",
+      "openBot": "Buat bot Telegram",
+      "openBotDesc": "Buka BotFather untuk membuat bot cadanganmu",
+      "testConnection": "Uji koneksi",
+      "connecting": "Menghubungkan…",
+      "uploading": "Mengunggah cadangan…",
+      "testSuccess": "Koneksi berhasil!",
+      "invalidToken": "Token bot tidak valid",
+      "invalidChatId": "ID chat tidak valid",
+      "networkError": "Kesalahan jaringan",
+      "unknownError": "Kesalahan tidak diketahui",
+      "backupNow": "Cadangkan sekarang",
+      "backupNowDesc": "Buat dan kirim cadangan ke Telegram sekarang juga",
+      "needsChatAndToken": "Atur ID chat dan token bot terlebih dahulu",
+      "backupSent": "Cadangan terkirim ke Telegram",
+      "backupFailed": "Gagal mengirim cadangan",
+      "backupNeedsPassphrase": "Atur frasa sandi terlebih dahulu, atau matikan enkripsi"
+    }
+  },
+  "onboarding": {
+    "welcome_title": "Selamat datang di Boorusphere",
+    "question": "Di mana kamu ingin menjelajah?",
+    "welcome_desc": "Tambahkan server booru untuk mulai menemukan dan mengoleksi gambar",
+    "add_first_server": "Tambahkan server pertamamu",
+    "browse_presets": "Lihat preset",
+    "start_browsing": "Mulai menjelajah"
+  },
+  "batch": {
+    "downloading": {
+      "one": "Mengunduh ${n} gambar...",
+      "other": "Mengunduh ${n} gambar..."
+    },
+    "downloaded": {
+      "one": "${n} gambar diunduh ke ${filename}",
+      "other": "${n} gambar diunduh ke ${filename}"
+    },
+    "downloaded_files": {
+      "one": "${n} gambar diunduh ke Unduhan",
+      "other": "${n} gambar diunduh ke Unduhan"
+    },
+    "failed": "Unduhan massal gagal",
+    "favorited": {
+      "one": "${n} pos ditambahkan ke favorit",
+      "other": "${n} pos ditambahkan ke favorit"
+    },
+    "selected": "${n} dipilih",
+    "download_files": "Unduh file"
+  },
+  "settings_page": {
+    "color_palette": "Palet Warna",
+    "gesture_settings": "Pengaturan Gestur",
+    "swipe_horizontal": "Usap horizontal",
+    "swipe_vertical": "Usap vertikal",
+    "swipe_mode": "Mode Usap",
+    "swipe_mode_desc": "Pilih cara berpindah antar postingan",
+    "swipe_actions": "Tindakan Usap",
+    "swipe_to_details": "Usap untuk Rincian",
+    "swipe_to_details_desc": "Usap ke atas untuk membuka rincian pos (mode horizontal)",
+    "swipe_to_dismiss": "Usap untuk Menutup",
+    "swipe_to_dismiss_desc": "Usap ke bawah untuk menutup penampil (mode horizontal)",
+    "unavailable_in_vertical_mode": "Tidak tersedia di mode usap vertikal",
+    "sensitivity": "Sensitivitas",
+    "swipe_down_threshold": "Ambang Usap ke Bawah",
+    "swipe_down_threshold_desc": "Jarak yang diperlukan untuk menutup: ${threshold}px",
+    "reset": "Setel ulang",
+    "reset_success": "Pengaturan gestur disetel ulang ke bawaan",
+    "reset_not_saved": "Pengaturan bawaan berlaku sampai aplikasi ditutup: sesi ini tidak dapat menyimpan pengaturan",
+    "horizontal": "Horizontal",
+    "horizontal_desc": "Usap kiri/kanan untuk berpindah antar postingan",
+    "vertical": "Vertikal",
+    "vertical_desc": "Usap atas/bawah untuk berpindah antar postingan",
+    "palette_system": "Sistem",
+    "palette_material_you": "Material You"
   },
   "app_lock": {
     "title": "Kunci aplikasi",
@@ -386,17 +624,26 @@
     "screenshot_desc": "Sembunyikan aplikasi di daftar terbaru dan blokir tangkapan layar",
     "screenshot_off_warning": "Aplikasi dapat muncul lagi di tangkapan layar dan pratinjau aplikasi terbaru.",
     "forgot_title": "Lupa PIN?",
-    "forgot_desc": "Menghapus data aplikasi atau memasang ulang akan menghapus kunci beserta data yang tersimpan."
+    "forgot_desc": "Menghapus data aplikasi atau memasang ulang akan menghapus kunci beserta data yang tersimpan.",
+    "backspace": "Hapus digit terakhir"
+  },
+  "error": {
+    "unknown": "Terjadi kesalahan yang tidak diketahui",
+    "connection_failed": "Koneksi gagal",
+    "connection_failed_host": "Gagal terhubung ke ${host}",
+    "connection_timeout": "Waktu koneksi habis",
+    "insecure_connection": "Tidak dapat membuat koneksi aman",
+    "insecure_connection_host": "Tidak dapat membuat koneksi aman ke ${host}",
+    "server_list_unavailable": "Daftar server tidak dapat dibuka",
+    "settings_unavailable": "Pengaturan tidak dapat dibuka, sehingga sesi ini berjalan dengan nilai bawaan",
+    "storage_unavailable": "Sebagian data tersimpan tidak dapat dibuka; sesi ini dimulai kosong dan perubahan tidak disimpan",
+    "lock_unavailable": "Kunci aplikasi tidak dapat dibuka, sehingga sesi ini berjalan tanpanya. Mulai ulang aplikasi untuk mencoba lagi",
+    "stacktrace": "Jejak galat"
   },
   "favorites_hint": "Tekan lama konten di timeline, lalu pilih Favorit dari menu untuk menyimpannya.",
+  "downloads_hint": "Buka pos mana saja lalu ketuk unduh untuk menyimpannya ke perangkatmu.",
   "browse_feed": "Jelajahi feed",
-  "viewer": {
-    "start_slideshow": "Mulai slideshow",
-    "stop_slideshow": "Hentikan slideshow",
-    "slideshow_progress": "Progres slideshow"
-  },
-  "settings_page": {
-    "palette_system": "Sistem",
-    "palette_material_you": "Material You"
-  }
+  "page_status_empty_hint": "Coba tag lain, atau periksa filter penilaian di atas.",
+  "page_status_empty_hint_rating": "Filter penilaian mungkin menyembunyikan hasil. Coba matikan filter tersebut.",
+  "page_status_empty_hint_or_syntax": "Server ini mungkin tidak mendukung sintaks ATAU (~). Coba cari satu tag setiap kali."
 }

@@ -168,7 +168,8 @@ void main() async {
   // Applied before the first frame: the recents preview is captured from the
   // window, so the flag has to be in place before the content is drawn.
   final flagSecure =
-      UserSettingsRepo.openBox()?.get(Setting.flagSecure.name) as bool? ?? true;
+      UserSettingsRepo.openBox()?.get(Setting.flagSecure.name) as bool? ??
+      false;
   await SecureScreen.setFlagSecure(flagSecure);
 
   runApp(

@@ -16,34 +16,110 @@
     "next": "Susunod na pahina",
     "page": "Pahina ${page}"
   },
+  "feed": {
+    "end_of_results": "Wala nang iba pang post",
+    "limit_reached": "Naabot na ang limitasyon ng isang session. Hilahin pababa upang magsimulang muli."
+  },
   "clearing": "Binubura...",
+  "findRelated": "Maghanap ng kaugnay",
   "details": "Mga detalye",
   "location": "Lokasyon",
   "source": "Pinanggalingan",
   "file_sample": "Sample na file",
   "file_og": "Orihinal na file",
+  "dimensions": "Sukat",
+  "format": "Format",
+  "unit_kb": "${value} KB",
+  "unit_mb": "${value} MB",
+  "unit_gb": "${value} GB",
+  "unit_px": "${value} px",
+  "unit_sec": "${value} seg",
+  "unit_posts": "${value} mga post",
+  "links": "Mga link",
   "tags": "Mga tag",
+  "meta": "Meta",
+  "artist": "Artista",
   "character": "Karakter",
+  "copyright": "Karapatang-ari",
   "general": "Pangkalahatan",
   "oss_license": "Open source na lisensya",
+  "project_section": "Proyekto",
   "github": "GitHub",
   "open_settings": "Buksan ang Settings",
   "copy_success": "Nakopya sa clipboard",
+  "show_password": "Ipakita ang password",
+  "hide_password": "Itago ang password",
   "load_image_failed": "Nabigong i-load ang image",
-  "unsafe_content": "Content is not safe",
+  "load_video_failed": "Nabigong i-load ang video",
+  "loading_media": "Nilo-load ang media",
+  "video_position": "Posisyon ng video",
+  "unsafe_content": "Hindi ligtas ang nilalaman",
   "unblur": "Ipakita",
   "unsupported_media": "Hindi sinusoportahan ang file type na ${file_ext}",
   "open_externally": "Buksan sa ibang app",
   "retry_pop_back": "Pindutin ulit ang back para ma-exit",
+  "exit": "Lumabas",
+  "exit_confirmation": "Sigurado ka bang gusto mong lumabas sa Boorusphere?",
+  "sidebar": {
+    "servers": "Mga Server",
+    "library": "Aklatan",
+    "preferences": "Mga Kagustuhan",
+    "manage": "Pamahalaan",
+    "tagline": "Multi-engine art explorer",
+    "add_custom_server": "Magdagdag ng server",
+    "open_navigation": "Buksan ang nabigasyon",
+    "theme_system": "Tema: sistema",
+    "theme_light": "Tema: maliwanag",
+    "theme_dark": "Tema: madilim"
+  },
+  "home": "Home",
   "recently": "Kamakailan lang",
   "search_hint": "Maghanap sa ${server_name}...",
+  "back_to_top": "Bumalik sa itaas",
+  "change_grid": "Baguhin ang mga hanay ng grid",
+  "reset_query": "I-reset ang query",
+  "clear_query": "Burahin ang paghahanap",
+  "clear_selection": "Burahin ang pinili",
+  "undo": "I-undo",
+  "dismiss": "Isara",
   "version": "Version ${version}",
+  "backup": "Backup",
+  "restore": "I-restore",
+  "searchHistory": "Kasaysayan ng Paghahanap",
+  "score": "Puntos",
+  "always_ask": "Laging magtanong",
+  "action_continue": "Magpatuloy",
+  "auto": "Awtomatiko",
   "rating": {
     "title": "Marka",
     "questionable": "Kuwestiyonable",
     "explicit": "Maselan",
     "safe": "Ligtas",
-    "sensitive": "Sensitive"
+    "sensitive": "Sensitive",
+    "all": "Lahat",
+    "disable_rating_safe": "I-off ang rating:safe"
+  },
+  "help": {
+    "title": "Mga galaw at tag",
+    "long_press_hint": "Pindutin nang matagal ang post para sa mga aksyon",
+    "tap": "I-tap ang post upang buksan ito",
+    "long_press": "Pindutin nang matagal upang pumili, gawing paborito, i-download o ibahagi",
+    "double_tap": "I-double tap upang mag-zoom",
+    "swipe_up": "Mag-swipe pataas para sa mga detalye",
+    "swipe_down": "Mag-swipe pababa upang isara ang viewer",
+    "tag_info": "Pindutin nang matagal ang tag para sa mga detalye nito",
+    "rating": "Mga titik ng marka: S ligtas, Q kuwestiyonable, E maselan, SN sensitibo"
+  },
+  "tag_info": {
+    "loading": "Nilo-load ang impormasyon ng tag...",
+    "category": "Kategorya",
+    "posts": "Mga Post",
+    "wiki": "Wiki",
+    "aliases": "Mga Alyas",
+    "related": "Kaugnay na mga tag",
+    "unsupported": "Hindi nagbibigay ng mga detalye ng tag ang server na ito.",
+    "unknown": "Walang detalye para sa tag na ito sa ${server_name}.",
+    "unavailable": "Hindi ma-load ang mga detalye ng tag mula sa ${server_name}."
   },
   "page_status": {
     "http_error": "Hindi makakuha ng resulta mula sa ${server_name}",
@@ -55,20 +131,78 @@
       "zero": "Walang natagpuang resulta para sa ${query}",
       "other": "Wala nang iba pang resulta para sa ${query}"
     },
-    "blocked": "Binlock ng Tag Blocker ang '${query}'"
+    "blocked": "Binlock ng Tag Blocker ang '${query}'",
+    "unparsable": "Hindi mabasa ang tugon mula sa ${server_name}",
+    "unauthorized": "Kailangan ng ${server_name} na mag-sign in. Magdagdag ng account o API key sa mga setting ng server.",
+    "forbidden": "Tinanggihan ng ${server_name} ang kahilingang ito. Suriin ang mga pahintulot ng account o ang mga tag sa paghahanap.",
+    "rate_limited": "Nililimitahan ng ${server_name} ang mga kahilingan. Maghintay sandali at subukan muli.",
+    "change_server": "Palitan ang server",
+    "cloudflare_challenge": "Humihingi ng pagsusuri ng browser ang ${server_name}, na hindi kayang patakbuhin ng app na ito. Mag-verify nang isang beses sa built-in na browser.",
+    "verify": "Mag-verify",
+    "filtered_empty": "Lahat ng post sa pahinang ito ay nakatago ng iyong mga lokal na filter.",
+    "blocked_empty": "Lahat ng post sa pahinang ito ay nakatago ng Tags Blocker.",
+    "show_all": "Ipakita lahat ng post"
+  },
+  "web_challenge": {
+    "title": "Pagsusuri ng browser",
+    "hint": "Tapusin ang pagsusuri sa pahinang ito. Ise-save ang resulta at kusang magsasara ang pahinang ito.",
+    "done": "Tapos na",
+    "saved": "Na-save ang session para sa ${server_name}",
+    "nothing_saved": "Wala pang session na mai-save",
+    "verify_failed": "Hindi pa pumasa ang pagsusuri. Tapusin ito sa pahina, pagkatapos ay pindutin ulit ang Tapos na.",
+    "badAddress": "Hindi mabuksan ang address",
+    "badAddressDesc": "Ang homepage ng ${name} ay hindi mabasang web address, kaya walang pahina upang patakbuhin ang pagsusuri.",
+    "fixServer": "I-edit ang server"
   },
   "suggestion": {
     "not_supported": "Hindi sumusuporta ng search suggestion ang ${server_name}",
     "suggested": "Isinuhestiyon sa ${server_name}",
     "desc": "sa ${server_name}",
     "empty": "Walang tag na tumugma sa '${query}'",
-    "http_error": "Hindi makakuha ng resulta para sa '${query}' galing sa ${server_name}"
+    "http_error": "Hindi makakuha ng resulta para sa '${query}' galing sa ${server_name}",
+    "selected": "${count} ang napili",
+    "add_selected": "Idagdag ang napili",
+    "clear_selection": "Burahin ang pinili",
+    "usage_count": "hinanap nang ${count}×",
+    "history_removed": "Tinanggal ang '${query}' sa kasaysayan",
+    "history_empty": "Wala pang kasaysayan ng paghahanap",
+    "history_no_match": "Walang tugmang kasaysayan na nahanap",
+    "history_hint": "Dito lalabas ang mga kamakailan mong paghahanap",
+    "history_hint_query": "Subukan ang ibang termino sa paghahanap",
+    "clear_history": "Burahin ang kasaysayan ng paghahanap",
+    "clear_history_warning": "Lahat ng naka-save na paghahanap ay aalisin. Hindi na ito maibabalik."
   },
   "action_tag": {
     "copy": "Kopyahin ang tag",
     "block": "I-block ang mga napiling tag",
     "blocked": "Dinagdag sa tag blocker",
-    "append": "Idagdag ang tag sa search"
+    "append": "Idagdag ang tag sa search",
+    "search": "Hanapin ang tag",
+    "show_more": "Ipakita ang ${count} pang tag"
+  },
+  "post_action": {
+    "select": "Piliin",
+    "deselect": "Alisin sa pagkapili",
+    "favorite": "Idagdag sa mga paborito",
+    "unfavorite": "Alisin sa mga paborito",
+    "download": "I-download",
+    "share": "Ibahagi",
+    "open_source": "Buksan ang pinagmulan"
+  },
+  "post_counter": "${index} sa ${total}",
+  "viewer": {
+    "mute": "I-mute",
+    "unmute": "I-unmute",
+    "fullscreen": "Fullscreen",
+    "exit_fullscreen": "Lumabas sa fullscreen",
+    "play": "I-play",
+    "pause": "I-pause",
+    "open_link": "Buksan ang link",
+    "start_slideshow": "Simulan ang slideshow",
+    "stop_slideshow": "Itigil ang slideshow",
+    "slideshow_progress": "Progreso ng slideshow",
+    "swipe_mode_vertical": "Nagpapalit ang mga post sa patayong pag-swipe",
+    "swipe_mode_horizontal": "Nagpapalit ang mga post sa pahalang na pag-swipe"
   },
   "updater": {
     "check": "Magcheck ng update",
@@ -82,8 +216,11 @@
     "progress": "Dinadownload: ${progress}%"
   },
   "changelog": {
+    "title": "Mga Pagbabago",
     "view": "Tingnan ang mga binago",
-    "none": "Walang available na changelog"
+    "none": "Walang available na changelog",
+    "loadFailed": "Hindi ma-load ang changelog",
+    "whats_new": "Mga bago sa ${version}"
   },
   "license": {
     "package": "package: ${name}",
@@ -100,42 +237,94 @@
     "title": "Mga downloads",
     "no_file": "Nilipat ang file",
     "redownload": "Muling i-download",
+    "pause": "I-pause",
+    "resume": "Ipagpatuloy",
+    "retry_all_failed": "Ulitin lahat ng nabigo",
+    "retrying": "Inuulit ang mga nabigong download (${count})",
+    "delete_file": "Burahin ang file",
+    "delete_file_warning": "Aalisin ang file sa storage. Maaari mo itong i-download ulit sa ibang pagkakataon.",
     "detail": "Ipakita ang mga detalye",
     "placeholder": "Dito makikita ang mga na-download na files",
+    "no_match": "Walang mga download na tumutugma sa filter na ito",
     "ungroup": "I-ungroup",
     "group_by_server": "I-group ayon sa server",
     "no_permission": "Hindi madownload ang file; walang notification permission",
+    "failed_to_start": "Hindi masimulan ang pag-download",
+    "quality": "Kalidad ng pag-download",
     "status": {
       "empty": "Walang laman",
+      "pending": "Nakabinbin",
       "downloading": "Nagdadownload",
       "downloaded": "Nadownload",
       "failed": "Nag-fail",
       "canceled": "Nakansela",
       "paused": "Ipinause"
-    }
+    },
+    "filter_by_status": "I-filter ayon sa status",
+    "no_filter": "Walang filter",
+    "clear_all": "Burahin lahat",
+    "clear_all_warning": "Sigurado ka bang gusto mong burahin lahat ng talaan ng download?"
   },
   "favorites": {
     "title": "Mga paborito",
     "placeholder": "Dito makikita ang mga isinave na content"
   },
   "tags_blocker": {
-    "desc": "Maaaring mag block ng maraming tag sa pamamagitan ng paglagay ng space",
+    "title": "Tag Blocker",
+    "desc": "Ang bawat entry ay isang ekspresyon. Ang espasyo ay AND, ang ~ ay OR, at ang - ay nagbubukod ng tag. Halimbawa: tinatago ng foo bar ang mga post na may pareho; tinatago ng ~foo ~bar ang alinman; tinatago ng -foo ang mga post na walang foo.",
     "empty": "Wala pang nabo-block na tags",
-    "hint": "Halimbawa: red_shirt blue_shoes"
+    "add": "Mag-block ng ekspresyon ng tag",
+    "hint": "Halimbawa: foo bar, ~foo ~bar, -foo"
   },
   "servers": {
+    "title": "Server",
     "reset_warning": "Sigurado ka bang gusto mong i-reset ang listahan ng server sa default ?\n\nBuburahin nito ang lahat ng iyong idinagdag na server",
     "remove_last_error": "Hindi matanggal ang pinakahuling server",
+    "remove_warning": "Tanggalin ang ${name}? Mabubura ang mga setting ng parser at kredensyal nito.",
     "preset": "Galing sa Preset",
     "select": "Pumili ng Server",
     "add": "Magdagdag ng bagong server",
     "edit": "I-edit ang ${name}",
+    "alias": "Alyas",
+    "homepage": "Homepage",
     "homepage_hint": "Homepage, halimbawa: https://verycoolbooru.com",
     "use_custom_api": "Gumamit ng custom API address",
     "use_custom_api_desc": "Nagagamit kung ang server ay may ibang API address kaysa sa homepage",
-    "addr_error": "hindi valid ang address",
+    "addr_error": "Hindi valid ang address",
+    "addr_local": "Hindi sinusuportahan ang mga address ng lokal na network",
+    "api_addr": "API Address",
     "api_addr_hint": "API address, halimbawa: https://api-v69.verycoolbooru.com",
-    "already_exists": "Mayroon nang data ang server na ${name}"
+    "engine_type": "Booru engine",
+    "engine_required": "Pumili ng booru engine",
+    "mode": {
+      "scan": "I-scan",
+      "manual": "Manwal"
+    },
+    "scanHint": "Ilagay ang pangalan ng profile at homepage sa itaas, pagkatapos ay mag-scan upang awtomatikong matukoy ang engine.",
+    "scanning": "Nagsa-scan...",
+    "scanFailed": "Walang natukoy na sinusuportahang engine. Lumipat sa Manwal na mode upang pumili nang mag-isa.",
+    "scanFailedChallenge": "Pinoprotektahan ng pagsusuri ng browser ang site na ito. Lumipat sa Manwal na mode upang idagdag ito, pagkatapos ay mag-verify mula sa feed.",
+    "scanFailedAuth": "Nangangailangan ng pagpapatunay ang server na ito. Ilagay ang iyong User ID at API Key sa ibaba, pagkatapos ay mag-scan muli.",
+    "scanFailedUnreachable": "Hindi maabot ang address na ito. Suriin ang URL at ang iyong koneksyon, pagkatapos ay subukang muli.",
+    "scanResult": "Natukoy. Paghahanap: ${search}, suhestiyon: ${suggestion}",
+    "profile_name": "Pangalan ng profile",
+    "profile_name_hint": "hal. Safebooru",
+    "name_error": "Mangyaring maglagay ng pangalan",
+    "already_exists": "Mayroon nang data ang server na ${name}",
+    "invalid_search_query": "Hindi wastong search query",
+    "incompatible": "Hindi makahanap ng tugmang parser para sa ${addr}",
+    "id": "ID",
+    "parser_type": {
+      "search": "Search Parser",
+      "suggestion": "Tag Suggestion Parser"
+    },
+    "credentials": {
+      "title": "Mga Kredensyal ng API",
+      "desc": "Ang ilang server tulad ng Gelbooru at Rule34 ay nangangailangan ng user ID at API key upang mag-browse. Mahahanap mo ito sa mga setting ng account sa website ng server.",
+      "login": "User ID",
+      "apiKey": "API Key",
+      "getKey": "Kumuha ng API key"
+    }
   },
   "server_query": {
     "title": "Query",
@@ -144,16 +333,39 @@
     "post": "Query gamit ang web post"
   },
   "settings": {
+    "title": "Mga Setting",
+    "interface": "Interface",
+    "viewer": {
+      "title": "Viewer",
+      "slideshow_direction": "Direksyon ng slideshow",
+      "slideshow_forward": "Pasulong",
+      "slideshow_backward": "Paatras",
+      "slideshow_random": "Random",
+      "slideshow_interval": "Pagitan ng slideshow",
+      "slideshow_interval_desc": "${seconds} segundo bawat post",
+      "double_tap_seek": "Double-tap na paglaktaw",
+      "double_tap_seek_desc": "Lumaktaw ng ${seconds} segundo sa bawat double-tap sa video",
+      "volume_keys": "Nabigasyon gamit ang volume key",
+      "volume_keys_desc": "Volume up para sa susunod na post, volume down para sa nakaraan"
+    },
+    "safe_mode": "Safe mode",
+    "privacy": "Pagkapribado",
+    "misc": "Iba pa",
     "lang": {
       "title": "Lingguahe",
       "auto": "Sundin ang system language (hangga't maaari)"
     },
     "midnight_theme": {
-      "desc": "Gumamit pa ng mas dark na kulay para sa dark mode"
+      "title": "Temang Midnight",
+      "desc": "Purong itim na background sa dark mode upang mapatay ng OLED screen ang mga pixel na iyon"
     },
     "ui_blur": {
       "title": "I-enable ang blur",
       "desc": "I-enable ang blur para sa mga UI elements"
+    },
+    "haptics": {
+      "title": "Haptic feedback",
+      "desc": "Tactile na pag-vibrate para sa mga galaw, pagpili, at aksyon"
     },
     "hide_media": {
       "title": "Itago ang media na nadownload",
@@ -163,7 +375,12 @@
       "title": "I-blur ang mga explicit/maselan na content",
       "desc": "Ang mga content na minarkahang explicit ay ibu-blur"
     },
+    "blur_timeline_only": {
+      "title": "I-blur lamang ang nilalaman sa timeline",
+      "desc": "Hindi ibu-blur ang explicit na nilalaman sa view-mode"
+    },
     "ime_incognito": {
+      "title": "Incognito na Keyboard",
       "desc": "I-enable ang incognito-mode para sa keyboard kung maaari."
     },
     "load_og": {
@@ -172,7 +389,261 @@
     },
     "post_limit": {
       "title": "Max na content kada-load",
-      "desc": "Maaaring mas kaunti pa ang maload (dulot ng blocked tags o invalid na mga data)"
+      "desc": "Ilang post ang hinihingi sa isang kahilingan. Tinatanggal ang mga naka-block na tag at sirang entry pagkatapos kunin, kaya maaaring mas kaunti ang bumalik na pahina."
+    },
+    "feed_mode": {
+      "title": "Mode ng feed",
+      "desc": "Paano gumagalaw ang timeline sa mga resulta",
+      "paged": "May pahina",
+      "paged_desc": "Lumipat sa mga may numerong pahina gamit ang mga arrow",
+      "infinite": "Walang katapusang pag-scroll",
+      "infinite_desc": "Magpatuloy sa pag-scroll at maglo-load ang iba pang post sa ibaba"
+    },
+    "hide_favorited": {
+      "title": "Itago ang mga paboritong post",
+      "desc": "Iniiwan sa feed ang mga paboritong post; nananatili ang mga ito sa Mga Paborito"
+    },
+    "hide_downloaded": {
+      "title": "Itago ang mga na-download na post",
+      "desc": "Iniiwan sa feed ang mga natapos nang i-download na post; nananatili ang mga file sa device"
+    },
+    "cache": {
+      "title": "Cache",
+      "stored": "Naka-imbak na media cache",
+      "counting": "Binibilang ang naka-cache na media...",
+      "stored_count": "Media na itinago mula sa viewer: ${count}",
+      "empty": "Wala pang naka-cache na media",
+      "limit": "Limitasyon ng laki ng cache",
+      "limit_desc": "Hanggang ${size}; unang tinatanggal ang pinakamatagal nang hindi tinitingnan",
+      "limit_done": "Itinakda ang limitasyon ng cache sa ${size}",
+      "clear": "Burahin ang cache",
+      "clear_desc": "Alisin ang mga naka-cache na larawan at video sa device na ito",
+      "clear_title": "Burahin ang cache?",
+      "clear_message": "Maaalis sa device na ito ang mga naka-cache na larawan at video. Ida-download muli ang mga ito kapag kinailangan.",
+      "done": "Nabura ang cache",
+      "clear_failed": "Hindi naalis ang ilang naka-cache na file"
     }
-  }
+  },
+  "data_backup": {
+    "title": "Backup at I-restore",
+    "desc": "Kopyahin ang iyong mga server, paborito at setting sa isang file, o ibalik ang mga ito",
+    "backup": {
+      "title": "I-backup ang data",
+      "desc": "I-backup ang data ng app sa isang file",
+      "success": "Nagawa ang backup sa:\n${dest}",
+      "failed": "Hindi magawa ang backup. Suriin ang folder ng mga backup at ang libreng espasyo sa device na ito.",
+      "storageUnavailable": "Hindi nagawa ang backup dahil hindi available ang storage sa session na ito.",
+      "loading": "Gumagawa ng backup..."
+    },
+    "restore": {
+      "title": "I-restore ang data",
+      "desc": "I-restore ang data ng app mula sa backup file",
+      "completed": "Tapos na ang pag-restore: ${file}",
+      "completedDesc": "I-restart ang app upang ma-load ang na-restore na data.",
+      "restartNow": "I-restart ngayon",
+      "invalid": "Hindi wastong backup file",
+      "storageUnavailable": "Hindi mai-save ng session na ito ang na-restore na data, kaya walang na-restore.",
+      "partial": "Hindi kumpleto ang pag-restore: ${file}",
+      "notRestored": "Hindi na-restore: ${stores}",
+      "warningFile": "I-restore ang \"${file}\"?\nPapalitan nito ang anumang kasalukuyang data.\nSigurado ka bang gusto mong magpatuloy?",
+      "loading": "Nire-restore ang data..."
+    },
+    "busy": "May iba pang backup o pag-restore na tumatakbo. Subukan ulit pagkatapos nito.",
+    "downloadRecords": "Mga talaan ng pag-download",
+    "downloadRecordsDesc": "Panatilihin ang listahan ng pag-download at mga status nito; hindi kasama ang mga media file",
+    "encrypt": "I-encrypt gamit ang passphrase",
+    "encryptDesc": "Protektahan ang backup gamit ang passphrase na ikaw lang ang nakakaalam",
+    "passphrase": "Passphrase",
+    "passphraseConfirm": "Kumpirmahin ang passphrase",
+    "passphraseHint": "Hindi bababa sa ${n} character",
+    "passphraseTooShort": "Gumamit ng hindi bababa sa ${n} character",
+    "passphraseMismatch": "Hindi tugma ang mga passphrase",
+    "passphraseTitle": "Passphrase ng backup",
+    "passphraseTile": "Passphrase ng backup",
+    "passphraseTileDesc": "Ginagamit para sa mga awtomatikong backup at naka-encrypt na pag-restore",
+    "passphraseNotSet": "Hindi nakatakda",
+    "passphraseSaved": "Na-save",
+    "passphraseRemove": "Alisin ang passphrase",
+    "savePassphrase": "I-save para sa mga awtomatikong backup",
+    "wrongPassphrase": "Maling passphrase, o sira ang file"
+  },
+  "periodicBackup": {
+    "title": "Mga Pana-panahong Backup",
+    "enable": "I-enable ang mga pana-panahong backup",
+    "turnOnForSchedule": "I-on upang piliin kung gaano kadalas ito tatakbo at saan ito pupunta",
+    "frequency": "Dalas ng backup",
+    "frequency_daily": "Araw-araw",
+    "frequency_weekly": "Linggo-linggo",
+    "frequency_monthly": "Buwan-buwan",
+    "deleteOld": "Burahin ang mga lumang backup",
+    "deleteOldDesc": "Awtomatikong burahin ang mga lumang backup file upang makatipid sa espasyo ng storage",
+    "maxBackups": "Max na bilang ng mga backup",
+    "encrypt": "I-encrypt ang mga backup",
+    "encryptDesc": "I-seal ang mga backup gamit ang iyong passphrase upang hindi mabuksan nang wala ito",
+    "encryptNeedsPassphrase": "Wala pang nakatakdang passphrase, kaya hihingi nito ang manwal na backup",
+    "encryptPaused": "Wala pang nakatakdang passphrase, kaya naka-pause ang mga nakaiskedyul na backup",
+    "lastBackup": "Huling matagumpay na backup",
+    "never": "Hindi pa kailanman",
+    "justNow": "Ngayon lang",
+    "minutesAgo": {
+      "one": "${n} minuto ang nakalipas",
+      "other": "${n} minuto ang nakalipas"
+    },
+    "hoursAgo": {
+      "one": "${n} oras ang nakalipas",
+      "other": "${n} oras ang nakalipas"
+    },
+    "daysAgo": {
+      "one": "${n} araw ang nakalipas",
+      "other": "${n} araw ang nakalipas"
+    },
+    "telegram": {
+      "title": "Integrasyon ng Telegram",
+      "enable": "Ipadala ang mga backup sa Telegram",
+      "turnOnFirst": "I-on muna ang mga pana-panahong backup upang mai-configure ito",
+      "chatId": "Telegram chat ID",
+      "chatIdHint": "hal. -1001234567890",
+      "chatIdValue": "Chat ID ${value}",
+      "botToken": "Bot token",
+      "botTokenHint": "hal. 123456789:ABCdefGHI...",
+      "botTokenSaved": "Na-save",
+      "notSet": "Hindi nakatakda",
+      "openBot": "Gumawa ng Telegram bot",
+      "openBotDesc": "Buksan ang BotFather upang gawin ang iyong backup bot",
+      "testConnection": "Subukan ang koneksyon",
+      "connecting": "Kumokonekta…",
+      "uploading": "Ina-upload ang backup…",
+      "testSuccess": "Matagumpay ang koneksyon!",
+      "invalidToken": "Hindi wastong bot token",
+      "invalidChatId": "Hindi wastong chat ID",
+      "networkError": "Error sa network",
+      "unknownError": "Hindi kilalang error",
+      "backupNow": "Mag-backup ngayon",
+      "backupNowDesc": "Gumawa at magpadala agad ng backup sa Telegram",
+      "needsChatAndToken": "Itakda muna ang chat ID at ang bot token",
+      "backupSent": "Naipadala ang backup sa Telegram",
+      "backupFailed": "Nabigong ipadala ang backup",
+      "backupNeedsPassphrase": "Magtakda muna ng passphrase, o i-off ang pag-encrypt"
+    }
+  },
+  "onboarding": {
+    "welcome_title": "Maligayang pagdating sa Boorusphere",
+    "question": "Saan mo gustong mag-browse?",
+    "welcome_desc": "Magdagdag ng booru server upang magsimulang maghanap at mangolekta ng mga larawan",
+    "add_first_server": "Idagdag ang iyong unang server",
+    "browse_presets": "Mag-browse ng mga preset",
+    "start_browsing": "Magsimulang mag-browse"
+  },
+  "batch": {
+    "downloading": {
+      "one": "Dina-download ang ${n} larawan...",
+      "other": "Dina-download ang ${n} larawan..."
+    },
+    "downloaded": {
+      "one": "Na-download ang ${n} larawan sa ${filename}",
+      "other": "Na-download ang ${n} larawan sa ${filename}"
+    },
+    "downloaded_files": {
+      "one": "Na-download ang ${n} larawan sa Mga Download",
+      "other": "Na-download ang ${n} larawan sa Mga Download"
+    },
+    "failed": "Nabigo ang batch download",
+    "favorited": {
+      "one": "Naidagdag ang ${n} post sa mga paborito",
+      "other": "Naidagdag ang ${n} post sa mga paborito"
+    },
+    "selected": "${n} ang napili",
+    "download_files": "I-download ang mga file"
+  },
+  "settings_page": {
+    "color_palette": "Paleta ng Kulay",
+    "gesture_settings": "Mga Setting ng Galaw",
+    "swipe_horizontal": "Pahalang na pag-swipe",
+    "swipe_vertical": "Patayong pag-swipe",
+    "swipe_mode": "Mode ng Pag-swipe",
+    "swipe_mode_desc": "Piliin kung paano mag-navigate sa pagitan ng mga post",
+    "swipe_actions": "Mga Aksyon sa Pag-swipe",
+    "swipe_to_details": "Mag-swipe para sa Mga Detalye",
+    "swipe_to_details_desc": "Mag-swipe pataas upang buksan ang mga detalye ng post (pahalang na mode)",
+    "swipe_to_dismiss": "Mag-swipe upang Isara",
+    "swipe_to_dismiss_desc": "Mag-swipe pababa upang isara ang viewer (pahalang na mode)",
+    "unavailable_in_vertical_mode": "Hindi available sa patayong mode ng pag-swipe",
+    "sensitivity": "Sensitibidad",
+    "swipe_down_threshold": "Hangganan ng Pag-swipe Pababa",
+    "swipe_down_threshold_desc": "Distansyang kailangan upang isara: ${threshold}px",
+    "reset": "I-reset",
+    "reset_success": "Na-reset sa default ang mga setting ng galaw",
+    "reset_not_saved": "Gagana ang mga default hanggang magsara ang app: hindi makapag-save ng mga setting ang pagtakbong ito",
+    "horizontal": "Pahalang",
+    "horizontal_desc": "Mag-swipe pakaliwa/pakanan upang mag-navigate sa pagitan ng mga post",
+    "vertical": "Patayo",
+    "vertical_desc": "Mag-swipe pataas/pababa upang mag-navigate sa pagitan ng mga post",
+    "palette_system": "Sistema",
+    "palette_material_you": "Material You"
+  },
+  "app_lock": {
+    "title": "Kandado ng app",
+    "desc": "Humingi ng PIN o biometrics kapag binubuksan ang app",
+    "summary_on": "Naka-on",
+    "summary_off": "Naka-off",
+    "setup_title": "Magtakda ng PIN",
+    "setup_desc": "Binubuksan ng PIN na ito ang app kapag hindi magamit ang biometrics. Hindi ito maibabalik kung makakalimutan.",
+    "new_pin": "Bagong PIN",
+    "confirm_pin": "Kumpirmahin ang PIN",
+    "pin": "PIN",
+    "pin_hint": "Hindi bababa sa 4 na numero",
+    "pin_too_short": "Gumamit ng hindi bababa sa 4 na numero",
+    "pin_mismatch": "Hindi tugma ang mga PIN",
+    "wrong_pin": "Maling PIN",
+    "saved": "Naka-on ang kandado ng app",
+    "changed": "Nabago ang PIN",
+    "removed": "Naka-off ang kandado ng app",
+    "unavailable": "Hindi available ang secure storage, hindi ma-save ang PIN",
+    "change_pin": "Palitan ang PIN",
+    "verify_title": "Ilagay ang iyong PIN",
+    "verify_desc": "Kumpirmahin ang kasalukuyang PIN upang magpatuloy.",
+    "confirm_action": "Magpatuloy",
+    "timeout_title": "Ikandado pagkatapos ng",
+    "timeout_desc": "Gaano katagal maaaring manatili ang app sa background bago magtanong muli",
+    "timeout_immediate": "Agad-agad",
+    "timeout_30_seconds": "Pagkatapos ng 30 segundo",
+    "timeout_1_minute": "Pagkatapos ng 1 minuto",
+    "timeout_5_minutes": "Pagkatapos ng 5 minuto",
+    "timeout_never": "Sa cold start lang",
+    "locked_title": "Nakakandado ang Boorusphere",
+    "locked_desc": "Ilagay ang PIN o gamitin ang biometrics upang magpatuloy",
+    "unlock": "Buksan",
+    "unlocking": "Sinusuri...",
+    "retry_in": "Subukan ulit sa loob ng ${seconds}s",
+    "biometric": "Gamitin ang biometrics",
+    "biometric_prompt": "Buksan ang Boorusphere",
+    "biometric_locked_out": "Naka-lock ang biometrics. Gamitin ang iyong PIN.",
+    "biometric_unavailable": "Hindi available ang biometrics sa device na ito",
+    "biometric_failed": "Hindi tumugma ang biometrics. Subukan muli.",
+    "screenshot_title": "I-block ang mga screenshot",
+    "screenshot_desc": "Itago ang app sa mga kamakailang app at i-block ang mga screenshot",
+    "screenshot_off_warning": "Maaaring lumabas muli ang app sa mga screenshot at sa preview ng mga kamakailang app.",
+    "forgot_title": "Nakalimutan ang PIN?",
+    "forgot_desc": "Ang pagbura ng data ng app o muling pag-install ay nag-aalis ng kandado kasama ang mga naka-save na data.",
+    "backspace": "Burahin ang huling numero"
+  },
+  "error": {
+    "unknown": "May nangyaring mali at hindi namin alam kung bakit",
+    "connection_failed": "Nabigo ang koneksyon",
+    "connection_failed_host": "Nabigong kumonekta sa ${host}",
+    "connection_timeout": "Nag-timeout ang koneksyon",
+    "insecure_connection": "Hindi makagawa ng ligtas na koneksyon",
+    "insecure_connection_host": "Hindi makagawa ng ligtas na koneksyon sa ${host}",
+    "server_list_unavailable": "Hindi mabuksan ang listahan ng server",
+    "settings_unavailable": "Hindi mabuksan ang mga setting, kaya tumatakbo sa default ang session na ito",
+    "storage_unavailable": "Hindi mabuksan ang ilang naka-save na data; magsisimulang walang laman ang session na ito at hindi ise-save ang mga pagbabago",
+    "lock_unavailable": "Hindi mabuksan ang kandado ng app, kaya tatakbo nang wala ito ang session na ito. I-restart ang app upang subukan muli",
+    "stacktrace": "Stacktrace"
+  },
+  "favorites_hint": "Pindutin nang matagal ang anumang post sa timeline, pagkatapos ay piliin ang Paborito mula sa menu upang i-save ito.",
+  "downloads_hint": "Buksan ang anumang post at i-tap ang i-download upang i-save ito sa iyong device.",
+  "browse_feed": "Mag-browse sa feed",
+  "page_status_empty_hint": "Subukan ang ibang mga tag, o suriin ang rating filter sa itaas.",
+  "page_status_empty_hint_rating": "Maaaring itinatago ng iyong rating filter ang mga resulta. Subukang i-off ito.",
+  "page_status_empty_hint_or_syntax": "Maaaring hindi sinusuportahan ng server na ito ang ~ OR syntax. Subukang maghanap ng isang tag nang paisa-isa."
 }

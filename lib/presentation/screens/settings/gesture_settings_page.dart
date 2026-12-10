@@ -21,6 +21,7 @@ class GestureSettingsPage extends ConsumerWidget {
     final gestureSettings = ref.watch(gestureSettingStateProvider);
     final gestureNotifier = ref.read(gestureSettingStateProvider.notifier);
     final swipeMode = gestureSettings.swipeMode;
+    final isVertical = swipeMode == SwipeMode.vertical;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t.settingsPage.gestureSettings)),
@@ -83,18 +84,30 @@ class GestureSettingsPage extends ConsumerWidget {
                   SwitchListTile(
                     title: Text(context.t.settingsPage.swipeToDetails),
                     subtitle: RowSubtitle(
-                      Text(context.t.settingsPage.swipeToDetailsDesc),
+                      Text(
+                        isVertical
+                            ? context.t.settingsPage.unavailableInVerticalMode
+                            : context.t.settingsPage.swipeToDetailsDesc,
+                      ),
                     ),
                     value: gestureSettings.enableSwipeToDetails,
-                    onChanged: (_) => gestureNotifier.toggleSwipeToDetails(),
+                    onChanged: isVertical
+                        ? null
+                        : (_) => gestureNotifier.toggleSwipeToDetails(),
                   ),
                   SwitchListTile(
                     title: Text(context.t.settingsPage.swipeToDismiss),
                     subtitle: RowSubtitle(
-                      Text(context.t.settingsPage.swipeToDismissDesc),
+                      Text(
+                        isVertical
+                            ? context.t.settingsPage.unavailableInVerticalMode
+                            : context.t.settingsPage.swipeToDismissDesc,
+                      ),
                     ),
                     value: gestureSettings.enableSwipeToDismiss,
-                    onChanged: (_) => gestureNotifier.toggleSwipeToDismiss(),
+                    onChanged: isVertical
+                        ? null
+                        : (_) => gestureNotifier.toggleSwipeToDismiss(),
                   ),
                 ],
               ),
@@ -103,6 +116,8 @@ class GestureSettingsPage extends ConsumerWidget {
                 children: [
                   SettingsSliderTile(
                     title: context.t.settingsPage.swipeDownThreshold,
+                    enabled:
+                        !isVertical && gestureSettings.enableSwipeToDismiss,
                     value: gestureSettings.swipeDownThreshold,
                     // The bounds come from the state, which clamps a stored
                     // threshold back into them.

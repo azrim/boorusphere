@@ -97,42 +97,55 @@ class _SettingsSliderTileState extends State<SettingsSliderTile> {
   @override
   Widget build(BuildContext context) {
     final roles = AppTextRoles.of(context);
+    final disabledColor = Theme.of(context).disabledColor;
+    final titleStyle = widget.enabled
+        ? roles.rowTitle
+        : roles.rowTitle.copyWith(color: disabledColor);
+    final numericStyle = widget.enabled
+        ? roles.numeric
+        : roles.numeric.copyWith(color: disabledColor);
+    final supportingStyle = widget.enabled
+        ? roles.rowSupporting
+        : roles.rowSupporting.copyWith(color: disabledColor);
     final shown = _shown;
     final label = widget.labelFor?.call(shown);
     final helper = widget.helperFor?.call(shown);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DesignTokens.spacingCardInset,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(widget.title, style: roles.rowTitle)),
-              // Tabular figures: the readout sits in the same place every
-              // frame of a drag, so it must not change width as digits change.
-              if (label != null) Text(label, style: roles.numeric),
-            ],
-          ),
-          Slider(
-            value: shown,
-            min: widget.min,
-            max: widget.max,
-            divisions: widget.divisions,
-            label: label,
-            // The slider reads its own state from the callbacks: no handler is
-            // what "disabled" looks like.
-            onChanged: widget.enabled ? _preview : null,
-            onChangeEnd: widget.enabled ? _end : null,
-          ),
-          if (helper != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: DesignTokens.spacingSm),
-              child: Text(helper, style: roles.rowSupporting),
+    return Semantics(
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: DesignTokens.spacingCardInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(widget.title, style: titleStyle)),
+                // Tabular figures: the readout sits in the same place every
+                // frame of a drag, so it must not change width as digits change.
+                if (label != null) Text(label, style: numericStyle),
+              ],
             ),
-        ],
+            Slider(
+              value: shown,
+              min: widget.min,
+              max: widget.max,
+              divisions: widget.divisions,
+              label: label,
+              // The slider reads its own state from the callbacks: no handler is
+              // what "disabled" looks like.
+              onChanged: widget.enabled ? _preview : null,
+              onChangeEnd: widget.enabled ? _end : null,
+            ),
+            if (helper != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: DesignTokens.spacingSm),
+                child: Text(helper, style: supportingStyle),
+              ),
+          ],
+        ),
       ),
     );
   }

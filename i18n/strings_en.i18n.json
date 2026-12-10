@@ -290,8 +290,8 @@
     "homepage_hint": "e.g. https://verycoolbooru.com",
     "use_custom_api": "Use custom API address",
     "use_custom_api_desc": "Useful if server has different API address than the homepage",
-    "addr_error": "not a valid address",
-    "addr_local": "local network addresses are not supported",
+    "addr_error": "Not a valid address",
+    "addr_local": "Local network addresses are not supported",
     "api_addr": "API Address",
     "api_addr_hint": "e.g. https://api-v69.verycoolbooru.com",
     "engine_type": "Booru engine",
@@ -300,9 +300,12 @@
       "scan": "Scan",
       "manual": "Manual"
     },
-    "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+    "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
     "scanning": "Scanning...",
     "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+    "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+    "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+    "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
     "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
     "profile_name": "Profile name",
     "profile_name_hint": "e.g. Safebooru",
@@ -532,11 +535,23 @@
     "start_browsing": "Start browsing"
   },
   "batch": {
-    "downloading": "Downloading ${n} images...",
-    "downloaded": "Downloaded ${n} images to ${filename}",
-    "downloaded_files": "Downloaded ${n} images to Downloads",
+    "downloading": {
+      "one": "Downloading ${n} image...",
+      "other": "Downloading ${n} images..."
+    },
+    "downloaded": {
+      "one": "Downloaded ${n} image to ${filename}",
+      "other": "Downloaded ${n} images to ${filename}"
+    },
+    "downloaded_files": {
+      "one": "Downloaded ${n} image to Downloads",
+      "other": "Downloaded ${n} images to Downloads"
+    },
     "failed": "Batch download failed",
-    "favorited": "Added ${n} posts to favorites",
+    "favorited": {
+      "one": "Added ${n} post to favorites",
+      "other": "Added ${n} posts to favorites"
+    },
     "selected": "${n} selected",
     "download_files": "Download files"
   },
@@ -552,6 +567,7 @@
     "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
     "swipe_to_dismiss": "Swipe to Dismiss",
     "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+    "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
     "sensitivity": "Sensitivity",
     "swipe_down_threshold": "Swipe Down Threshold",
     "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -628,5 +644,6 @@
   "downloads_hint": "Open any post and tap download to save it to your device.",
   "browse_feed": "Browse the feed",
   "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-  "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+  "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+  "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
 }

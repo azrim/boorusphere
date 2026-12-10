@@ -32,6 +32,11 @@ void main() async {
       ref.dispose();
     });
 
+    test('flagSecure defaults to false', () {
+      expect(state().flagSecure, false);
+      expect(const UiSetting().flagSecure, false);
+    });
+
     test('blur', () async {
       await notifier().showBlur(false);
 

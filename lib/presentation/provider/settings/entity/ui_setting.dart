@@ -8,7 +8,7 @@ part 'ui_setting.freezed.dart';
 enum ColorPalette {
   system(null, 'System'),
   dracula(Color.fromARGB(255, 189, 147, 249), 'Dracula'),
-  catpuccin(Color.fromARGB(255, 198, 160, 246), 'Catpuccin'),
+  catppuccin(Color.fromARGB(255, 198, 160, 246), 'Catppuccin'),
   nord(Color.fromARGB(255, 136, 192, 208), 'Nord'),
   solarized(Color.fromARGB(255, 211, 54, 130), 'Solarized'),
   gruvbox(Color.fromARGB(255, 204, 153, 117), 'Gruvbox'),
@@ -25,6 +25,7 @@ enum ColorPalette {
   final String displayName;
 
   static ColorPalette fromName(String name) {
+    if (name == 'catpuccin') return ColorPalette.catppuccin;
     return ColorPalette.values.firstWhere(
       (it) => it.name == name,
       orElse: () => ColorPalette.system,
@@ -55,9 +56,8 @@ abstract class UiSetting with _$UiSetting {
     // Paged keeps the reader oriented in a result set; infinite is for
     // browsing. Stored by name so a reordered enum keeps its meaning.
     @Default(FeedMode.paged) FeedMode feedMode,
-    // On by default: this is an image board client, and the preview in the
-    // recents switcher is the easiest place for its content to be seen by
-    // someone else.
-    @Default(true) bool flagSecure,
+    // Opt-in privacy lock: keeping screenshots enabled by default ensures
+    // accessibility and sharing work out of the box.
+    @Default(false) bool flagSecure,
   }) = _UiSetting;
 }

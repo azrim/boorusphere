@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// The palettes that carry their own colours instead of a seed.
 const _curated = [
   ColorPalette.dracula,
-  ColorPalette.catpuccin,
+  ColorPalette.catppuccin,
   ColorPalette.nord,
   ColorPalette.solarized,
   ColorPalette.gruvbox,
@@ -304,6 +304,11 @@ void main() {
 
       expect(theme.colorScheme.surface, Colors.black);
       expect(theme.colorScheme.primary, nord.primary);
+    });
+
+    test('catppuccin displayName is spelled right and migrates legacy key', () {
+      expect(ColorPalette.catppuccin.displayName, 'Catppuccin');
+      expect(ColorPalette.fromName('catpuccin'), ColorPalette.catppuccin);
     });
   });
 }

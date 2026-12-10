@@ -202,7 +202,7 @@ const _palettes = <ColorPalette, (PaletteColors, PaletteColors?)>{
     ),
   ),
   // Catppuccin Mocha and Latte: base, mantle, crust, surface0-2, overlay0.
-  ColorPalette.catpuccin: (
+  ColorPalette.catppuccin: (
     PaletteColors(
       background: Color(0xFF1E1E2E),
       containerLow: Color(0xFF181825),
