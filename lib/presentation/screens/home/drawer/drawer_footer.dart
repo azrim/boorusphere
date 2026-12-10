@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/app_updater.dart';
 import 'package:boorusphere/presentation/provider/app_versions/app_versions_state.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/screens/home/drawer/drawer_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_tile.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
@@ -53,7 +53,7 @@ class DrawerFooter extends ConsumerWidget {
             subtitle: context.t.updater.progress(
               progress: updateProgress.progress,
             ),
-            onTap: () => context.router.push(const AboutRoute()),
+            onTap: () => pushFromDrawer(context, const AboutRoute()),
           );
         }
         // A task restored from an older release cannot install this one.
@@ -66,7 +66,7 @@ class DrawerFooter extends ConsumerWidget {
           subtitle: hasUpdateApk
               ? context.t.updater.install
               : context.t.changelog.view,
-          onTap: () => context.router.push(const AboutRoute()),
+          onTap: () => pushFromDrawer(context, const AboutRoute()),
         );
       },
       orElse: () => null,
@@ -105,7 +105,7 @@ class DrawerFooter extends ConsumerWidget {
             DesignTokens.spacingMd,
           ),
           child: InkWell(
-            onTap: () => context.router.push(const AboutRoute()),
+            onTap: () => pushFromDrawer(context, const AboutRoute()),
             borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
             child: ConstrainedBox(
               // The readout is a link, so it gets a full-height tap target

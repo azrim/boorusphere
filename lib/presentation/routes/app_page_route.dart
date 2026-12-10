@@ -112,7 +112,11 @@ class AppPageRoute<T> extends PageRoute<T> {
     final reduced = context.reducedMotion;
     final gesture = popGestureInProgress;
 
-    final fade = reduced ? _reducedFade : (gesture ? animation! : _fade);
+    final Animation<double> fade = reduced
+        ? _reducedFade
+        : motion == AppPageMotion.forward
+        ? kAlwaysCompleteAnimation
+        : (gesture ? animation! : _fade);
     final travel = gesture ? animation! : _travel;
     final cover = gesture ? secondaryAnimation! : _cover;
 

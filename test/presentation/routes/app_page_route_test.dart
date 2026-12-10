@@ -33,6 +33,23 @@ void main() {
     expect(middle.dx, lessThan(start.dx));
   });
 
+  testWidgets('a forward route stays opaque mid-transition', (tester) async {
+    await tester.pumpWidget(_app(nav));
+    await tester.pumpAndSettle();
+
+    nav.currentState!.pushNamed('/second');
+    await _onstage(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final fade = tester.widget<FadeTransition>(
+      find.ancestor(
+        of: find.text('second'),
+        matching: find.byType(FadeTransition),
+      ),
+    );
+    expect(fade.opacity.value, 1.0);
+  });
+
   testWidgets('the covered page steps back in depth and stays opaque', (
     tester,
   ) async {
