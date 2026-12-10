@@ -11,15 +11,29 @@ import 'package:boorusphere/presentation/provider/settings/entity/booru_rating.d
 import 'package:boorusphere/presentation/provider/settings/entity/content_setting.dart';
 import 'package:boorusphere/presentation/screens/home/home_status.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
+import 'package:boorusphere/presentation/widgets/notice_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-const _server = Server(id: 'Safebooru', homepage: 'https://safebooru.org');
+const _danbooruServer = Server(
+  id: 'Danbooru',
+  homepage: 'https://danbooru.donmai.us',
+);
+const _safebooruServer = Server(
+  id: 'Safebooru',
+  homepage: 'https://safebooru.org',
+  searchUrl:
+      'index.php?page=dapi&s=post&q=index&tags={tags}&pid={page-id}&limit={post-limit}',
+);
 
 class _StubServerState extends ServerState {
+  _StubServerState(this.server);
+
+  final Server server;
+
   @override
-  Iterable<Server> build() => const [_server];
+  Iterable<Server> build() => [server];
 }
 
 class _StubPageState extends PageState {
@@ -46,19 +60,23 @@ class _StubContentSettings extends ContentSettingState {
 void main() {
   Widget harness(
     Object error, {
+    Server server = _danbooruServer,
+    String query = '',
     BooruRating rating = BooruRating.safe,
     bool filtering = false,
   }) {
     final result = FetchResult<PageData>.error(
-      PageData(option: PageOption(searchRating: rating)),
+      PageData(
+        option: PageOption(query: query, searchRating: rating),
+      ),
       error: error,
     );
     return ProviderScope(
       overrides: [
         searchSessionProvider.overrideWith(
-          (ref) => const SearchSession(serverId: 'Safebooru'),
+          (ref) => SearchSession(serverId: server.id),
         ),
-        serverStateProvider.overrideWith(_StubServerState.new),
+        serverStateProvider.overrideWith(() => _StubServerState(server)),
         contentSettingStateProvider.overrideWith(
           () => _StubContentSettings(filtering: filtering),
         ),
@@ -147,5 +165,47 @@ void main() {
       findsOneWidget,
       reason: 'the blockers stay one tap away as the second suspect',
     );
+  });
+
+  testWidgets('safe-only server does not promote disabling rating:safe', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(BooruError.empty, server: _safebooruServer),
+    );
+    await tester.pump();
+
+    expect(
+      find.widgetWithText(FilledButton, t.rating.disableRatingSafe),
+      findsNothing,
+    );
+    expect(find.widgetWithText(FilledButton, t.retry), findsOneWidget);
+  });
+
+  testWidgets('unsupported OR syntax shows syntax hint without rating prompt', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(BooruError.empty, server: _safebooruServer, query: '~cat ~dog'),
+    );
+    await tester.pump();
+
+    expect(find.text(t.pageStatusEmptyHintOrSyntax), findsOneWidget);
+    expect(find.text(t.rating.disableRatingSafe), findsNothing);
+  });
+
+  testWidgets('NoticeCard stays compact inside a tall viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(harness(BooruError.empty));
+    await tester.pump();
+
+    final cardHeight = tester.getSize(find.byType(NoticeCard)).height;
+    expect(cardHeight, lessThan(500));
   });
 }

@@ -839,10 +839,14 @@ class _SuggestionEntryTile extends StatelessWidget {
                   const SizedBox(width: DesignTokens.spacingSm),
                 ],
                 if (selecting)
-                  Checkbox(
-                    value: selected,
-                    onChanged: (value) =>
-                        onSelectedChanged?.call(value ?? false),
+                  Semantics(
+                    container: true,
+                    label: data.text,
+                    child: Checkbox(
+                      value: selected,
+                      onChanged: (value) =>
+                          onSelectedChanged?.call(value ?? false),
+                    ),
                   )
                 else
                   // An IconButton instead of a bare InkWell: the append action

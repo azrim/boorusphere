@@ -31,10 +31,13 @@ class SectionSurface extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(DesignTokens.spacingXs),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+        child: Semantics(
+          explicitChildNodes: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         ),
       ),
     );

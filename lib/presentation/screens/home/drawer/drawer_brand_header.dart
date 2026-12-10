@@ -54,7 +54,10 @@ class HomeDrawerHeader extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: Wordmark(textStyle: context.theme.textTheme.headlineSmall),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.45,
+              child: Wordmark(textStyle: context.theme.textTheme.headlineSmall),
+            ),
           ),
           const SizedBox(width: DesignTokens.spacingSm),
           IconButton(

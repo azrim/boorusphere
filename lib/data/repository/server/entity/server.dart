@@ -149,6 +149,34 @@ abstract class Server with _$Server {
     return false;
   }
 
+  bool get _hasSafeOnlyHost {
+    for (final address in [homepage, apiAddr]) {
+      final host = Uri.tryParse(address)?.host.toLowerCase();
+      if (host == 'safebooru.org' || host == 'safebooru.donmai.us') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether this server only hosts safe-rated content.
+  bool get isSafeOnly => _hasSafeOnlyHost || searchParserId == 'Safebooru.xml';
+
+  /// Whether changing away from `rating:safe` can reveal additional posts.
+  bool get supportsRatingFilter =>
+      !isSafeOnly &&
+      !searchUrl.contains('api/v1/json/search') &&
+      !_ratingIsAPlainTag;
+
+  /// Whether this server's search syntax uses `~tag` for OR queries.
+  bool get supportsTildeOr =>
+      !searchUrl.contains('page=dapi') &&
+      !searchParserId.startsWith('Safebooru') &&
+      !searchParserId.startsWith('Gelbooru') &&
+      !searchUrl.contains('api/v1/json/search') &&
+      !searchParserId.startsWith('Shimmie') &&
+      !searchParserId.startsWith('Szurubooru');
+
   String get name => alias.isNotEmpty ? alias : id;
 
   /// Returns true if API credentials (login or apiKey) are configured

@@ -652,6 +652,7 @@ class HomeContent extends HookConsumerWidget {
 
                       if (context.mounted) {
                         if (result.success) {
+                          ref.read(postSelectionProvider.notifier).clear();
                           // The count comes from the batch, not from the request:
                           // a URL that answered with something other than media was
                           // dropped, and the message reports what reached the disk.
@@ -778,6 +779,7 @@ class _NothingVisible extends StatelessWidget {
         icon: const Icon(Icons.filter_alt_off_outlined),
         margin: const EdgeInsets.all(DesignTokens.spacingMd),
         children: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               filtering
@@ -985,23 +987,26 @@ class _SelectionActionBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: DesignTokens.spacingSm,
-                      ),
-                      child: Text(
-                        value == null
-                            ? '$selectedCount'
-                            : '${value.done}/${value.total}',
-                        style: context.theme.textTheme.titleMedium?.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: DesignTokens.spacingSm,
                         ),
-                        semanticsLabel: value == null
-                            ? context.t.batch.selected(n: selectedCount)
-                            : context.t.batch.downloading(n: value.total),
+                        child: Text(
+                          value == null
+                              ? context.t.batch.selected(n: selectedCount)
+                              : '${value.done}/${value.total}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.theme.textTheme.titleMedium?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                          semanticsLabel: value == null
+                              ? context.t.batch.selected(n: selectedCount)
+                              : context.t.batch.downloading(n: value.total),
+                        ),
                       ),
                     ),
-                    const Spacer(),
                     IconButton(
                       onPressed: value == null ? onDownload : null,
                       tooltip: context.t.batch.downloadFiles,

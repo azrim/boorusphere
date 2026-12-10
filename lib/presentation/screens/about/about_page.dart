@@ -260,6 +260,7 @@ class _InlineChangelog extends ConsumerWidget {
         child: NoticeCard(
           icon: const Icon(Icons.cloud_off_outlined),
           children: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 context.t.changelog.loadFailed,

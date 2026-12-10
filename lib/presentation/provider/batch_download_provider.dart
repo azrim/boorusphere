@@ -185,7 +185,9 @@ class BatchDownloadProvider {
           final percent = (fraction * 100).round().clamp(0, 100);
           unawaited(
             notifyBatch(
-              title: 'Downloading ${urls.length} files',
+              title: urls.length == 1
+                  ? 'Downloading 1 file'
+                  : 'Downloading ${urls.length} files',
               status: NativeDownloadStatus.running,
               progress: percent,
               subtitle: '$settled/${urls.length}',
@@ -252,7 +254,9 @@ class BatchDownloadProvider {
           title: 'Download failed',
           status: NativeDownloadStatus.failed,
           progress: 0,
-          subtitle: 'Failed to download ${urls.length} files',
+          subtitle: urls.length == 1
+              ? 'Failed to download 1 file'
+              : 'Failed to download ${urls.length} files',
         );
         return BatchDownloadResult(
           success: false,
@@ -273,7 +277,9 @@ class BatchDownloadProvider {
           title: 'Download complete',
           status: NativeDownloadStatus.complete,
           progress: 100,
-          subtitle: 'Saved ${saved.length} files',
+          subtitle: saved.length == 1
+              ? 'Saved 1 file'
+              : 'Saved ${saved.length} files',
         );
       }
 

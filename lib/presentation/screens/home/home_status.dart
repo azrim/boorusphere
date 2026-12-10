@@ -166,6 +166,12 @@ class _ErrorStatus extends ConsumerWidget {
     final session = ref.watch(searchSessionProvider);
     final server = ref.watch(serverStateProvider).getById(session.serverId);
     final safeRating = data.option.searchRating == BooruRating.safe;
+    final unsupportedOrSyntax =
+        error == BooruError.empty &&
+        !server.supportsTildeOr &&
+        RegExp(r'(?:^|\s)~').hasMatch(data.option.query);
+    final canDisableSafeRating =
+        safeRating && server.supportsRatingFilter && !unsupportedOrSyntax;
     final challenged = isCloudflareChallenge(error);
     final needsAuth = isAuthRequired(error);
     // The page had entries; a local filter hid every one of them. Neither the
@@ -194,121 +200,127 @@ class _ErrorStatus extends ConsumerWidget {
         unawaited(context.router.push(const TagsBlockerRoute()));
 
     return Center(
-      child: NoticeCard(
-        icon: _getIconForError(error),
-        margin: const EdgeInsets.all(DesignTokens.spacingMd),
-        children: Column(
-          children: [
-            ErrorInfo(
-              error: buildPageStatusError(context, data, error, server),
-              stackTrace: stackTrace,
-            ),
-            if (error == BooruError.empty)
-              Padding(
-                padding: const EdgeInsets.only(top: DesignTokens.spacingSm),
-                child: Text(
-                  data.option.searchRating == BooruRating.safe
-                      ? context.t.pageStatusEmptyHintRating
-                      : context.t.pageStatusEmptyHint,
-                  style: AppTextRoles.of(context).rowSupporting,
-                ),
+      child: SingleChildScrollView(
+        child: NoticeCard(
+          icon: _getIconForError(error),
+          margin: const EdgeInsets.all(DesignTokens.spacingMd),
+          children: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ErrorInfo(
+                error: buildPageStatusError(context, data, error, server),
+                stackTrace: stackTrace,
               ),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: DesignTokens.spacingSm,
-              runSpacing: DesignTokens.spacingSm,
-              children: [
-                // One filled action: the fix the page is asking for. Every
-                // other way out is a text button, so the notice never shows
-                // two controls of the same weight.
-                if (missingServer)
-                  FilledButton(
-                    onPressed: () => Scaffold.of(context).openDrawer(),
-                    child: Text(context.t.pageStatus.changeServer),
-                  )
-                else if (needsAuth)
-                  // Retrying cannot fill in the key, so the filled action goes
-                  // where the credentials live.
-                  FilledButton.icon(
-                    onPressed: () =>
-                        context.router.push(ServerEditorRoute(server: server)),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: Text(context.t.servers.edit(name: server.name)),
-                  )
-                else if (challenged)
-                  // The server never read the query: answering the check is
-                  // the only fix, and the rating toggle in the row below is
-                  // the fallback rather than the other way around.
-                  FilledButton(
-                    onPressed: () => _verify(context, ref, server),
-                    child: Text(context.t.pageStatus.verify),
-                  )
-                else if (filtered && filtering)
-                  // The content filters are the ones hiding this page; lifting
-                  // them brings the posts back.
-                  FilledButton(
-                    onPressed: showAll,
-                    child: Text(context.t.pageStatus.showAll),
-                  )
-                else if (filterAnswer)
-                  // Either the content filters are off, so the blocker is the
-                  // one hiding the page, or the query itself carries a blocked
-                  // tag. Both are answered on the blocker screen.
-                  FilledButton(
-                    onPressed: manageBlocked,
-                    child: Text(context.t.tagsBlocker.title),
-                  )
-                else if (safeRating)
-                  FilledButton(
-                    onPressed: () => _disableRatingSafe(ref),
-                    child: Text(context.t.rating.disableRatingSafe),
-                  )
-                else
-                  FilledButton(
-                    onPressed: ref.read(pageStateProvider.notifier).load,
-                    child: Text(context.t.retry),
+              if (error == BooruError.empty)
+                Padding(
+                  padding: const EdgeInsets.only(top: DesignTokens.spacingSm),
+                  child: Text(
+                    unsupportedOrSyntax
+                        ? context.t.pageStatusEmptyHintOrSyntax
+                        : canDisableSafeRating
+                        ? context.t.pageStatusEmptyHintRating
+                        : context.t.pageStatusEmptyHint,
+                    style: AppTextRoles.of(context).rowSupporting,
                   ),
-                if (needsAuth && server.apiKeyUrl.isNotEmpty)
-                  // The page the site itself points at for the key this
-                  // notice is asking for, one tap away from the failure.
-                  TextButton(
-                    onPressed: () => unawaited(
-                      launchUrlString(
-                        server.apiKeyUrl,
-                        mode: LaunchMode.externalApplication,
+                ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: DesignTokens.spacingSm,
+                runSpacing: DesignTokens.spacingSm,
+                children: [
+                  // One filled action: the fix the page is asking for. Every
+                  // other way out is a text button, so the notice never shows
+                  // two controls of the same weight.
+                  if (missingServer)
+                    FilledButton(
+                      onPressed: () => Scaffold.of(context).openDrawer(),
+                      child: Text(context.t.pageStatus.changeServer),
+                    )
+                  else if (needsAuth)
+                    // Retrying cannot fill in the key, so the filled action goes
+                    // where the credentials live.
+                    FilledButton.icon(
+                      onPressed: () => context.router.push(
+                        ServerEditorRoute(server: server),
                       ),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: Text(context.t.servers.edit(name: server.name)),
+                    )
+                  else if (challenged)
+                    // The server never read the query: answering the check is
+                    // the only fix, and the rating toggle in the row below is
+                    // the fallback rather than the other way around.
+                    FilledButton(
+                      onPressed: () => _verify(context, ref, server),
+                      child: Text(context.t.pageStatus.verify),
+                    )
+                  else if (filtered && filtering)
+                    // The content filters are the ones hiding this page; lifting
+                    // them brings the posts back.
+                    FilledButton(
+                      onPressed: showAll,
+                      child: Text(context.t.pageStatus.showAll),
+                    )
+                  else if (filterAnswer)
+                    // Either the content filters are off, so the blocker is the
+                    // one hiding the page, or the query itself carries a blocked
+                    // tag. Both are answered on the blocker screen.
+                    FilledButton(
+                      onPressed: manageBlocked,
+                      child: Text(context.t.tagsBlocker.title),
+                    )
+                  else if (canDisableSafeRating)
+                    FilledButton(
+                      onPressed: () => _disableRatingSafe(ref),
+                      child: Text(context.t.rating.disableRatingSafe),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: ref.read(pageStateProvider.notifier).load,
+                      child: Text(context.t.retry),
                     ),
-                    child: Text(context.t.servers.credentials.getKey),
-                  ),
-                if (!missingServer && challenged && safeRating)
-                  // The filter did not cause the challenge; it stays available
-                  // as the way out when the check itself cannot be answered.
-                  TextButton(
-                    onPressed: () => _disableRatingSafe(ref),
-                    child: Text(context.t.rating.disableRatingSafe),
-                  ),
-                if (!missingServer && safeRating && !filterAnswer)
-                  // A rating filter cannot explain a page already reported as
-                  // hidden by the local filters, so the hint stays away.
-                  TextButton(
-                    onPressed: ref.read(pageStateProvider.notifier).load,
-                    child: Text(context.t.retry),
-                  ),
-                if (!missingServer && filtered && filtering)
-                  // The blockers hide a page just as well; with the content
-                  // filters on, they are the second suspect.
-                  TextButton(
-                    onPressed: manageBlocked,
-                    child: Text(context.t.tagsBlocker.title),
-                  ),
-                if (!missingServer)
-                  TextButton(
-                    onPressed: () => Scaffold.of(context).openDrawer(),
-                    child: Text(context.t.pageStatus.changeServer),
-                  ),
-              ],
-            ),
-          ],
+                  if (needsAuth && server.apiKeyUrl.isNotEmpty)
+                    // The page the site itself points at for the key this
+                    // notice is asking for, one tap away from the failure.
+                    TextButton(
+                      onPressed: () => unawaited(
+                        launchUrlString(
+                          server.apiKeyUrl,
+                          mode: LaunchMode.externalApplication,
+                        ),
+                      ),
+                      child: Text(context.t.servers.credentials.getKey),
+                    ),
+                  if (!missingServer && challenged && canDisableSafeRating)
+                    // The filter did not cause the challenge; it stays available
+                    // as the way out when the check itself cannot be answered.
+                    TextButton(
+                      onPressed: () => _disableRatingSafe(ref),
+                      child: Text(context.t.rating.disableRatingSafe),
+                    ),
+                  if (!missingServer && canDisableSafeRating && !filterAnswer)
+                    // A rating filter cannot explain a page already reported as
+                    // hidden by the local filters, so the hint stays away.
+                    TextButton(
+                      onPressed: ref.read(pageStateProvider.notifier).load,
+                      child: Text(context.t.retry),
+                    ),
+                  if (!missingServer && filtered && filtering)
+                    // The blockers hide a page just as well; with the content
+                    // filters on, they are the second suspect.
+                    TextButton(
+                      onPressed: manageBlocked,
+                      child: Text(context.t.tagsBlocker.title),
+                    ),
+                  if (!missingServer)
+                    TextButton(
+                      onPressed: () => Scaffold.of(context).openDrawer(),
+                      child: Text(context.t.pageStatus.changeServer),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

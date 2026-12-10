@@ -29,7 +29,10 @@ class TileGroup extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+            children: [
+              for (final child in children)
+                Semantics(container: true, child: child),
+            ],
           ),
         ),
       ],

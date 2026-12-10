@@ -133,6 +133,9 @@ String? _sourceLinkOf(Post post) {
   if (post.tagsGeneral.isNotEmpty) {
     return (label: post.tagsGeneral.first, color: kTagGeneralAccent);
   }
+  if (post.tags.isNotEmpty && post.tags.first.isNotEmpty) {
+    return (label: post.tags.first, color: kTagGeneralAccent);
+  }
   return null;
 }
 
@@ -226,6 +229,7 @@ class Timeline extends ConsumerWidget {
             (context, index) {
               return RepaintBoundary(
                 child: _ThumbnailCard(
+                  tileWidth: tileWidth,
                   overlayScale: overlayScale,
                   cacheBaseWidth: cacheBaseWidth,
                   postdata: (index, postsList[index]),
@@ -271,6 +275,7 @@ class _ThumbnailCard extends HookConsumerWidget {
     required this.blurExplicit,
     required this.enableSelection,
     this.onTap,
+    required this.tileWidth,
     required this.overlayScale,
     required this.cacheBaseWidth,
   });
@@ -280,6 +285,7 @@ class _ThumbnailCard extends HookConsumerWidget {
   final bool blurExplicit;
   final bool enableSelection;
   final void Function()? onTap;
+  final double tileWidth;
   final double overlayScale;
   final int cacheBaseWidth;
 
@@ -289,6 +295,9 @@ class _ThumbnailCard extends HookConsumerWidget {
     final isSelected = ref.watch(
       postSelectionProvider.select((sel) => sel.contains(post.id)),
     );
+    final effectiveRatio = post.aspectRatio < 0.5 ? 0.5 : post.aspectRatio;
+    final estimatedTileHeight = tileWidth / effectiveRatio;
+    final showBottomOverlays = tileWidth >= 140 && estimatedTileHeight >= 64;
     // The ring and the corner check are opacity changes, never movement, so
     // reduced motion keeps them at the short fade instead of dropping them.
     final overlayFade = context.motionFadeDuration(AppMotion.durationMicro);
@@ -384,15 +393,16 @@ class _ThumbnailCard extends HookConsumerWidget {
                               child: _OverlayScrim(top: true),
                             ),
                           ),
-                          Positioned(
-                            bottom: 0,
-                            left: 0,
-                            right: 0,
-                            height: 64 * overlayScale,
-                            child: const IgnorePointer(
-                              child: _OverlayScrim(top: false),
+                          if (showBottomOverlays)
+                            Positioned(
+                              bottom: 0,
+                              left: 0,
+                              right: 0,
+                              height: 64 * overlayScale,
+                              child: const IgnorePointer(
+                                child: _OverlayScrim(top: false),
+                              ),
                             ),
-                          ),
                           // Top-left: score + rating badge, handing its corner
                           // to the selection check below.
                           Positioned(
@@ -424,32 +434,33 @@ class _ThumbnailCard extends HookConsumerWidget {
                             ),
                           ),
                           // Bottom: tag chip pinned left, dimensions pinned right.
-                          Positioned(
-                            left: DesignTokens.spacingXs,
-                            right: DesignTokens.spacingXs,
-                            bottom: DesignTokens.spacingXs,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomLeft,
-                                    child: _TagChip(
+                          if (showBottomOverlays)
+                            Positioned(
+                              left: DesignTokens.spacingXs,
+                              right: DesignTokens.spacingXs,
+                              bottom: DesignTokens.spacingXs,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.bottomLeft,
+                                      child: _TagChip(
+                                        post: post,
+                                        scale: overlayScale,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: DesignTokens.spacingSm),
+                                  Flexible(
+                                    child: _DimensionsLabel(
                                       post: post,
                                       scale: overlayScale,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: DesignTokens.spacingSm),
-                                Flexible(
-                                  child: _DimensionsLabel(
-                                    post: post,
-                                    scale: overlayScale,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
                           // Selection check. It takes the same corner inset as
                           // the score it replaces, so the card does not shift
                           // when the selection starts, and it stays mounted so

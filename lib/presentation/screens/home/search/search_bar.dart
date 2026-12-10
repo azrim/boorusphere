@@ -165,26 +165,37 @@ class _SearchField extends HookConsumerWidget {
     final server = ref.watch(serverStateProvider).getById(session.serverId);
 
     final hint = context.t.searchHint(serverName: server.name);
-    final field = TextField(
-      focusNode: searchBar.focusNode,
-      canRequestFocus: searchBar.isOpen,
-      enableIMEPersonalizedLearning: !imeIncognito,
-      controller: searchBar.textEditingController,
-      decoration: InputDecoration(
-        border: InputBorder.none,
-        hintText: hint,
-        isDense: true,
+    final activeQuery = searchBar.value.trim();
+    final field = ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: DesignTokens.controlHeightMin,
       ),
-      textAlign: searchBar.isOpen ? TextAlign.start : TextAlign.center,
-      readOnly: !searchBar.isOpen,
-      onSubmitted: (str) {
-        searchBar.submit(context, str);
-      },
-      onTap: searchBar.isOpen ? null : searchBar.open,
-      style: DefaultTextStyle.of(context).style,
-      // Optimize text input performance
-      maxLines: 1,
-      textInputAction: TextInputAction.search,
+      child: Align(
+        alignment: searchBar.isOpen
+            ? AlignmentDirectional.centerStart
+            : Alignment.center,
+        child: TextField(
+          focusNode: searchBar.focusNode,
+          canRequestFocus: searchBar.isOpen,
+          enableIMEPersonalizedLearning: !imeIncognito,
+          controller: searchBar.textEditingController,
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            hintText: hint,
+            isDense: true,
+          ),
+          textAlign: searchBar.isOpen ? TextAlign.start : TextAlign.center,
+          readOnly: !searchBar.isOpen,
+          onSubmitted: (str) {
+            searchBar.submit(context, str);
+          },
+          onTap: searchBar.isOpen ? null : searchBar.open,
+          style: DefaultTextStyle.of(context).style,
+          // Optimize text input performance
+          maxLines: 1,
+          textInputAction: TextInputAction.search,
+        ),
+      ),
     );
 
     return RepaintBoundary(
@@ -195,7 +206,7 @@ class _SearchField extends HookConsumerWidget {
           ? field
           : Semantics(
               button: true,
-              label: hint,
+              label: activeQuery.isEmpty ? hint : '$activeQuery, $hint',
               onTap: searchBar.open,
               child: ExcludeSemantics(child: field),
             ),

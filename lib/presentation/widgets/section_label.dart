@@ -67,24 +67,33 @@ class SectionHeading extends StatelessWidget {
       ),
       // The label yields before the action does: at a large font scale a long
       // title has to ellipsize instead of pushing the action off the row.
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(child: SectionLabel(label)),
-                if (count != null) ...[
-                  const SizedBox(width: DesignTokens.spacingSm),
-                  Text('$count', style: AppTextRoles.of(context).sectionLabel),
+      child: Semantics(
+        explicitChildNodes: true,
+        child: Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(child: SectionLabel(label)),
+                  if (count != null) ...[
+                    const SizedBox(width: DesignTokens.spacingSm),
+                    Semantics(
+                      container: true,
+                      child: Text(
+                        '$count',
+                        style: AppTextRoles.of(context).sectionLabel,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          if (action != null) ...[
-            const SizedBox(width: DesignTokens.spacingSm),
-            action!,
+            if (action != null) ...[
+              const SizedBox(width: DesignTokens.spacingSm),
+              action!,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

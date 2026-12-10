@@ -39,6 +39,7 @@ class NoticeCard extends StatelessWidget {
         child: IconTheme(
           data: IconThemeData(color: scheme.onSurfaceVariant),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               icon,
               const SizedBox(height: DesignTokens.spacingMd),

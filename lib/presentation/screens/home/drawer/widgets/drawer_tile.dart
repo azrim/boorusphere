@@ -38,57 +38,61 @@ class DrawerTile extends StatelessWidget {
       constraints: const BoxConstraints(
         minHeight: DesignTokens.controlHeightMin,
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        child: Padding(
-          // The inset and the vertical rhythm of a grouped row, so a drawer row
-          // and a settings row are the same row: the block they sit in owns the
-          // border, the row owns only its content.
-          padding: const EdgeInsets.symmetric(
-            horizontal: DesignTokens.spacingCardInset,
-            vertical: DesignTokens.spacingCardInset,
-          ),
-          child: Row(
-            children: [
-              leading ??
-                  Icon(
-                    icon!,
-                    size: DesignTokens.iconInline,
-                    color: danger ? scheme.error : scheme.onSurfaceVariant,
-                  ),
-              const SizedBox(width: DesignTokens.spacingMd),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      // The row title role, not a raw body style: a drawer row
-                      // carries the same line as every other row in the app.
-                      style: roles.rowTitle.copyWith(color: labelColor),
+      child: Semantics(
+        container: true,
+        button: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+          child: Padding(
+            // The inset and the vertical rhythm of a grouped row, so a drawer row
+            // and a settings row are the same row: the block they sit in owns the
+            // border, the row owns only its content.
+            padding: const EdgeInsets.symmetric(
+              horizontal: DesignTokens.spacingCardInset,
+              vertical: DesignTokens.spacingCardInset,
+            ),
+            child: Row(
+              children: [
+                leading ??
+                    Icon(
+                      icon!,
+                      size: DesignTokens.iconInline,
+                      color: danger ? scheme.error : scheme.onSurfaceVariant,
                     ),
-                    if (subtitle != null)
-                      // The same 8 dp a row keeps above its supporting line.
-                      RowSubtitle(
-                        Text(
-                          subtitle!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: roles.rowSupporting,
-                        ),
+                const SizedBox(width: DesignTokens.spacingMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        // The row title role, not a raw body style: a drawer row
+                        // carries the same line as every other row in the app.
+                        style: roles.rowTitle.copyWith(color: labelColor),
                       ),
-                  ],
+                      if (subtitle != null)
+                        // The same 8 dp a row keeps above its supporting line.
+                        RowSubtitle(
+                          Text(
+                            subtitle!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: roles.rowSupporting,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: DesignTokens.spacingSm),
-                trailing!,
+                if (trailing != null) ...[
+                  const SizedBox(width: DesignTokens.spacingSm),
+                  trailing!,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
