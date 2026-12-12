@@ -91,3 +91,7 @@ AGENTS.md
 
 # Local build output (signed APK/AAB) — published by the release workflow
 dist/
+
+# QA scratch (reports + working dir)
+QA-REPORT-*.md
+qa/
