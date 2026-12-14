@@ -8,6 +8,9 @@
 <p><b>Your boorus. One quiet app.</b></p>
 
 <p>
+  <a href="https://boorusphere.cv">
+    <img alt="Website" src="https://img.shields.io/badge/Website-boorusphere.cv-68d0ca?style=for-the-badge&logo=googlechrome&logoColor=ebebf0&labelColor=23232F"/>
+  </a>
   <a href="https://github.com/azrim/boorusphere/stargazers">
     <img alt="Stargazers" src="https://img.shields.io/github/stars/azrim/boorusphere?style=for-the-badge&logo=apachespark&logoColor=ebebf0&color=ff89b5&labelColor=23232F"/>
   </a>
