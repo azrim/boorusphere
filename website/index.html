@@ -3,33 +3,185 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>boorusphere: your boorus. one quiet app.</title>
+    <title>Boorusphere - Android Booru Client for Danbooru, Gelbooru, e621 &amp; More</title>
     <meta
       name="description"
-      content="Boorusphere is an Android client for booru image boards with automatic engine scanning, ten curated editor palettes, a full-screen viewer, tag blocking expressions, and local-first privacy."
+      content="Boorusphere is an open-source Android booru client for Danbooru, Gelbooru, Safebooru, Moebooru, e621, and more with tag blocking and AMOLED themes."
     />
+    <meta
+      name="keywords"
+      content="boorusphere, android booru, booru client android, booru viewer android, danbooru android, gelbooru android, safebooru, moebooru, e621, szurubooru, shimmie, philomena, konachan, yandere, derpibooru"
+    />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="application-name" content="Boorusphere" />
+    <meta name="theme-color" content="#121213" />
+    <link rel="canonical" href="https://boorusphere.cv/" />
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
+    <link rel="apple-touch-icon" href="/images/favicon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Boorusphere" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="id_ID" />
     <meta property="og:url" content="https://boorusphere.cv/" />
-    <meta property="og:title" content="boorusphere: your boorus. one quiet app." />
+    <meta
+      property="og:title"
+      content="Boorusphere - Android Booru Client for Danbooru, Gelbooru, e621 &amp; More"
+    />
     <meta
       property="og:description"
-      content="An Android client for booru image boards. Paste a board host to detect its engine, browse in day, night, or AMOLED midnight mode, and keep your data on-device."
+      content="An open-source Android booru client with zero-config engine scanning, Danbooru/Gelbooru/e621/Moebooru support, tag blocking expressions, and curated AMOLED themes."
     />
     <meta property="og:image" content="https://boorusphere.cv/images/showcase-dark.png" />
+    <meta
+      property="og:image:alt"
+      content="Boorusphere Android app showcase showing the feed grid, drawer, full-screen viewer, and tags sheet"
+    />
+
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="boorusphere: your boorus. one quiet app." />
+    <meta
+      name="twitter:title"
+      content="Boorusphere - Android Booru Client for Danbooru, Gelbooru, e621 &amp; More"
+    />
     <meta
       name="twitter:description"
-      content="An Android client for booru image boards with automatic engine scanning, curated editor palettes, and local-first privacy."
+      content="Open-source Android booru viewer for Danbooru, Gelbooru, Safebooru, Moebooru, e621, Szurubooru, Shimmie, and Philomena."
     />
     <meta name="twitter:image" content="https://boorusphere.cv/images/showcase-dark.png" />
-    <link rel="icon" type="image/png" href="/images/favicon.png" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Parkinsans:wght@300..800&family=Patrick+Hand&display=swap"
       rel="stylesheet"
     />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://boorusphere.cv/#website",
+            "name": "Boorusphere",
+            "alternateName": "boorusphere.cv",
+            "url": "https://boorusphere.cv/",
+            "inLanguage": ["en", "id"]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://boorusphere.cv/#app",
+            "name": "Boorusphere",
+            "description": "Open-source Android booru image board client supporting Danbooru, Gelbooru, Safebooru, Moebooru, e621, Szurubooru, Shimmie, and Philomena with automatic server scanning, tag blocking expressions, encrypted backups, and local-first privacy.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Android 7.0+",
+            "softwareVersion": "3.2.1",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "url": "https://boorusphere.cv/",
+            "downloadUrl": "https://github.com/azrim/boorusphere/releases/latest",
+            "image": "https://boorusphere.cv/images/logo.png",
+            "screenshot": [
+              "https://boorusphere.cv/images/showcase-dark.png",
+              "https://boorusphere.cv/images/screen-1.png",
+              "https://boorusphere.cv/images/screen-3.png",
+              "https://boorusphere.cv/images/screen-4.png"
+            ],
+            "license": "https://opensource.org/licenses/BSD-3-Clause",
+            "sameAs": [
+              "https://github.com/azrim/boorusphere"
+            ],
+            "featureList": [
+              "Automatic zero-config Scan mode for Danbooru, Gelbooru, Moebooru, e621, Shimmie, Szurubooru, and Philomena boards",
+              "Boolean Tags Blocker expressions with AND, OR, and exclusion operators",
+              "Day, Night, and pure black #000000 Midnight AMOLED modes with ten curated editor palettes",
+              "Unified disk media cache up to 2 GB with Android WorkManager downloads",
+              "Passphrase-encrypted local backups and optional Telegram bot backup delivery",
+              "PBKDF2 PIN or biometric app lock and zero tracking or analytics"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://boorusphere.cv/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Which APK should I download?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Start with arm64-v8a; nearly every Android phone since 2017 uses 64-bit ARM. Pick armeabi-v7a for older 32-bit phones, x86_64 for emulators and Chromebooks, or universal as a first-install fallback."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why does Android refuse to install an update?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Android compares versionCode numbers, not version names. Split builds add an ABI offset (arm64 is +2000) while universal carries the bare build number, so Android treats switching from split to universal as a downgrade. Use the in-app updater or download the exact same variant."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "A board asks for an API key or user id. Where do I put it?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Open the server settings for that board inside the drawer and enter your user id (or login) and API key. Credentials stay strictly on your device and are sent only to that specific board."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why did a search page come back empty?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Most often a per-server rating filter or the Tags Blocker hid the posts. When a filter empties a page, Boorusphere names the active filter and offers a direct button to bring those posts back."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where do downloaded files go?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Files save into Downloads/Boorusphere/ (optionally inside a folder per board), each paired with a sidecar record. One toggle in settings keeps the folder hidden from your system gallery."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I move my setup to a new phone?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Create a backup archive containing settings, servers, search history, blocked tags, favorites, and optional download records. You can encrypt it with a passphrase or send scheduled backups to your own Telegram bot."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Boorusphere collect anything?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No account, no analytics, and no backend server. Requests go straight from your phone to the booru boards you configure. The only optional external upload is a backup to a Telegram bot you own."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I add a board that is not in the preset list?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Open Add Server and paste its address. Scan mode reads the site and selects the engine automatically, or you can manually pick from Danbooru, Gelbooru 0.2, Gelbooru 0.1.x, Moebooru, e621, Shimmie, Szurubooru, or Philomena."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <script>
       (function () {
         try {
@@ -44,7 +196,24 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main style="max-width:60rem;margin:0 auto;padding:3rem 1.5rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#f1f1f4">
+        <h1>Boorusphere: Android Booru Viewer Client</h1>
+        <p>
+          Boorusphere is a free, open-source Android client for browsing booru image boards with automatic server scanning, ten curated editor palettes, a full-screen gesture viewer, boolean tag blocking expressions, and local-first privacy.
+        </p>
+        <h2>Supported Booru Engines and Preset Boards</h2>
+        <p>
+          Includes ten ready-to-use presets (Safebooru, Danbooru, Gelbooru, Konachan, Yandere, Rule34, E621, Derpibooru, Ponybooru, Rule34 Paheal) and zero-config engine detection across eight booru families: Danbooru, Gelbooru 0.2, Gelbooru 0.1.x, Moebooru, e621, Shimmie, Szurubooru, and Philomena.
+        </p>
+        <h2>Download Signed Android APK</h2>
+        <p>
+          Latest release v3.2.1 is signed with the official release certificate and available directly on
+          <a href="https://github.com/azrim/boorusphere/releases/latest" style="color:#bf9ff1">GitHub Releases</a>
+          for arm64-v8a, armeabi-v7a, x86_64, and universal ABIs (Android 7.0+ / API 24+).
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

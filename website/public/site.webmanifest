@@ -1,0 +1,21 @@
+{
+  "name": "Boorusphere",
+  "short_name": "Boorusphere",
+  "description": "Open-source Android booru viewer supporting Danbooru, Gelbooru, Safebooru, Moebooru, e621, Szurubooru, Shimmie, and Philomena.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121213",
+  "theme_color": "#121213",
+  "icons": [
+    {
+      "src": "/images/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/images/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
