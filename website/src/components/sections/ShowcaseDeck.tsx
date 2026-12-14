@@ -1,0 +1,478 @@
+import { useCallback, useEffect, useState } from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Expand, NavArrowLeft, NavArrowRight, Xmark } from 'iconoir-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useLocale } from '@/context/LocaleContext';
+import { useTheme } from '@/context/ThemeContext';
+import { cn } from '@/lib/utils';
+
+const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const CARD_SPRING = {
+  type: 'spring' as const,
+  stiffness: 240,
+  damping: 22,
+  mass: 0.9,
+};
+
+const MODAL_SPRING = {
+  type: 'spring' as const,
+  stiffness: 320,
+  damping: 26,
+  mass: 0.85,
+};
+
+const DECK_STYLES = {
+  lavender: {
+    bg: '#bf9ff1',
+    deep: '#3b1170',
+  },
+  periwinkle: {
+    bg: '#7193ed',
+    deep: '#0b1182',
+  },
+  pink: {
+    bg: '#f9c3d6',
+    deep: '#6e1135',
+  },
+};
+
+function useIsDesktop(): boolean {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    setIsDesktop(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isDesktop;
+}
+
+export function ShowcaseDeck() {
+  const { t } = useLocale();
+  const { mode } = useTheme();
+  const isDesktop = useIsDesktop();
+  const [showWide, setShowWide] = useState(false);
+  const [activeScreenId, setActiveScreenId] = useState<string | null>(null);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+
+  const screens = t.showcase.screens;
+  const activeIndex = activeScreenId
+    ? screens.findIndex((s) => s.id === activeScreenId)
+    : -1;
+  const activeScreen = activeIndex >= 0 ? screens[activeIndex] : null;
+
+  const stepScreen = useCallback(
+    (delta: 1 | -1) => {
+      if (activeIndex < 0) return;
+      setSlideDir(delta);
+      const nextIndex = (activeIndex + delta + screens.length) % screens.length;
+      setActiveScreenId(screens[nextIndex].id);
+    },
+    [activeIndex, screens],
+  );
+
+  useEffect(() => {
+    if (!activeScreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepScreen(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepScreen(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeScreen, stepScreen]);
+
+  const wideSrc =
+    mode === 'day' ? '/images/showcase-light.png' : '/images/showcase-dark.png';
+  const wideAlt =
+    mode === 'day' ? t.showcase.wideAltLight : t.showcase.wideAltDark;
+
+  return (
+    <section
+      id="showcase"
+      className="scroll-mt-24 pt-10 pb-16 sm:pt-14 sm:pb-24"
+    >
+      <div className="mx-auto max-w-[84rem] px-4 sm:px-6">
+        {/* Choreographed fanned 3-card showcase deck */}
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 pt-4 md:grid-cols-3 md:gap-4">
+          {t.showcase.deckCards.map((card, index) => {
+            const style = DECK_STYLES[card.tone];
+            const isCenter = index === 1;
+            const isLeft = index === 0;
+
+            const restY = isDesktop ? (isCenter ? -14 : isLeft ? 10 : 12) : 0;
+            const restRotate = isDesktop
+              ? isCenter
+                ? 1.25
+                : isLeft
+                  ? -4.5
+                  : 3.75
+              : 0;
+            const initialX = isDesktop ? (isCenter ? 0 : isLeft ? 56 : -56) : 0;
+            const dealDelay = isCenter ? 0.04 : isLeft ? 0.14 : 0.22;
+
+            return (
+              <motion.button
+                key={card.id}
+                type="button"
+                onClick={() => {
+                  setSlideDir(1);
+                  setActiveScreenId(card.id);
+                }}
+                initial={{
+                  opacity: 0,
+                  x: initialX,
+                  y: isCenter ? 44 : 40,
+                  scale: 0.9,
+                  rotate: 0,
+                }}
+                animate={{
+                  opacity: 1,
+                  x: 0,
+                  y: restY,
+                  scale: 1,
+                  rotate: restRotate,
+                }}
+                whileHover={{
+                  y: isDesktop ? -22 : -4,
+                  rotate: 0,
+                  scale: isDesktop ? 1.035 : 1.015,
+                  zIndex: 20,
+                  transition: { type: 'spring', stiffness: 320, damping: 22 },
+                }}
+                whileTap={{
+                  scale: 0.96,
+                  y: isDesktop ? -10 : 0,
+                  transition: { type: 'spring', stiffness: 420, damping: 24 },
+                }}
+                transition={{
+                  ...CARD_SPRING,
+                  delay: dealDelay,
+                }}
+                className={cn(
+                  'group relative flex flex-col justify-between rounded-[24px] p-5 text-left will-change-transform',
+                  'md:min-h-[26rem]',
+                  isCenter && 'z-10',
+                )}
+                style={{
+                  backgroundColor: style.bg,
+                  color: '#121213',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="text-xs font-semibold lowercase"
+                    style={{ color: style.deep }}
+                  >
+                    {card.status}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-current/25 transition-transform duration-200 group-hover:scale-110"
+                    style={{ color: style.deep }}
+                  >
+                    <Expand className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+
+                <div className="my-4 flex justify-center overflow-hidden rounded-2xl bg-[#121213]/10 p-2">
+                  <img
+                    src={card.src}
+                    alt={card.title}
+                    width={1080}
+                    height={2400}
+                    fetchPriority={isCenter ? 'high' : undefined}
+                    loading={isCenter ? undefined : 'lazy'}
+                    className="h-52 w-auto rounded-xl object-cover shadow-md transition-transform duration-300 group-hover:scale-[1.03] sm:h-60"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-display text-2xl font-extrabold tracking-tight text-[#121213]">
+                      {card.title}
+                    </span>
+                    <sup
+                      className="font-mono text-[11px] font-bold"
+                      style={{ color: style.deep }}
+                    >
+                      {card.num}
+                    </sup>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-snug text-[#121213]/90">
+                    {card.description}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {card.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                        style={{
+                          borderColor: `${style.deep}66`,
+                          color: style.deep,
+                        }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {/* Masked heading & staggered pills below the fanned deck */}
+        <div className="mt-14 text-center">
+          <div className="overflow-hidden">
+            <motion.h2
+              initial={{ y: '105%', opacity: 0 }}
+              animate={{ y: '0%', opacity: 1 }}
+              transition={{ duration: 0.48, delay: 0.24, ease: SILK_EASE }}
+              className="type-section text-[#bf9ff1] will-change-transform"
+            >
+              {t.showcase.heading}
+            </motion.h2>
+          </div>
+
+          <motion.p
+            initial={{ y: 14, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.42, delay: 0.32, ease: SILK_EASE }}
+            className="mx-auto mt-3 max-w-xl text-base text-[var(--muted)]"
+          >
+            {t.showcase.lead}
+          </motion.p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            {screens.map((screen, idx) => (
+              <motion.button
+                key={screen.id}
+                type="button"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -2, scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{
+                  duration: 0.34,
+                  delay: 0.36 + idx * 0.045,
+                  ease: SILK_EASE,
+                }}
+                onClick={() => {
+                  setSlideDir(1);
+                  setActiveScreenId(screen.id);
+                }}
+                className="min-h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--text)] transition-colors hover:border-[#bf9ff1] hover:text-[#bf9ff1]"
+              >
+                {screen.title}
+              </motion.button>
+            ))}
+
+            <motion.button
+              type="button"
+              aria-expanded={showWide}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -2, scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{
+                duration: 0.34,
+                delay: 0.36 + screens.length * 0.045,
+                ease: SILK_EASE,
+              }}
+              onClick={() => setShowWide((prev) => !prev)}
+              className="min-h-10 rounded-full border border-[var(--border)] bg-[var(--surface-high)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[#bf9ff1]"
+            >
+              {showWide ? t.showcase.wideToggleHide : t.showcase.wideToggleShow}
+            </motion.button>
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {showWide && (
+            <motion.div
+              key="wide-showcase-panel"
+              initial={{ opacity: 0, y: 20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.36, ease: SILK_EASE }}
+              className="surface-panel mt-8 overflow-hidden rounded-[24px] p-3"
+            >
+              <img
+                src={wideSrc}
+                alt={wideAlt}
+                width={2200}
+                height={1200}
+                className="h-auto w-full rounded-2xl object-cover"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Animated Lightbox Dialog */}
+      <DialogPrimitive.Root
+        open={activeScreen !== null}
+        onOpenChange={(open) => {
+          if (!open) setActiveScreenId(null);
+        }}
+      >
+        <AnimatePresence>
+          {activeScreen && (
+            <DialogPrimitive.Portal forceMount>
+              <DialogPrimitive.Overlay asChild forceMount>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.24, ease: SILK_EASE }}
+                  className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm"
+                />
+              </DialogPrimitive.Overlay>
+
+              <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+                <DialogPrimitive.Content asChild forceMount>
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.88, y: 28 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{
+                      opacity: 0,
+                      scale: 0.92,
+                      y: 18,
+                      transition: { duration: 0.2, ease: SILK_EASE },
+                    }}
+                    transition={MODAL_SPRING}
+                    className="pointer-events-auto relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[24px] border border-[var(--border)] p-4 shadow-2xl surface-panel sm:p-6 focus-visible:outline-none"
+                  >
+                    <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
+                      <div className="min-w-0 flex-1">
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={activeScreen.id}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.2, ease: SILK_EASE }}
+                          >
+                            <DialogPrimitive.Title className="font-display text-xl font-bold text-[var(--text)]">
+                              {activeScreen.title}
+                            </DialogPrimitive.Title>
+                            <DialogPrimitive.Description className="mt-1 text-sm text-[var(--muted)]">
+                              {activeScreen.caption}
+                            </DialogPrimitive.Description>
+                          </motion.div>
+                        </AnimatePresence>
+                      </div>
+
+                      <DialogPrimitive.Close asChild>
+                        <motion.button
+                          type="button"
+                          whileHover={{ scale: 1.12, rotate: 90 }}
+                          whileTap={{ scale: 0.9 }}
+                          transition={{ duration: 0.24, ease: SILK_EASE }}
+                          aria-label={t.showcase.closeLightbox}
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-high)]"
+                        >
+                          <Xmark aria-hidden="true" className="h-5 w-5" />
+                        </motion.button>
+                      </DialogPrimitive.Close>
+                    </div>
+
+                    <div className="relative mt-4 flex items-center justify-center overflow-hidden rounded-2xl bg-[var(--bg)] p-2">
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.1, x: -2 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ duration: 0.18 }}
+                        onClick={() => stepScreen(-1)}
+                        aria-label="Previous screen"
+                        className="absolute left-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-high)]/90 text-[var(--text)] shadow-md backdrop-blur-sm"
+                      >
+                        <NavArrowLeft aria-hidden="true" className="h-5 w-5" />
+                      </motion.button>
+
+                      <AnimatePresence mode="wait" custom={slideDir} initial={false}>
+                        <motion.img
+                          key={activeScreen.id}
+                          custom={slideDir}
+                          src={activeScreen.src}
+                          alt={activeScreen.title}
+                          width={1080}
+                          height={2400}
+                          initial={{
+                            opacity: 0,
+                            x: slideDir * 36,
+                            scale: 0.96,
+                          }}
+                          animate={{
+                            opacity: 1,
+                            x: 0,
+                            scale: 1,
+                          }}
+                          exit={{
+                            opacity: 0,
+                            x: slideDir * -36,
+                            scale: 0.96,
+                          }}
+                          transition={{ duration: 0.26, ease: SILK_EASE }}
+                          className="max-h-[62vh] w-auto rounded-xl object-contain will-change-transform"
+                        />
+                      </AnimatePresence>
+
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.1, x: 2 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ duration: 0.18 }}
+                        onClick={() => stepScreen(1)}
+                        aria-label="Next screen"
+                        className="absolute right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-high)]/90 text-[var(--text)] shadow-md backdrop-blur-sm"
+                      >
+                        <NavArrowRight aria-hidden="true" className="h-5 w-5" />
+                      </motion.button>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-center gap-2">
+                      {screens.map((s, idx) => {
+                        const isCurrent = s.id === activeScreen.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            aria-label={s.title}
+                            onClick={() => {
+                              setSlideDir(idx >= activeIndex ? 1 : -1);
+                              setActiveScreenId(s.id);
+                            }}
+                            className={cn(
+                              'h-2 rounded-full transition-all duration-200',
+                              isCurrent
+                                ? 'w-6 bg-[#bf9ff1]'
+                                : 'w-2 bg-[var(--border)] hover:bg-[var(--muted)]',
+                            )}
+                          />
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                </DialogPrimitive.Content>
+              </div>
+            </DialogPrimitive.Portal>
+          )}
+        </AnimatePresence>
+      </DialogPrimitive.Root>
+    </section>
+  );
+}

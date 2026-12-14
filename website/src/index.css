@@ -1,0 +1,215 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Parkinsans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Parkinsans", system-ui, -apple-system, sans-serif;
+  --font-hand: "Patrick Hand", cursive;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  :root {
+    --bg: #121213;
+    --surface-low: #18181a;
+    --surface: #1b1b1d;
+    --surface-high: #232326;
+    --surface-highest: #2f2f33;
+    --border: #2b2b2c;
+    --line: #48484c;
+    --text: #f1f1f4;
+    --muted: #a8a8ad;
+    --accent: #bf9ff1;
+    --on-accent: #121213;
+    --accent-text: #bf9ff1;
+    --accent-soft: #2b2238;
+    --secondary: #7193ed;
+    --tertiary: #f9c3d6;
+    --error: #e15e42;
+    --grid-line: rgba(255, 255, 255, 0.04);
+  }
+
+  [data-mode="day"] {
+    --grid-line: rgba(18, 18, 19, 0.06);
+  }
+
+  [data-mode="midnight"] {
+    --grid-line: rgba(255, 255, 255, 0.03);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    position: relative;
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Fixed 44px architectural graph grid across the canvas */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+.type-section {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.5vw, 4.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+/* Midnight rule: pure black blocks rely on 1px hairlines instead of elevation */
+[data-mode="midnight"] .surface-block {
+  background-color: #000000;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+[data-mode="day"] .surface-block,
+[data-mode="night"] .surface-block {
+  background-color: var(--surface-high);
+  border: 1px solid var(--border);
+}
+
+.surface-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+}
+
+[data-mode="midnight"] .surface-panel {
+  background-color: #000000;
+  border: 1px solid var(--border);
+}
+
+/* Vivid pastel editorial cards */
+.pastel-card {
+  border-radius: 1.5rem;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pastel-card:hover {
+  transform: scale(0.985);
+}
+
+/* Fanned showcase cards straighten and lift on hover */
+.fanned-card {
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fanned-card-left {
+  transform: rotate(-4.5deg) translateY(10px);
+}
+
+.fanned-card-center {
+  transform: rotate(1.25deg) translateY(-14px);
+}
+
+.fanned-card-right {
+  transform: rotate(3.75deg) translateY(12px);
+}
+
+.fanned-card:hover,
+.fanned-card:focus-visible {
+  transform: rotate(0deg) translateY(-18px) scale(1.03);
+  z-index: 20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pastel-card:hover,
+  .fanned-card:hover,
+  .fanned-card:focus-visible {
+    transform: none;
+  }
+}
+
+/* Subtle hatched pattern for spacing demo blocks */
+.hatch-band {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(225, 94, 66, 0.25) 0,
+    rgba(225, 94, 66, 0.25) 3px,
+    transparent 3px,
+    transparent 9px
+  );
+  border-inline: 1px solid rgba(225, 94, 66, 0.45);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-highest);
+  border-radius: 999px;
+  border: 2px solid var(--bg);
+}

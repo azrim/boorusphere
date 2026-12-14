@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>boorusphere: your boorus. one quiet app.</title>
+    <meta
+      name="description"
+      content="Boorusphere is an Android client for booru image boards with automatic engine scanning, ten curated editor palettes, a full-screen viewer, tag blocking expressions, and local-first privacy."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://boorusphere.cv/" />
+    <meta property="og:title" content="boorusphere: your boorus. one quiet app." />
+    <meta
+      property="og:description"
+      content="An Android client for booru image boards. Paste a board host to detect its engine, browse in day, night, or AMOLED midnight mode, and keep your data on-device."
+    />
+    <meta property="og:image" content="https://boorusphere.cv/images/showcase-dark.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="boorusphere: your boorus. one quiet app." />
+    <meta
+      name="twitter:description"
+      content="An Android client for booru image boards with automatic engine scanning, curated editor palettes, and local-first privacy."
+    />
+    <meta name="twitter:image" content="https://boorusphere.cv/images/showcase-dark.png" />
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Parkinsans:wght@300..800&family=Patrick+Hand&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('boorusphere-mode') || 'night';
+          var lang = localStorage.getItem('boorusphere-lang') || 'en';
+          if (lang === 'id' || lang === 'en') {
+            document.documentElement.lang = lang;
+          }
+          document.documentElement.dataset.mode = mode;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
