@@ -19,8 +19,11 @@
     <meta name="application-name" content="Boorusphere" />
     <meta name="theme-color" content="#121213" />
     <link rel="canonical" href="https://boorusphere.cv/" />
-    <link rel="icon" type="image/png" href="/images/favicon.png" />
-    <link rel="apple-touch-icon" href="/images/favicon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
     <meta property="og:type" content="website" />
@@ -70,7 +73,18 @@
             "name": "Boorusphere",
             "alternateName": "boorusphere.cv",
             "url": "https://boorusphere.cv/",
-            "inLanguage": ["en", "id"]
+            "inLanguage": ["en", "id"],
+            "publisher": {
+              "@type": "Organization",
+              "name": "Boorusphere",
+              "url": "https://boorusphere.cv/",
+              "logo": {
+                "@type": "ImageObject",
+                "url": "https://boorusphere.cv/favicon-512x512.png",
+                "width": 512,
+                "height": 512
+              }
+            }
           },
           {
             "@type": "SoftwareApplication",
@@ -88,7 +102,7 @@
             },
             "url": "https://boorusphere.cv/",
             "downloadUrl": "https://github.com/azrim/boorusphere/releases/latest",
-            "image": "https://boorusphere.cv/images/logo.png",
+            "image": "https://boorusphere.cv/favicon-512x512.png",
             "screenshot": [
               "https://boorusphere.cv/images/showcase-dark.png",
               "https://boorusphere.cv/images/screen-1.png",
