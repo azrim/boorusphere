@@ -40,7 +40,6 @@ export function BoardsSection() {
   const [inspectedHost, setInspectedHost] = useState('danbooru.donmai.us');
   const [isScanning, setIsScanning] = useState(false);
   const [scanPulseKey, setScanPulseKey] = useState(0);
-  const [hoveredEngine, setHoveredEngine] = useState<string | null>(null);
   const [activeEngineNoteKey, setActiveEngineNoteKey] =
     useState<SupportedEngine['noteKey']>('danbooru');
   const scanTimerRef = useRef<number | null>(null);
@@ -282,16 +281,12 @@ export function BoardsSection() {
                 {t.boards.enginesTitle}
               </div>
 
-              <div
-                onMouseLeave={() => setHoveredEngine(null)}
-                className="mt-2 grid grid-cols-2 gap-1.5"
-              >
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {SUPPORTED_ENGINES.map((engine, idx) => {
                   const isNoteActive = activeEngineNoteKey === engine.noteKey;
                   const isFiltered =
                     Boolean(engine.filterFamily) &&
                     engineFilter === engine.filterFamily;
-                  const isHovered = hoveredEngine === engine.name;
 
                   return (
                     <motion.button
@@ -306,9 +301,7 @@ export function BoardsSection() {
                         delay: 0.14 + idx * 0.02,
                       }}
                       onMouseEnter={() => setActiveEngineNoteKey(engine.noteKey)}
-                      onPointerEnter={() => setHoveredEngine(engine.name)}
                       onFocus={() => setActiveEngineNoteKey(engine.noteKey)}
-                      onBlur={() => setHoveredEngine(null)}
                       onClick={() => {
                         setActiveEngineNoteKey(engine.noteKey);
                         if (engine.filterFamily) {
@@ -320,25 +313,15 @@ export function BoardsSection() {
                         }
                       }}
                       className={cn(
-                        'relative flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 text-left text-xs font-semibold transition-colors',
+                        'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 text-left text-xs font-semibold transition-colors',
                         isFiltered
                           ? 'bg-route-boards text-on-route-boards'
                           : isNoteActive
                             ? 'bg-[var(--surface-high)] text-[var(--text)] ring-1 ring-route-boards/45 [[data-mode=midnight]_&]:bg-midnight-high'
-                            : 'bg-[var(--surface-low)] text-[var(--text)] [[data-mode=midnight]_&]:bg-midnight-low',
+                            : 'bg-[var(--surface-low)] text-[var(--text)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:hover:bg-midnight-high',
                       )}
                     >
-                      {isHovered && !isFiltered && (
-                        <motion.span
-                          layoutId="boards-engine-hover"
-                          transition={SPRING_TACTILE}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
-                        />
-                      )}
-                      <span className="relative z-10 truncate">
-                        {engine.name}
-                      </span>
+                      <span className="truncate">{engine.name}</span>
                     </motion.button>
                   );
                 })}

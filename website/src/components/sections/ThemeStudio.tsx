@@ -12,7 +12,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
 import { useTheme } from '@/context/ThemeContext';
-import { PALETTES, type PaletteId, type ThemeMode } from '@/data/palettes';
+import { PALETTES, type ThemeMode } from '@/data/palettes';
 import { getThemeScreenshotSrc } from '@/data/themeScreenshots';
 import {
   SILK_EASE,
@@ -40,7 +40,6 @@ export function ThemeStudio() {
   const { t } = useLocale();
   const { mode, setMode, palette, setPalette, tokens } = useTheme();
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [hoveredPalette, setHoveredPalette] = useState<PaletteId | null>(null);
   const phoneTilt = useTilt3D(8, 5);
 
   const screenshotSrc = getThemeScreenshotSrc(palette, mode);
@@ -98,7 +97,7 @@ export function ThemeStudio() {
                         aria-pressed={active}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        whileHover={{ y: -2, scale: 1.03 }}
+                        whileHover={{ y: -1.5 }}
                         whileTap={{ scale: 0.96 }}
                         transition={{
                           ...SPRING_TACTILE,
@@ -167,13 +166,9 @@ export function ThemeStudio() {
                 <span>{t.themes.paletteHeading}</span>
               </div>
 
-              <div
-                onMouseLeave={() => setHoveredPalette(null)}
-                className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
-              >
+              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                 {PALETTES.map((spec, idx) => {
                   const selected = palette === spec.id;
-                  const isHovered = hoveredPalette === spec.id;
                   const sample =
                     mode === 'day' && spec.light ? spec.light : spec.dark;
                   const swatchBg =
@@ -194,27 +189,15 @@ export function ThemeStudio() {
                         ...SPRING_TACTILE,
                         delay: 0.12 + idx * 0.02,
                       }}
-                      onMouseEnter={() => setHoveredPalette(spec.id)}
-                      onFocus={() => setHoveredPalette(spec.id)}
-                      onBlur={() => setHoveredPalette(null)}
                       onClick={() => setPalette(spec.id)}
                       className={cn(
-                        'relative flex min-h-11 cursor-pointer items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-left transition-colors',
+                        'flex min-h-11 cursor-pointer items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-left transition-colors',
                         selected
                           ? 'bg-[var(--surface-high)] ring-2 ring-[var(--accent)] [[data-mode=midnight]_&]:bg-midnight-high'
-                          : 'bg-[var(--surface-low)] [[data-mode=midnight]_&]:bg-midnight-low',
+                          : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:hover:bg-midnight-high',
                       )}
                     >
-                      {isHovered && !selected && (
-                        <motion.span
-                          layoutId="palette-hover-ring"
-                          transition={SPRING_TACTILE}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
-                        />
-                      )}
-
-                      <div className="relative z-10 flex min-w-0 items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <span
                           aria-hidden="true"
                           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-white/15"
@@ -237,7 +220,7 @@ export function ThemeStudio() {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0, opacity: 0 }}
                             transition={SPRING_TACTILE}
-                            className="relative z-10 inline-flex shrink-0"
+                            className="inline-flex shrink-0"
                           >
                             <Check
                               aria-hidden="true"

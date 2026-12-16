@@ -23,6 +23,7 @@ import {
 } from '@/lib/motion';
 import { BrandWordmark, SPECTRUM_COLORS } from '@/components/ui/brand-wordmark';
 import { FluidPillButton } from '@/components/ui/fluid-pill-button';
+import { cn } from '@/lib/utils';
 
 type DockMode = 'overview' | 'palette' | 'darkness' | 'grid' | 'engines';
 
@@ -358,7 +359,10 @@ export function Hero({ release, onNavigate }: HeroProps) {
                       style={{
                         color: active ? pillPalette.fg : pillPalette.bg,
                       }}
-                      className="relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors"
+                      className={cn(
+                        'relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
+                        !active && 'hover:bg-[var(--surface-high)]',
+                      )}
                     >
                       {active && (
                         <motion.span
@@ -367,14 +371,6 @@ export function Hero({ release, onNavigate }: HeroProps) {
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 rounded-full"
                           style={{ backgroundColor: pillPalette.bg }}
-                        />
-                      )}
-                      {isHovered && !active && (
-                        <motion.span
-                          layoutId="hero-dock-hover"
-                          transition={SPRING_TACTILE}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)]"
                         />
                       )}
                       <Icon

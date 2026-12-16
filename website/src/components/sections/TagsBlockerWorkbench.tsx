@@ -59,7 +59,6 @@ export function TagsBlockerWorkbench() {
   const { t } = useLocale();
   const [rule, setRule] = useState(DEFAULT_BLOCKER_RULE);
   const [inspectBlocked, setInspectBlocked] = useState(false);
-  const [hoveredPreset, setHoveredPreset] = useState<string | null>(null);
 
   const branches = useMemo(() => parseExpressionBranches(rule), [rule]);
 
@@ -217,43 +216,25 @@ export function TagsBlockerWorkbench() {
             <div className="text-xs font-semibold text-[var(--muted)]">
               {t.features.blockerPresetsLabel}
             </div>
-            <div
-              onMouseLeave={() => setHoveredPreset(null)}
-              className="mt-1.5 flex flex-wrap items-center gap-1.5"
-            >
-              {presets.map((preset) => {
-                const isActive = rule === preset.value;
-                const isHovered = hoveredPreset === preset.value;
-                return (
-                  <motion.button
-                    key={preset.value}
-                    type="button"
-                    whileHover={{ y: -1.5, scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    transition={SPRING_TACTILE}
-                    onMouseEnter={() => setHoveredPreset(preset.value)}
-                    onFocus={() => setHoveredPreset(preset.value)}
-                    onBlur={() => setHoveredPreset(null)}
-                    onClick={() => setRule(preset.value)}
-                    className={cn(
-                      'relative min-h-11 cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-xs transition-colors',
-                      isActive
-                        ? 'bg-route-faq font-semibold text-on-route-faq'
-                        : 'bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--text)] [[data-mode=midnight]_&]:bg-[var(--bg)]',
-                    )}
-                  >
-                    {isHovered && !isActive && (
-                      <motion.span
-                        layoutId="blocker-preset-hover"
-                        transition={SPRING_TACTILE}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
-                      />
-                    )}
-                    <span className="relative z-10">{preset.label}</span>
-                  </motion.button>
-                );
-              })}
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {presets.map((preset) => (
+                <motion.button
+                  key={preset.value}
+                  type="button"
+                  whileHover={{ y: -1.5, scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={SPRING_TACTILE}
+                  onClick={() => setRule(preset.value)}
+                  className={cn(
+                    'min-h-11 cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-xs transition-colors',
+                    rule === preset.value
+                      ? 'bg-route-faq font-semibold text-on-route-faq'
+                      : 'bg-[var(--bg)] text-[var(--muted)] hover:bg-[var(--surface-high)] hover:text-[var(--text)] [[data-mode=midnight]_&]:bg-[var(--bg)] [[data-mode=midnight]_&]:hover:bg-midnight-high',
+                  )}
+                >
+                  {preset.label}
+                </motion.button>
+              ))}
             </div>
           </div>
 

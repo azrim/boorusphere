@@ -42,21 +42,13 @@ const CHAR_SPRING = {
 function NavTextLink({
   link,
   active,
-  highlighted,
-  onHoverChange,
   onSelect,
 }: {
   link: NavItem;
   active: boolean;
-  highlighted: boolean;
-  onHoverChange: (hovered: boolean) => void;
   onSelect: (view: ViewId) => void;
 }) {
-  const [hovered, setHoveredState] = useState(false);
-  const setHovered = (next: boolean) => {
-    setHoveredState(next);
-    onHoverChange(next);
-  };
+  const [hovered, setHovered] = useState(false);
   const chars = Array.from(link.label);
   const lifted = hovered || active;
 
@@ -72,11 +64,14 @@ function NavTextLink({
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      className="relative inline-flex min-h-11 items-center rounded-xl px-3 py-1.5 text-[0.9375rem] font-semibold text-[var(--text)]"
+      className={cn(
+        'relative inline-flex min-h-11 items-center rounded-xl px-3 py-1.5 text-[0.9375rem] font-semibold text-[var(--text)] transition-colors',
+        !active && 'hover:bg-[var(--surface-low)]/70',
+      )}
     >
-      {highlighted && (
+      {active && (
         <motion.span
-          layoutId="nav-hover-pill"
+          layoutId="nav-active-pill"
           transition={SPRING_FLUID}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
@@ -126,9 +121,6 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [brandHovered, setBrandHovered] = useState(false);
   const [modeHovered, setModeHovered] = useState(false);
-  const [hoveredView, setHoveredView] = useState<Exclude<ViewId, 'home'> | null>(
-    null,
-  );
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -199,28 +191,15 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
         </a>
       </div>
 
-      <div
-        onMouseLeave={() => setHoveredView(null)}
-        className="hidden items-center gap-1 lg:flex lg:justify-self-center"
-      >
-        {navLinks.map((link) => {
-          const isActive = activeView === link.view;
-          const highlighted = hoveredView
-            ? hoveredView === link.view
-            : isActive;
-          return (
-            <NavTextLink
-              key={link.view}
-              link={link}
-              active={isActive}
-              highlighted={highlighted}
-              onHoverChange={(isOver) =>
-                setHoveredView(isOver ? link.view : null)
-              }
-              onSelect={onNavigate}
-            />
-          );
-        })}
+      <div className="hidden items-center gap-1 lg:flex lg:justify-self-center">
+        {navLinks.map((link) => (
+          <NavTextLink
+            key={link.view}
+            link={link}
+            active={activeView === link.view}
+            onSelect={onNavigate}
+          />
+        ))}
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2 lg:justify-self-end">

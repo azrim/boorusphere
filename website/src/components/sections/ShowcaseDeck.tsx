@@ -210,7 +210,6 @@ export function ShowcaseDeck() {
   const isDesktop = useIsDesktop();
   const [showWide, setShowWide] = useState(false);
   const [activeScreenId, setActiveScreenId] = useState<string | null>(null);
-  const [hoveredScreenId, setHoveredScreenId] = useState<string | null>(null);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
 
   const screens = t.showcase.screens;
@@ -294,45 +293,28 @@ export function ShowcaseDeck() {
             {t.showcase.lead}
           </motion.p>
 
-          <div
-            onMouseLeave={() => setHoveredScreenId(null)}
-            className="mt-6 flex flex-wrap items-center justify-center gap-2.5"
-          >
-            {screens.map((screen, idx) => {
-              const isHovered = hoveredScreenId === screen.id;
-              return (
-                <motion.button
-                  key={screen.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={{
-                    ...SPRING_TACTILE,
-                    delay: 0.3 + idx * 0.035,
-                  }}
-                  onMouseEnter={() => setHoveredScreenId(screen.id)}
-                  onFocus={() => setHoveredScreenId(screen.id)}
-                  onBlur={() => setHoveredScreenId(null)}
-                  onClick={() => {
-                    setSlideDir(1);
-                    setActiveScreenId(screen.id);
-                  }}
-                  className="relative min-h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-route-screens hover:text-route-screens"
-                >
-                  {isHovered && (
-                    <motion.span
-                      layoutId="screens-pill-hover"
-                      transition={SPRING_TACTILE}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)]"
-                    />
-                  )}
-                  <span className="relative z-10">{screen.title}</span>
-                </motion.button>
-              );
-            })}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            {screens.map((screen, idx) => (
+              <motion.button
+                key={screen.id}
+                type="button"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -2, scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{
+                  ...SPRING_TACTILE,
+                  delay: 0.3 + idx * 0.035,
+                }}
+                onClick={() => {
+                  setSlideDir(1);
+                  setActiveScreenId(screen.id);
+                }}
+                className="min-h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-route-screens hover:bg-[var(--surface-high)] hover:text-route-screens"
+              >
+                {screen.title}
+              </motion.button>
+            ))}
 
             <motion.button
               type="button"
