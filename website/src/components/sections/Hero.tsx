@@ -8,7 +8,7 @@ import {
   Server,
   Xmark,
 } from 'iconoir-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
 import { useTheme } from '@/context/ThemeContext';
 import { SUPPORTED_ENGINES } from '@/data/boards';
@@ -254,142 +254,157 @@ export function Hero({ release, onNavigate }: HeroProps) {
       </div>
 
       {/* Bottom interactive token dock + live readout */}
-      <div className="mx-auto mt-3 flex w-full max-w-[84rem] shrink-0 flex-col items-center justify-center gap-2.5 sm:mt-6">
-        <div className="flex flex-col items-center gap-3 md:flex-row md:items-center md:gap-4">
-          <div className="hidden shrink-0 items-center overflow-hidden rounded-full bg-[var(--surface)] px-4 py-2.5 text-left font-mono text-xs tabular-nums text-[var(--text)] [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] sm:flex sm:w-[310px]">
-            <AnimatePresence mode="wait">
-              {dockMode === 'grid' ? (
-                <motion.div
-                  key={`grid-${gridDensity}`}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={SPRING_FLUID}
-                  className="flex w-full items-center justify-between gap-2"
-                >
-                  <code className="truncate">{readoutText}</code>
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex shrink-0 items-center gap-1"
+      <LayoutGroup id="hero-dock-group">
+        <div className="mx-auto mt-3 flex w-full max-w-[84rem] shrink-0 flex-col items-center justify-center gap-2.5 sm:mt-6">
+          <div className="flex flex-col items-center gap-3 md:flex-row md:items-center md:gap-4">
+            <motion.div
+              layout="position"
+              transition={SPRING_FLUID}
+              className="hidden shrink-0 items-center overflow-hidden rounded-full bg-[var(--surface)] px-4 py-2.5 text-left font-mono text-xs tabular-nums text-[var(--text)] [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] sm:flex sm:w-[310px]"
+            >
+              <AnimatePresence mode="wait">
+                {dockMode === 'grid' ? (
+                  <motion.div
+                    key={`grid-${gridDensity}`}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={SPRING_FLUID}
+                    className="flex w-full items-center justify-between gap-2"
                   >
-                    {Array.from({ length: gridDensity }).map((_, idx) => (
-                      <span
-                        key={idx}
-                        className="h-3 w-2 rounded-xs bg-route-install"
-                      />
-                    ))}
-                  </span>
-                </motion.div>
-              ) : (
-                <motion.code
-                  key={readoutText}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={SPRING_FLUID}
-                  className="inline-block w-full truncate"
-                >
-                  {readoutText}
-                </motion.code>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <div
-            role="toolbar"
-            aria-label={t.hero.dockNote}
-            onMouseLeave={() => setHoveredDockId(null)}
-            className="inline-flex items-center justify-center gap-1 rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
-          >
-            <AnimatePresence initial={false}>
-              {isActive && (
-                <motion.button
-                  key="dock-reset"
-                  type="button"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  whileHover={{ scale: 1.08, rotate: 90 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={SPRING_TACTILE}
-                  onClick={() => setDockMode('overview')}
-                  aria-label={t.hero.dockClose}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-highest)] text-[var(--text)]"
-                >
-                  <Xmark aria-hidden="true" className="h-4 w-4" />
-                </motion.button>
-              )}
-            </AnimatePresence>
-
-            <div className="inline-flex items-center gap-1">
-              {t.hero.dockModes.map((item) => {
-                const Icon = dockIcons[item.id];
-                const active = dockMode === item.id;
-                const isHovered = hoveredDockId === item.id;
-                const pillPalette = MODE_COLORS[item.id];
-                return (
-                  <div key={item.id} className="relative flex items-center">
-                    <AnimatePresence>
-                      {isHovered && !active && (
-                        <motion.span
-                          initial={{ opacity: 0, y: 6, scale: 0.92 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 4, scale: 0.94 }}
-                          transition={SPRING_TACTILE}
-                          className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--surface-highest)] px-2.5 py-1 text-xs font-semibold"
-                          style={{ color: pillPalette.bg }}
-                        >
-                          {item.label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-
-                    <motion.button
-                      type="button"
-                      title={item.hint}
-                      aria-label={item.label}
-                      aria-pressed={active}
-                      onMouseEnter={() => setHoveredDockId(item.id)}
-                      onFocus={() => setHoveredDockId(item.id)}
-                      onBlur={() => setHoveredDockId(null)}
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.94 }}
-                      transition={SPRING_TACTILE}
-                      onClick={() => handleDockClick(item.id)}
-                      style={{
-                        color: active ? pillPalette.fg : pillPalette.bg,
-                      }}
-                      className={cn(
-                        'relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
-                        !active && 'hover:bg-[var(--surface-high)]',
-                      )}
+                    <code className="truncate">{readoutText}</code>
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex shrink-0 items-center gap-1"
                     >
-                      {active && (
-                        <motion.span
-                          layoutId="hero-dock-active"
-                          transition={SPRING_FLUID}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full"
-                          style={{ backgroundColor: pillPalette.bg }}
+                      {Array.from({ length: gridDensity }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className="h-3 w-2 rounded-xs bg-route-install"
                         />
-                      )}
-                      <Icon
-                        aria-hidden="true"
-                        className="relative z-10 h-4 w-4 shrink-0"
-                      />
-                      {active && (
-                        <span className="relative z-10 whitespace-nowrap">
-                          {item.label}
-                        </span>
-                      )}
-                    </motion.button>
-                  </div>
-                );
-              })}
-            </div>
+                      ))}
+                    </span>
+                  </motion.div>
+                ) : (
+                  <motion.code
+                    key={readoutText}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={SPRING_FLUID}
+                    className="inline-block w-full truncate"
+                  >
+                    {readoutText}
+                  </motion.code>
+                )}
+              </AnimatePresence>
+            </motion.div>
+
+            <motion.div
+              layout
+              transition={SPRING_FLUID}
+              role="toolbar"
+              aria-label={t.hero.dockNote}
+              onMouseLeave={() => setHoveredDockId(null)}
+              className="inline-flex items-center justify-center gap-1 rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {isActive && (
+                  <motion.button
+                    key="dock-reset"
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.7 }}
+                    whileHover={{ scale: 1.08, rotate: 90 }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_FLUID}
+                    onClick={() => setDockMode('overview')}
+                    aria-label={t.hero.dockClose}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-highest)] text-[var(--text)]"
+                  >
+                    <Xmark aria-hidden="true" className="h-4 w-4" />
+                  </motion.button>
+                )}
+              </AnimatePresence>
+
+              <div className="inline-flex items-center gap-1">
+                {t.hero.dockModes.map((item) => {
+                  const Icon = dockIcons[item.id];
+                  const active = dockMode === item.id;
+                  const isHovered = hoveredDockId === item.id;
+                  const pillPalette = MODE_COLORS[item.id];
+                  return (
+                    <div key={item.id} className="relative flex items-center">
+                      <AnimatePresence>
+                        {isHovered && !active && (
+                          <motion.span
+                            initial={{ opacity: 0, y: 6, scale: 0.92 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 4, scale: 0.94 }}
+                            transition={SPRING_TACTILE}
+                            className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--surface-highest)] px-2.5 py-1 text-xs font-semibold"
+                            style={{ color: pillPalette.bg }}
+                          >
+                            {item.label}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+
+                      <motion.button
+                        layout
+                        type="button"
+                        title={item.hint}
+                        aria-label={item.label}
+                        aria-pressed={active}
+                        onMouseEnter={() => setHoveredDockId(item.id)}
+                        onFocus={() => setHoveredDockId(item.id)}
+                        onBlur={() => setHoveredDockId(null)}
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.94 }}
+                        transition={SPRING_FLUID}
+                        onClick={() => handleDockClick(item.id)}
+                        style={{
+                          color: active ? pillPalette.fg : pillPalette.bg,
+                        }}
+                        className={cn(
+                          'relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
+                          !active && 'hover:bg-[var(--surface-high)]',
+                        )}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="hero-dock-active"
+                            transition={SPRING_FLUID}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-full"
+                            style={{ backgroundColor: pillPalette.bg }}
+                          />
+                        )}
+                        <Icon
+                          aria-hidden="true"
+                          className="relative z-10 h-4 w-4 shrink-0"
+                        />
+                        {active && (
+                          <motion.span
+                            layout="position"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={SPRING_FLUID}
+                            className="relative z-10 whitespace-nowrap"
+                          >
+                            {item.label}
+                          </motion.span>
+                        )}
+                      </motion.button>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
           </div>
         </div>
-      </div>
+      </LayoutGroup>
     </section>
   );
 }

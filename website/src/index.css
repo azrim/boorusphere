@@ -247,6 +247,15 @@
   color: var(--accent-text);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Subtle custom scrollbars */
 ::-webkit-scrollbar {
   width: 10px;

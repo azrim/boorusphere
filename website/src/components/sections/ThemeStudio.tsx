@@ -356,7 +356,7 @@ export function ThemeStudio() {
                       transition: { duration: 0.18, ease: SILK_EASE },
                     }}
                     transition={MODAL_SPRING}
-                    className="pointer-events-auto relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[24px] p-4 shadow-2xl surface-panel border-0 [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] [[data-mode=midnight]_&]:shadow-none focus-visible:outline-none sm:p-6"
+                    className="no-scrollbar pointer-events-auto relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-[24px] p-4 shadow-2xl surface-panel border-0 [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] [[data-mode=midnight]_&]:shadow-none focus-visible:outline-none sm:p-6"
                   >
                     <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
                       <div>
@@ -388,7 +388,7 @@ export function ThemeStudio() {
                         alt={screenshotAlt}
                         width={900}
                         height={1600}
-                        className="max-h-[70vh] w-auto rounded-xl object-contain"
+                        className="max-h-[64dvh] w-auto rounded-xl object-contain"
                       />
                     </div>
                   </motion.div>

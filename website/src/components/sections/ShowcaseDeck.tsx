@@ -389,7 +389,7 @@ export function ShowcaseDeck() {
                       transition: { duration: 0.2, ease: SILK_EASE },
                     }}
                     transition={MODAL_SPRING}
-                    className="pointer-events-auto relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[24px] p-4 shadow-2xl surface-panel border-0 [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] [[data-mode=midnight]_&]:shadow-none sm:p-6 focus-visible:outline-none"
+                    className="no-scrollbar pointer-events-auto relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-[24px] p-4 shadow-2xl surface-panel border-0 [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] [[data-mode=midnight]_&]:shadow-none sm:p-6 focus-visible:outline-none"
                   >
                     <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
                       <div className="min-w-0 flex-1">
@@ -462,7 +462,7 @@ export function ShowcaseDeck() {
                             scale: 0.96,
                           }}
                           transition={SPRING_FLUID}
-                          className="max-h-[62vh] w-auto rounded-xl object-contain will-change-transform"
+                          className="max-h-[58dvh] w-auto rounded-xl object-contain will-change-transform"
                         />
                       </AnimatePresence>
 
@@ -479,7 +479,7 @@ export function ShowcaseDeck() {
                       </motion.button>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-center gap-2.5">
+                    <div className="mt-2 flex items-center justify-center gap-2.5">
                       {screens.map((s, idx) => {
                         const isCurrent = s.id === activeScreen.id;
                         return (

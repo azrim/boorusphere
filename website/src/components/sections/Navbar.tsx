@@ -306,7 +306,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                       transition: { duration: 0.16, ease: SILK_EASE },
                     }}
                     transition={SPRING_FLUID}
-                    className="fixed inset-x-3 top-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[28px] bg-[var(--surface)] p-4 shadow-2xl focus-visible:outline-none [[data-mode=midnight]_&]:bg-midnight-sheet [[data-mode=midnight]_&]:ring-1 [[data-mode=midnight]_&]:ring-white/10"
+                    className="no-scrollbar fixed inset-x-3 top-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[28px] bg-[var(--surface)] p-4 shadow-2xl focus-visible:outline-none [[data-mode=midnight]_&]:bg-midnight-sheet [[data-mode=midnight]_&]:ring-1 [[data-mode=midnight]_&]:ring-white/10"
                   >
                     <DialogPrimitive.Title className="sr-only">
                       Boorusphere
