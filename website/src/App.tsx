@@ -5,6 +5,7 @@ import { LocaleProvider, useLocale } from '@/context/LocaleContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { type ViewId, useActiveView } from '@/hooks/useActiveView';
 import { useLatestRelease } from '@/hooks/useLatestRelease';
+import { SPRING_FLUID } from '@/lib/motion';
 import { BoardsSection } from '@/components/sections/BoardsSection';
 import { FaqSection } from '@/components/sections/FaqSection';
 import { Features } from '@/components/sections/Features';
@@ -136,10 +137,10 @@ function PageContent() {
         <AnimatePresence mode="wait">
           <motion.div
             key={view}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 12, scale: 0.992 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.995 }}
+            transition={SPRING_FLUID}
           >
             {view === 'screens' && <ShowcaseDeck />}
             {view === 'features' && <Features />}

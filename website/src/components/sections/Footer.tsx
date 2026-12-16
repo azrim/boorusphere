@@ -3,10 +3,9 @@ import { Check, Copy, Github } from 'iconoir-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
 import { type ViewId, viewHref } from '@/hooks/useActiveView';
+import { SPRING_FLUID, SPRING_TACTILE, useMagnetic } from '@/lib/motion';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { cn } from '@/lib/utils';
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface FooterProps {
   onNavigate: (view: ViewId) => void;
@@ -16,6 +15,8 @@ export function Footer({ onNavigate }: FooterProps) {
   const { t } = useLocale();
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
+  const copyMagnetic = useMagnetic(5, 3);
+  const githubMagnetic = useMagnetic(5, 3);
 
   useEffect(() => {
     return () => {
@@ -79,19 +80,27 @@ export function Footer({ onNavigate }: FooterProps) {
           <p className="text-sm text-[var(--muted)]">{t.footer.prompt}</p>
 
           <div className="mt-3 flex items-center justify-center gap-2.5">
-            <a
+            <motion.a
               href={viewHref('install')}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('install');
               }}
+              whileHover={{ y: -2 }}
+              transition={SPRING_TACTILE}
               className="whitespace-nowrap font-display text-xl font-extrabold tracking-tight text-[var(--text)] transition-colors hover:text-route-screens sm:text-3xl"
             >
               boorusphere.cv
-            </a>
-            <button
+            </motion.a>
+            <motion.button
               type="button"
               onClick={handleCopyDomain}
+              onMouseMove={copyMagnetic.onMouseMove}
+              onMouseLeave={copyMagnetic.onMouseLeave}
+              style={{ x: copyMagnetic.x, y: copyMagnetic.y }}
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.93 }}
+              transition={SPRING_TACTILE}
               aria-label={copied ? t.footer.copiedLabel : t.footer.copyAction}
               title={copied ? t.footer.copiedLabel : t.footer.copyAction}
               className={cn(
@@ -108,7 +117,7 @@ export function Footer({ onNavigate }: FooterProps) {
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.6, opacity: 0 }}
-                    transition={{ duration: 0.14, ease: SILK_EASE }}
+                    transition={SPRING_TACTILE}
                     className="inline-flex"
                   >
                     <Check aria-hidden="true" className="h-4 w-4" />
@@ -119,14 +128,14 @@ export function Footer({ onNavigate }: FooterProps) {
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.6, opacity: 0 }}
-                    transition={{ duration: 0.14, ease: SILK_EASE }}
+                    transition={SPRING_TACTILE}
                     className="inline-flex"
                   >
                     <Copy aria-hidden="true" className="h-4 w-4" />
                   </motion.span>
                 )}
               </AnimatePresence>
-            </button>
+            </motion.button>
           </div>
 
           <div
@@ -141,7 +150,7 @@ export function Footer({ onNavigate }: FooterProps) {
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -3 }}
-                  transition={{ duration: 0.16, ease: SILK_EASE }}
+                  transition={SPRING_FLUID}
                   className="font-mono text-xs font-semibold text-route-boards"
                 >
                   {t.footer.copiedLabel}
@@ -155,28 +164,36 @@ export function Footer({ onNavigate }: FooterProps) {
             className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-[var(--muted)]"
           >
             {footerLinks.map((link) => (
-              <a
+              <motion.a
                 key={link.href}
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
+                whileHover={{ y: -2 }}
+                transition={SPRING_TACTILE}
                 className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--text)]"
               >
                 {link.label}
-              </a>
+              </motion.a>
             ))}
           </nav>
 
           <div className="mt-5 flex items-center justify-center">
-            <a
+            <motion.a
               href="https://github.com/azrim/boorusphere"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="GitHub"
+              onMouseMove={githubMagnetic.onMouseMove}
+              onMouseLeave={githubMagnetic.onMouseLeave}
+              style={{ x: githubMagnetic.x, y: githubMagnetic.y }}
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.93 }}
+              transition={SPRING_TACTILE}
               className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
             >
               <Github aria-hidden="true" className="h-5 w-5" />
-            </a>
+            </motion.a>
           </div>
 
           <p className="mx-auto mt-6 max-w-xl text-xs leading-relaxed text-[var(--muted)]">
@@ -184,10 +201,10 @@ export function Footer({ onNavigate }: FooterProps) {
           </p>
         </div>
 
-        {/* Giant bottom-cropped multicolored wordmark */}
+        {/* Giant bottom-cropped multicolored interactive wordmark */}
         <div className="mt-10 overflow-hidden px-3 sm:mt-14 sm:px-6">
           <div className="translate-y-[18%]">
-            <BrandWordmark size="footer" />
+            <BrandWordmark size="footer" interactive={true} />
           </div>
         </div>
       </div>

@@ -14,11 +14,11 @@ import { useLocale } from '@/context/LocaleContext';
 import { useTheme } from '@/context/ThemeContext';
 import { type ThemeMode } from '@/data/palettes';
 import { type ViewId, viewHref } from '@/hooks/useActiveView';
+import { SILK_EASE, SPRING_FLUID, SPRING_TACTILE } from '@/lib/motion';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { LiquidGlassSurface } from '@/components/ui/liquid-glass-surface';
 import { cn } from '@/lib/utils';
 
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const MODE_ORDER: ThemeMode[] = ['night', 'midnight', 'day'];
 const MOBILE_MODE_OPTIONS: { id: ThemeMode; Icon: typeof SunLight }[] = [
   { id: 'night', Icon: HalfMoon },
@@ -34,27 +34,29 @@ interface NavItem {
 
 const CHAR_SPRING = {
   type: 'spring' as const,
-  stiffness: 300,
-  damping: 21,
-  mass: 0.75,
-};
-
-const UTILITY_SPRING = {
-  type: 'spring' as const,
   stiffness: 340,
-  damping: 17,
+  damping: 22,
+  mass: 0.72,
 };
 
 function NavTextLink({
   link,
   active,
+  highlighted,
+  onHoverChange,
   onSelect,
 }: {
   link: NavItem;
   active: boolean;
+  highlighted: boolean;
+  onHoverChange: (hovered: boolean) => void;
   onSelect: (view: ViewId) => void;
 }) {
-  const [hovered, setHovered] = useState(false);
+  const [hovered, setHoveredState] = useState(false);
+  const setHovered = (next: boolean) => {
+    setHoveredState(next);
+    onHoverChange(next);
+  };
   const chars = Array.from(link.label);
   const lifted = hovered || active;
 
@@ -70,9 +72,17 @@ function NavTextLink({
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      className="inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-[0.9375rem] font-semibold text-[var(--text)]"
+      className="relative inline-flex min-h-11 items-center rounded-xl px-3 py-1.5 text-[0.9375rem] font-semibold text-[var(--text)]"
     >
-      <span className="inline-flex overflow-hidden py-0.5 leading-[1.25]">
+      {highlighted && (
+        <motion.span
+          layoutId="nav-hover-pill"
+          transition={SPRING_FLUID}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
+        />
+      )}
+      <span className="relative z-10 inline-flex overflow-hidden py-0.5 leading-[1.25]">
         {chars.map((char, idx) => (
           <span key={`${char}-${idx}`} className="relative inline-block">
             <motion.span
@@ -80,7 +90,7 @@ function NavTextLink({
                 y: lifted ? '-120%' : '0%',
                 opacity: lifted ? 0 : 1,
               }}
-              transition={{ ...CHAR_SPRING, delay: idx * 0.022 }}
+              transition={{ ...CHAR_SPRING, delay: idx * 0.02 }}
               className="inline-block will-change-transform"
             >
               {char}
@@ -91,7 +101,7 @@ function NavTextLink({
                 y: lifted ? '0%' : '120%',
                 opacity: lifted ? 1 : 0,
               }}
-              transition={{ ...CHAR_SPRING, delay: idx * 0.022 }}
+              transition={{ ...CHAR_SPRING, delay: idx * 0.02 }}
               className="absolute inset-0 inline-block font-semibold will-change-transform"
               style={{ color: link.color }}
             >
@@ -116,6 +126,9 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [brandHovered, setBrandHovered] = useState(false);
   const [modeHovered, setModeHovered] = useState(false);
+  const [hoveredView, setHoveredView] = useState<Exclude<ViewId, 'home'> | null>(
+    null,
+  );
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -174,7 +187,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
               y: brandHovered ? -2 : 0,
               scale: brandHovered ? 1.14 : 1,
             }}
-            transition={{ type: 'spring', stiffness: 320, damping: 16 }}
+            transition={SPRING_TACTILE}
             className="h-6 w-auto object-contain will-change-transform"
           />
           <BrandWordmark
@@ -186,24 +199,37 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
         </a>
       </div>
 
-      <div className="hidden items-center gap-1 lg:flex lg:justify-self-center">
-        {navLinks.map((link) => (
-          <NavTextLink
-            key={link.view}
-            link={link}
-            active={activeView === link.view}
-            onSelect={onNavigate}
-          />
-        ))}
+      <div
+        onMouseLeave={() => setHoveredView(null)}
+        className="hidden items-center gap-1 lg:flex lg:justify-self-center"
+      >
+        {navLinks.map((link) => {
+          const isActive = activeView === link.view;
+          const highlighted = hoveredView
+            ? hoveredView === link.view
+            : isActive;
+          return (
+            <NavTextLink
+              key={link.view}
+              link={link}
+              active={isActive}
+              highlighted={highlighted}
+              onHoverChange={(isOver) =>
+                setHoveredView(isOver ? link.view : null)
+              }
+              onSelect={onNavigate}
+            />
+          );
+        })}
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2 lg:justify-self-end">
         <motion.button
           type="button"
           onClick={() => setLocale(locale === 'en' ? 'id' : 'en')}
-          whileHover={{ y: -3, scale: 1.08 }}
+          whileHover={{ y: -2.5, scale: 1.07 }}
           whileTap={{ scale: 0.94 }}
-          transition={UTILITY_SPRING}
+          transition={SPRING_TACTILE}
           aria-label={
             locale === 'en'
               ? 'Switch language to Indonesian'
@@ -233,16 +259,16 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
           onClick={cycleMode}
           onMouseEnter={() => setModeHovered(true)}
           onMouseLeave={() => setModeHovered(false)}
-          whileHover={{ y: -3, scale: 1.08 }}
+          whileHover={{ y: -2.5, scale: 1.07 }}
           whileTap={{ scale: 0.94 }}
-          transition={UTILITY_SPRING}
+          transition={SPRING_TACTILE}
           aria-label={`${t.nav.modeLabel}: ${t.nav.modes[mode]}`}
           title={`${t.nav.modeLabel}: ${t.nav.modes[mode]}`}
           className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--muted)] transition-colors hover:text-[var(--text)]"
         >
           <motion.span
             animate={{ rotate: modeHovered ? 25 : 0 }}
-            transition={UTILITY_SPRING}
+            transition={SPRING_TACTILE}
             className="inline-flex"
           >
             <ModeIcon aria-hidden="true" className="h-4 w-4" />
@@ -254,9 +280,9 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
           href="https://github.com/azrim/boorusphere"
           target="_blank"
           rel="noopener noreferrer"
-          whileHover={{ y: -3, scale: 1.08 }}
+          whileHover={{ y: -2.5, scale: 1.07 }}
           whileTap={{ scale: 0.94 }}
-          transition={UTILITY_SPRING}
+          transition={SPRING_TACTILE}
           aria-label={t.nav.github}
           className="hidden h-11 w-11 items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:text-[var(--text)] sm:inline-flex"
         >
@@ -267,9 +293,9 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
           <DialogPrimitive.Trigger asChild>
             <motion.button
               type="button"
-              whileHover={{ scale: 1.05 }}
+              whileHover={{ scale: 1.06 }}
               whileTap={{ scale: 0.94 }}
-              transition={UTILITY_SPRING}
+              transition={SPRING_TACTILE}
               aria-label={t.nav.menuOpen}
               className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-low)] text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] lg:hidden [[data-mode=midnight]_&]:bg-midnight-low"
             >
@@ -300,12 +326,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                       scale: 0.97,
                       transition: { duration: 0.16, ease: SILK_EASE },
                     }}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 340,
-                      damping: 26,
-                      mass: 0.85,
-                    }}
+                    transition={SPRING_FLUID}
                     className="fixed inset-x-3 top-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[28px] bg-[var(--surface)] p-4 shadow-2xl focus-visible:outline-none [[data-mode=midnight]_&]:bg-midnight-sheet [[data-mode=midnight]_&]:ring-1 [[data-mode=midnight]_&]:ring-white/10"
                   >
                     <DialogPrimitive.Title className="sr-only">
@@ -346,7 +367,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                           type="button"
                           whileHover={{ scale: 1.08, rotate: 90 }}
                           whileTap={{ scale: 0.92 }}
-                          transition={{ duration: 0.2, ease: SILK_EASE }}
+                          transition={SPRING_TACTILE}
                           aria-label={t.nav.menuClose}
                           className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-low)] text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low"
                         >
@@ -367,9 +388,8 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{
-                              duration: 0.24,
-                              delay: 0.04 + idx * 0.03,
-                              ease: SILK_EASE,
+                              ...SPRING_FLUID,
+                              delay: 0.03 + idx * 0.025,
                             }}
                             onClick={(e) => {
                               e.preventDefault();

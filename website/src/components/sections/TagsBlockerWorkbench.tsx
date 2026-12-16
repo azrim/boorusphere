@@ -8,10 +8,9 @@ import {
   DEFAULT_BLOCKER_RULE,
   REAL_BLOCKER_POSTS,
 } from '@/data/blockerSamples';
+import { SPRING_FLUID, SPRING_GENTLE, SPRING_TACTILE } from '@/lib/motion';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface RuleToken {
   tag: string;
@@ -60,6 +59,7 @@ export function TagsBlockerWorkbench() {
   const { t } = useLocale();
   const [rule, setRule] = useState(DEFAULT_BLOCKER_RULE);
   const [inspectBlocked, setInspectBlocked] = useState(false);
+  const [hoveredPreset, setHoveredPreset] = useState<string | null>(null);
 
   const branches = useMemo(() => parseExpressionBranches(rule), [rule]);
 
@@ -117,7 +117,7 @@ export function TagsBlockerWorkbench() {
       id="tags-blocker-workbench"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.28, ease: SILK_EASE }}
+      transition={{ ...SPRING_GENTLE, delay: 0.22 }}
       className="mt-14 scroll-mt-24 sm:mt-16"
     >
       {/* Header row + sliding Hide/Inspect toggle */}
@@ -152,7 +152,7 @@ export function TagsBlockerWorkbench() {
               {!inspectBlocked && (
                 <motion.span
                   layoutId="blocker-inspect-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  transition={SPRING_FLUID}
                   className="absolute inset-0 rounded-full bg-route-faq"
                 />
               )}
@@ -174,7 +174,7 @@ export function TagsBlockerWorkbench() {
               {inspectBlocked && (
                 <motion.span
                   layoutId="blocker-inspect-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  transition={SPRING_FLUID}
                   className="absolute inset-0 rounded-full bg-route-screens"
                 />
               )}
@@ -201,8 +201,9 @@ export function TagsBlockerWorkbench() {
           />
           <motion.button
             type="button"
-            whileHover={{ scale: 1.02 }}
+            whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.96 }}
+            transition={SPRING_TACTILE}
             onClick={() => setRule('')}
             className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--bg)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[var(--bg)] [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
           >
@@ -216,25 +217,43 @@ export function TagsBlockerWorkbench() {
             <div className="text-xs font-semibold text-[var(--muted)]">
               {t.features.blockerPresetsLabel}
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              {presets.map((preset) => (
-                <motion.button
-                  key={preset.value}
-                  type="button"
-                  whileHover={{ y: -1, scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ duration: 0.16, ease: SILK_EASE }}
-                  onClick={() => setRule(preset.value)}
-                  className={cn(
-                    'min-h-11 cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-xs transition-colors',
-                    rule === preset.value
-                      ? 'bg-route-faq font-semibold text-on-route-faq'
-                      : 'bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--text)] [[data-mode=midnight]_&]:bg-[var(--bg)]',
-                  )}
-                >
-                  {preset.label}
-                </motion.button>
-              ))}
+            <div
+              onMouseLeave={() => setHoveredPreset(null)}
+              className="mt-1.5 flex flex-wrap items-center gap-1.5"
+            >
+              {presets.map((preset) => {
+                const isActive = rule === preset.value;
+                const isHovered = hoveredPreset === preset.value;
+                return (
+                  <motion.button
+                    key={preset.value}
+                    type="button"
+                    whileHover={{ y: -1.5, scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={SPRING_TACTILE}
+                    onMouseEnter={() => setHoveredPreset(preset.value)}
+                    onFocus={() => setHoveredPreset(preset.value)}
+                    onBlur={() => setHoveredPreset(null)}
+                    onClick={() => setRule(preset.value)}
+                    className={cn(
+                      'relative min-h-11 cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-xs transition-colors',
+                      isActive
+                        ? 'bg-route-faq font-semibold text-on-route-faq'
+                        : 'bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--text)] [[data-mode=midnight]_&]:bg-[var(--bg)]',
+                    )}
+                  >
+                    {isHovered && !isActive && (
+                      <motion.span
+                        layoutId="blocker-preset-hover"
+                        transition={SPRING_TACTILE}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
+                      />
+                    )}
+                    <span className="relative z-10">{preset.label}</span>
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
 
@@ -316,7 +335,7 @@ export function TagsBlockerWorkbench() {
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -8 }}
-              transition={{ duration: 0.24, ease: SILK_EASE }}
+              transition={SPRING_FLUID}
               className="flex flex-col items-start gap-3 rounded-[20px] bg-[var(--surface-low)] p-6 [[data-mode=midnight]_&]:bg-midnight-low"
             >
               <div className="font-display text-lg font-extrabold text-[var(--text)]">
@@ -336,6 +355,7 @@ export function TagsBlockerWorkbench() {
             <motion.div
               key="blocker-visual-grid"
               layout
+              transition={SPRING_FLUID}
               className="grid gap-3 sm:grid-cols-2"
             >
               <AnimatePresence mode="popLayout">
@@ -346,7 +366,7 @@ export function TagsBlockerWorkbench() {
                     initial={{ opacity: 0, scale: 0.94 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.24, ease: SILK_EASE }}
+                    transition={SPRING_FLUID}
                     className="overflow-hidden rounded-[20px] bg-[var(--surface-low)] p-2.5 [[data-mode=midnight]_&]:bg-midnight-low"
                   >
                     <div className="relative h-36 overflow-hidden rounded-[14px] bg-[var(--bg)]">
@@ -401,9 +421,12 @@ export function TagsBlockerWorkbench() {
                           const isNeg = activeTokens.neg.has(tag);
                           const isPos = activeTokens.pos.has(tag);
                           return (
-                            <button
+                            <motion.button
                               key={tag}
                               type="button"
+                              whileHover={{ y: -2, scale: 1.04 }}
+                              whileTap={{ scale: 0.94 }}
+                              transition={SPRING_TACTILE}
                               onClick={() => toggleTagInRule(tag)}
                               className={cn(
                                 'min-h-8 cursor-pointer rounded-full px-2.5 py-1 font-mono text-xs font-semibold transition-colors',
@@ -415,7 +438,7 @@ export function TagsBlockerWorkbench() {
                               )}
                             >
                               {tag}
-                            </button>
+                            </motion.button>
                           );
                         })}
                       </div>

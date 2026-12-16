@@ -15,15 +15,18 @@ import { SUPPORTED_ENGINES } from '@/data/boards';
 import { PALETTES, type ThemeMode } from '@/data/palettes';
 import { type ViewId, viewHref } from '@/hooks/useActiveView';
 import { type ReleaseInfo } from '@/hooks/useLatestRelease';
+import {
+  SPRING_FLUID,
+  SPRING_GENTLE,
+  SPRING_TACTILE,
+  useMagnetic,
+} from '@/lib/motion';
 import { BrandWordmark, SPECTRUM_COLORS } from '@/components/ui/brand-wordmark';
 import { FluidPillButton } from '@/components/ui/fluid-pill-button';
-import { cn } from '@/lib/utils';
 
 type DockMode = 'overview' | 'palette' | 'darkness' | 'grid' | 'engines';
 
 const MODE_SEQUENCE: ThemeMode[] = ['night', 'midnight', 'day'];
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const MODE_COLORS: Record<
   Exclude<DockMode, 'overview'>,
@@ -48,8 +51,10 @@ export function Hero({ release, onNavigate }: HeroProps) {
     DockMode,
     'overview'
   > | null>(null);
+  const [secondaryHovered, setSecondaryHovered] = useState(false);
   const [gridDensity, setGridDensity] = useState<2 | 3 | 4>(3);
   const [engineIdx, setEngineIdx] = useState(0);
+  const secondaryMagnetic = useMagnetic(7, 4);
 
   function handleDockClick(next: 'palette' | 'darkness' | 'grid' | 'engines') {
     if (next === 'palette') {
@@ -157,7 +162,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
         <motion.h1
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.34, ease: SILK_EASE }}
+          transition={SPRING_GENTLE}
           aria-label="Boorusphere"
           className="flex justify-center"
         >
@@ -180,7 +185,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
         <motion.p
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.34, delay: 0.06, ease: SILK_EASE }}
+          transition={{ ...SPRING_GENTLE, delay: 0.05 }}
           className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--text)] sm:mt-6 sm:text-lg"
         >
           {t.hero.subtitle}
@@ -201,17 +206,42 @@ export function Hero({ release, onNavigate }: HeroProps) {
             label={t.hero.primaryCta}
           />
 
-          <a
+          <motion.a
             href={viewHref('screens')}
             onClick={(e) => {
               e.preventDefault();
               onNavigate('screens');
             }}
+            onMouseEnter={() => setSecondaryHovered(true)}
+            onMouseMove={secondaryMagnetic.onMouseMove}
+            onMouseLeave={() => {
+              setSecondaryHovered(false);
+              secondaryMagnetic.onMouseLeave();
+            }}
+            onFocus={() => setSecondaryHovered(true)}
+            onBlur={() => {
+              setSecondaryHovered(false);
+              secondaryMagnetic.onMouseLeave();
+            }}
+            style={{ x: secondaryMagnetic.x, y: secondaryMagnetic.y }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.96 }}
+            transition={SPRING_TACTILE}
             className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] sm:text-sm"
           >
-            <Expand aria-hidden="true" className="h-4 w-4" />
+            <motion.span
+              animate={
+                secondaryHovered
+                  ? { scale: 1.15, rotate: 6 }
+                  : { scale: 1, rotate: 0 }
+              }
+              transition={SPRING_TACTILE}
+              className="inline-flex shrink-0"
+            >
+              <Expand aria-hidden="true" className="h-4 w-4" />
+            </motion.span>
             <span>{t.hero.secondaryCta}</span>
-          </a>
+          </motion.a>
         </div>
 
         <div className="mt-5 hidden flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[var(--muted)] sm:flex">
@@ -233,7 +263,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2, ease: SILK_EASE }}
+                  transition={SPRING_FLUID}
                   className="flex w-full items-center justify-between gap-2"
                 >
                   <code className="truncate">{readoutText}</code>
@@ -255,7 +285,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2, ease: SILK_EASE }}
+                  transition={SPRING_FLUID}
                   className="inline-block w-full truncate"
                 >
                   {readoutText}
@@ -267,6 +297,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
           <div
             role="toolbar"
             aria-label={t.hero.dockNote}
+            onMouseLeave={() => setHoveredDockId(null)}
             className="inline-flex items-center justify-center gap-1 rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
           >
             <AnimatePresence initial={false}>
@@ -279,7 +310,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
                   exit={{ opacity: 0, scale: 0.8 }}
                   whileHover={{ scale: 1.08, rotate: 90 }}
                   whileTap={{ scale: 0.92 }}
-                  transition={{ duration: 0.2, ease: SILK_EASE }}
+                  transition={SPRING_TACTILE}
                   onClick={() => setDockMode('overview')}
                   aria-label={t.hero.dockClose}
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-highest)] text-[var(--text)]"
@@ -303,7 +334,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
                           initial={{ opacity: 0, y: 6, scale: 0.92 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.94 }}
-                          transition={{ duration: 0.2, ease: SILK_EASE }}
+                          transition={SPRING_TACTILE}
                           className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--surface-highest)] px-2.5 py-1 text-xs font-semibold"
                           style={{ color: pillPalette.bg }}
                         >
@@ -318,25 +349,42 @@ export function Hero({ release, onNavigate }: HeroProps) {
                       aria-label={item.label}
                       aria-pressed={active}
                       onMouseEnter={() => setHoveredDockId(item.id)}
-                      onMouseLeave={() => setHoveredDockId(null)}
                       onFocus={() => setHoveredDockId(item.id)}
                       onBlur={() => setHoveredDockId(null)}
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.94 }}
-                      transition={{ duration: 0.2, ease: SILK_EASE }}
+                      transition={SPRING_TACTILE}
                       onClick={() => handleDockClick(item.id)}
                       style={{
-                        backgroundColor: active ? pillPalette.bg : undefined,
                         color: active ? pillPalette.fg : pillPalette.bg,
                       }}
-                      className={cn(
-                        'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
-                        !active && 'hover:bg-[var(--surface-high)]',
-                      )}
+                      className="relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors"
                     >
-                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                       {active && (
-                        <span className="whitespace-nowrap">{item.label}</span>
+                        <motion.span
+                          layoutId="hero-dock-active"
+                          transition={SPRING_FLUID}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full"
+                          style={{ backgroundColor: pillPalette.bg }}
+                        />
+                      )}
+                      {isHovered && !active && (
+                        <motion.span
+                          layoutId="hero-dock-hover"
+                          transition={SPRING_TACTILE}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)]"
+                        />
+                      )}
+                      <Icon
+                        aria-hidden="true"
+                        className="relative z-10 h-4 w-4 shrink-0"
+                      />
+                      {active && (
+                        <span className="relative z-10 whitespace-nowrap">
+                          {item.label}
+                        </span>
                       )}
                     </motion.button>
                   </div>

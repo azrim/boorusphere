@@ -12,11 +12,16 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
 import { useTheme } from '@/context/ThemeContext';
-import { PALETTES, type ThemeMode } from '@/data/palettes';
+import { PALETTES, type PaletteId, type ThemeMode } from '@/data/palettes';
 import { getThemeScreenshotSrc } from '@/data/themeScreenshots';
+import {
+  SILK_EASE,
+  SPRING_FLUID,
+  SPRING_GENTLE,
+  SPRING_TACTILE,
+  useTilt3D,
+} from '@/lib/motion';
 import { cn } from '@/lib/utils';
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const MODAL_SPRING = {
   type: 'spring' as const,
@@ -35,6 +40,8 @@ export function ThemeStudio() {
   const { t } = useLocale();
   const { mode, setMode, palette, setPalette, tokens } = useTheme();
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [hoveredPalette, setHoveredPalette] = useState<PaletteId | null>(null);
+  const phoneTilt = useTilt3D(8, 5);
 
   const screenshotSrc = getThemeScreenshotSrc(palette, mode);
   const screenshotAlt = `${tokens.palette.label} (${t.nav.modes[mode]})`;
@@ -59,7 +66,7 @@ export function ThemeStudio() {
               <motion.h2
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
-                transition={{ duration: 0.44, ease: SILK_EASE }}
+                transition={SPRING_GENTLE}
                 className="font-display text-[clamp(2rem,3.5vw,3.2rem)] font-extrabold leading-[1.05] tracking-tight text-route-themes will-change-transform"
               >
                 {t.themes.heading}
@@ -69,7 +76,7 @@ export function ThemeStudio() {
             <motion.p
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.36, delay: 0.06, ease: SILK_EASE }}
+              transition={{ ...SPRING_GENTLE, delay: 0.05 }}
               className="mt-2.5 max-w-xl text-sm leading-relaxed text-[var(--muted)] sm:text-[15px]"
             >
               {t.themes.lead}
@@ -94,20 +101,32 @@ export function ThemeStudio() {
                         whileHover={{ y: -2, scale: 1.03 }}
                         whileTap={{ scale: 0.96 }}
                         transition={{
-                          duration: 0.26,
-                          delay: 0.1 + idx * 0.035,
-                          ease: SILK_EASE,
+                          ...SPRING_TACTILE,
+                          delay: 0.08 + idx * 0.03,
                         }}
                         onClick={() => setMode(id)}
                         className={cn(
-                          'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
+                          'relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
                           active
-                            ? 'bg-route-themes text-on-route-themes shadow-sm'
+                            ? 'text-on-route-themes'
                             : 'bg-[var(--surface-low)] text-[var(--text)] hover:bg-[var(--surface-highest)] [[data-mode=midnight]_&]:bg-midnight-low',
                         )}
                       >
-                        <Icon aria-hidden="true" className="h-3.5 w-3.5" />
-                        <span>{t.nav.modes[id]}</span>
+                        {active && (
+                          <motion.span
+                            layoutId="theme-mode-pill"
+                            transition={SPRING_FLUID}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-full bg-route-themes shadow-sm"
+                          />
+                        )}
+                        <Icon
+                          aria-hidden="true"
+                          className="relative z-10 h-3.5 w-3.5"
+                        />
+                        <span className="relative z-10">
+                          {t.nav.modes[id]}
+                        </span>
                       </motion.button>
                     );
                   })}
@@ -117,7 +136,7 @@ export function ThemeStudio() {
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: 0.16, ease: SILK_EASE }}
+                transition={{ ...SPRING_GENTLE, delay: 0.14 }}
                 className="flex flex-wrap items-center gap-1.5"
               >
                 {tokenSwatches.map((swatch) => (
@@ -148,13 +167,19 @@ export function ThemeStudio() {
                 <span>{t.themes.paletteHeading}</span>
               </div>
 
-              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              <div
+                onMouseLeave={() => setHoveredPalette(null)}
+                className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+              >
                 {PALETTES.map((spec, idx) => {
                   const selected = palette === spec.id;
+                  const isHovered = hoveredPalette === spec.id;
                   const sample =
                     mode === 'day' && spec.light ? spec.light : spec.dark;
                   const swatchBg =
-                    mode === 'midnight' ? 'var(--surface-midnight)' : sample.background;
+                    mode === 'midnight'
+                      ? 'var(--surface-midnight)'
+                      : sample.background;
 
                   return (
                     <motion.button
@@ -166,19 +191,30 @@ export function ThemeStudio() {
                       whileHover={{ y: -2, scale: 1.025 }}
                       whileTap={{ scale: 0.97 }}
                       transition={{
-                        duration: 0.28,
-                        delay: 0.14 + idx * 0.024,
-                        ease: SILK_EASE,
+                        ...SPRING_TACTILE,
+                        delay: 0.12 + idx * 0.02,
                       }}
+                      onMouseEnter={() => setHoveredPalette(spec.id)}
+                      onFocus={() => setHoveredPalette(spec.id)}
+                      onBlur={() => setHoveredPalette(null)}
                       onClick={() => setPalette(spec.id)}
                       className={cn(
-                        'flex min-h-11 cursor-pointer items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-left transition-colors',
+                        'relative flex min-h-11 cursor-pointer items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-left transition-colors',
                         selected
                           ? 'bg-[var(--surface-high)] ring-2 ring-[var(--accent)] [[data-mode=midnight]_&]:bg-midnight-high'
-                          : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low',
+                          : 'bg-[var(--surface-low)] [[data-mode=midnight]_&]:bg-midnight-low',
                       )}
                     >
-                      <div className="flex min-w-0 items-center gap-2">
+                      {isHovered && !selected && (
+                        <motion.span
+                          layoutId="palette-hover-ring"
+                          transition={SPRING_TACTILE}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
+                        />
+                      )}
+
+                      <div className="relative z-10 flex min-w-0 items-center gap-2">
                         <span
                           aria-hidden="true"
                           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-white/15"
@@ -200,12 +236,8 @@ export function ThemeStudio() {
                             initial={{ scale: 0, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0, opacity: 0 }}
-                            transition={{
-                              type: 'spring',
-                              stiffness: 420,
-                              damping: 20,
-                            }}
-                            className="inline-flex shrink-0"
+                            transition={SPRING_TACTILE}
+                            className="relative z-10 inline-flex shrink-0"
                           >
                             <Check
                               aria-hidden="true"
@@ -227,7 +259,7 @@ export function ThemeStudio() {
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2, ease: SILK_EASE }}
+                      transition={SPRING_FLUID}
                       className="rounded-2xl bg-[var(--surface-low)] px-3.5 py-2 text-xs text-[var(--muted)] [[data-mode=midnight]_&]:bg-midnight-low"
                     >
                       {t.themes.darkOnlyNote}
@@ -240,7 +272,7 @@ export function ThemeStudio() {
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2, ease: SILK_EASE }}
+                      transition={SPRING_FLUID}
                       className="rounded-2xl bg-[var(--bg)] px-3.5 py-2 text-xs text-[var(--muted)] ring-1 ring-white/10"
                     >
                       {t.themes.midnightNote}
@@ -251,23 +283,31 @@ export function ThemeStudio() {
             </div>
           </div>
 
-          {/* Right column: floating box-free Android phone frame */}
+          {/* Right column: 3D-tilting floating Android phone frame */}
           <motion.div
             initial={{ opacity: 0, y: 28, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{
-              type: 'spring',
-              stiffness: 240,
-              damping: 24,
-              delay: 0.14,
-            }}
+            transition={{ ...SPRING_GENTLE, delay: 0.12 }}
+            style={{ perspective: 1200 }}
             className="flex min-w-0 flex-col items-center justify-center lg:col-span-5"
           >
-            <button
+            <motion.button
               type="button"
               onClick={() => setLightboxOpen(true)}
+              onMouseMove={phoneTilt.onMouseMove}
+              onMouseLeave={phoneTilt.onMouseLeave}
+              whileHover={{ y: -4, scale: 1.015 }}
+              whileTap={{ scale: 0.98 }}
+              transition={SPRING_GENTLE}
+              style={{
+                rotateX: phoneTilt.rotateX,
+                rotateY: phoneTilt.rotateY,
+                x: phoneTilt.x,
+                y: phoneTilt.y,
+                transformStyle: 'preserve-3d',
+              }}
               aria-label={`${t.themes.previewExpandLabel}: ${screenshotAlt}`}
-              className="group relative cursor-pointer rounded-[30px] bg-phone-bezel p-2 shadow-[var(--shadow-phone)] ring-1 ring-white/15 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              className="group relative cursor-pointer rounded-[30px] bg-phone-bezel p-2 shadow-[var(--shadow-phone)] ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] will-change-transform"
             >
               <div className="relative aspect-[9/16] h-[min(64svh,490px)] w-auto overflow-hidden rounded-[22px] bg-[var(--bg)]">
                 <AnimatePresence mode="wait" initial={false}>
@@ -277,10 +317,10 @@ export function ThemeStudio() {
                     alt={screenshotAlt}
                     width={900}
                     height={1600}
-                    initial={{ opacity: 0, scale: 0.985 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 1.01 }}
-                    transition={{ duration: 0.24, ease: SILK_EASE }}
+                    initial={{ opacity: 0, y: 8, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 1.005 }}
+                    transition={SPRING_FLUID}
                     className="h-full w-full object-cover will-change-transform"
                   />
                 </AnimatePresence>
@@ -292,7 +332,7 @@ export function ThemeStudio() {
               >
                 <Expand className="h-3.5 w-3.5" />
               </span>
-            </button>
+            </motion.button>
 
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
               <span className="font-semibold text-[var(--muted)]">
@@ -350,7 +390,7 @@ export function ThemeStudio() {
                           type="button"
                           whileHover={{ scale: 1.12, rotate: 90 }}
                           whileTap={{ scale: 0.9 }}
-                          transition={{ duration: 0.24, ease: SILK_EASE }}
+                          transition={SPRING_TACTILE}
                           aria-label={t.themes.previewCloseLightbox}
                           className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-high)]"
                         >

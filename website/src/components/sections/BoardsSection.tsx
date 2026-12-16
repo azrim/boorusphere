@@ -9,10 +9,9 @@ import {
   SUPPORTED_ENGINES,
   type SupportedEngine,
 } from '@/data/boards';
+import { SPRING_FLUID, SPRING_GENTLE, SPRING_TACTILE } from '@/lib/motion';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const ENGINE_FILTERS: ('All' | EngineFamily)[] = [
   'All',
@@ -41,6 +40,7 @@ export function BoardsSection() {
   const [inspectedHost, setInspectedHost] = useState('danbooru.donmai.us');
   const [isScanning, setIsScanning] = useState(false);
   const [scanPulseKey, setScanPulseKey] = useState(0);
+  const [hoveredEngine, setHoveredEngine] = useState<string | null>(null);
   const [activeEngineNoteKey, setActiveEngineNoteKey] =
     useState<SupportedEngine['noteKey']>('danbooru');
   const scanTimerRef = useRef<number | null>(null);
@@ -127,7 +127,7 @@ export function BoardsSection() {
               <motion.h2
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
-                transition={{ duration: 0.44, ease: SILK_EASE }}
+                transition={SPRING_GENTLE}
                 className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-boards will-change-transform"
               >
                 {t.boards.heading}
@@ -137,7 +137,7 @@ export function BoardsSection() {
             <motion.p
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.34, delay: 0.06, ease: SILK_EASE }}
+              transition={{ ...SPRING_GENTLE, delay: 0.05 }}
               className="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--muted)] sm:text-[15px]"
             >
               {t.boards.lead}
@@ -147,7 +147,7 @@ export function BoardsSection() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.34, delay: 0.08, ease: SILK_EASE }}
+            transition={{ ...SPRING_GENTLE, delay: 0.08 }}
             className="relative w-full lg:w-72"
           >
             <label htmlFor="board-search" className="sr-only">
@@ -185,7 +185,7 @@ export function BoardsSection() {
             <motion.div
               initial={{ opacity: 0, y: 18, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.36, delay: 0.1, ease: SILK_EASE }}
+              transition={{ ...SPRING_GENTLE, delay: 0.08 }}
               className="relative overflow-hidden rounded-[22px] bg-[var(--surface-low)] p-4 sm:p-5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
             >
               {/* Animated probe sweep along top edge */}
@@ -194,7 +194,7 @@ export function BoardsSection() {
                   key={scanPulseKey}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.24, ease: SILK_EASE }}
+                  transition={SPRING_FLUID}
                   style={{ transformOrigin: '0% 50%' }}
                   className="absolute inset-x-0 top-0 h-0.5 bg-route-boards"
                 />
@@ -236,7 +236,7 @@ export function BoardsSection() {
                   type="submit"
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.96 }}
-                  transition={{ duration: 0.16, ease: SILK_EASE }}
+                  transition={SPRING_TACTILE}
                   className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full bg-route-boards px-4 text-xs font-semibold text-on-route-boards transition-opacity hover:opacity-90"
                 >
                   {t.boards.scanAction}
@@ -249,7 +249,7 @@ export function BoardsSection() {
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2, ease: SILK_EASE }}
+                  transition={SPRING_FLUID}
                   className="mt-3 min-w-0 divide-y divide-[var(--border)] border-t border-[var(--border)]"
                 >
                   {inspectorRows.map((row) => (
@@ -282,12 +282,16 @@ export function BoardsSection() {
                 {t.boards.enginesTitle}
               </div>
 
-              <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <div
+                onMouseLeave={() => setHoveredEngine(null)}
+                className="mt-2 grid grid-cols-2 gap-1.5"
+              >
                 {SUPPORTED_ENGINES.map((engine, idx) => {
                   const isNoteActive = activeEngineNoteKey === engine.noteKey;
                   const isFiltered =
                     Boolean(engine.filterFamily) &&
                     engineFilter === engine.filterFamily;
+                  const isHovered = hoveredEngine === engine.name;
 
                   return (
                     <motion.button
@@ -295,15 +299,16 @@ export function BoardsSection() {
                       type="button"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      whileHover={{ y: -1 }}
+                      whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.97 }}
                       transition={{
-                        duration: 0.24,
-                        delay: 0.16 + idx * 0.024,
-                        ease: SILK_EASE,
+                        ...SPRING_TACTILE,
+                        delay: 0.14 + idx * 0.02,
                       }}
                       onMouseEnter={() => setActiveEngineNoteKey(engine.noteKey)}
+                      onPointerEnter={() => setHoveredEngine(engine.name)}
                       onFocus={() => setActiveEngineNoteKey(engine.noteKey)}
+                      onBlur={() => setHoveredEngine(null)}
                       onClick={() => {
                         setActiveEngineNoteKey(engine.noteKey);
                         if (engine.filterFamily) {
@@ -315,15 +320,25 @@ export function BoardsSection() {
                         }
                       }}
                       className={cn(
-                        'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 text-left text-xs font-semibold transition-colors',
+                        'relative flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 text-left text-xs font-semibold transition-colors',
                         isFiltered
                           ? 'bg-route-boards text-on-route-boards'
                           : isNoteActive
                             ? 'bg-[var(--surface-high)] text-[var(--text)] ring-1 ring-route-boards/45 [[data-mode=midnight]_&]:bg-midnight-high'
-                            : 'bg-[var(--surface-low)] text-[var(--text)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low',
+                            : 'bg-[var(--surface-low)] text-[var(--text)] [[data-mode=midnight]_&]:bg-midnight-low',
                       )}
                     >
-                      <span className="truncate">{engine.name}</span>
+                      {isHovered && !isFiltered && (
+                        <motion.span
+                          layoutId="boards-engine-hover"
+                          transition={SPRING_TACTILE}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-high"
+                        />
+                      )}
+                      <span className="relative z-10 truncate">
+                        {engine.name}
+                      </span>
                     </motion.button>
                   );
                 })}
@@ -336,7 +351,7 @@ export function BoardsSection() {
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -3 }}
-                    transition={{ duration: 0.16, ease: SILK_EASE }}
+                    transition={SPRING_FLUID}
                     className="rounded-2xl bg-[var(--surface-low)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--muted)] [[data-mode=midnight]_&]:bg-midnight-low"
                   >
                     {t.boards.engineNotes[activeEngineNoteKey]}
@@ -351,7 +366,7 @@ export function BoardsSection() {
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.1, ease: SILK_EASE }}
+              transition={{ ...SPRING_GENTLE, delay: 0.08 }}
               className="flex flex-wrap items-center justify-between gap-2"
             >
               <h3 className="text-xs font-semibold text-[var(--muted)]">
@@ -366,17 +381,20 @@ export function BoardsSection() {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.12, ease: SILK_EASE }}
+              transition={{ ...SPRING_GENTLE, delay: 0.1 }}
               className="mt-2.5 flex flex-wrap gap-1.5"
             >
               {ENGINE_FILTERS.map((engine) => {
                 const active = engineFilter === engine;
                 const label = engine === 'All' ? t.boards.allFilter : engine;
                 return (
-                  <button
+                  <motion.button
                     key={engine}
                     type="button"
                     aria-pressed={active}
+                    whileHover={{ y: -1.5 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING_TACTILE}
                     onClick={() => setEngineFilter(engine)}
                     className={cn(
                       'relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-xs font-semibold transition-colors',
@@ -388,16 +406,12 @@ export function BoardsSection() {
                     {active && (
                       <motion.span
                         layoutId="boards-filter-pill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 420,
-                          damping: 32,
-                        }}
+                        transition={SPRING_FLUID}
                         className="absolute inset-0 rounded-full bg-route-boards"
                       />
                     )}
                     <span className="relative z-10">{label}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </motion.div>
@@ -407,7 +421,7 @@ export function BoardsSection() {
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease: SILK_EASE }}
+                transition={SPRING_FLUID}
                 className="mt-4 flex flex-col items-start gap-3 rounded-[20px] bg-[var(--surface-low)] p-6 [[data-mode=midnight]_&]:bg-midnight-low"
               >
                 <div className="text-base font-semibold text-[var(--text)]">
@@ -441,11 +455,11 @@ export function BoardsSection() {
                       aria-pressed={isInspected}
                       initial={{ opacity: 0, y: 14, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      whileHover={{ y: -2 }}
+                      whileHover={{ y: -3 }}
+                      whileTap={{ scale: 0.985 }}
                       transition={{
-                        duration: 0.28,
-                        delay: 0.14 + idx * 0.026,
-                        ease: SILK_EASE,
+                        ...SPRING_TACTILE,
+                        delay: 0.12 + idx * 0.022,
                       }}
                       onClick={() => inspectPreset(board)}
                       onKeyDown={(e) => {
@@ -475,7 +489,7 @@ export function BoardsSection() {
                           <span className="truncate">{board.id}</span>
                           <ArrowUpRight
                             aria-hidden="true"
-                            className="h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-route-boards"
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-route-boards"
                           />
                         </a>
 

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { motion, useMotionValue, useSpring } from 'motion/react';
+import { motion } from 'motion/react';
+import { SPRING_FLUID, SPRING_TACTILE, useMagnetic } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface FluidPillButtonProps {
   href: string;
@@ -33,24 +32,12 @@ export function FluidPillButton({
   className,
 }: FluidPillButtonProps) {
   const [hovered, setHovered] = useState(false);
-
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const springX = useSpring(rawX, { stiffness: 220, damping: 18, mass: 0.5 });
-  const springY = useSpring(rawY, { stiffness: 220, damping: 18, mass: 0.5 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relX = (e.clientX - rect.left) / rect.width - 0.5;
-    const relY = (e.clientY - rect.top) / rect.height - 0.5;
-    rawX.set(relX * 10);
-    rawY.set(relY * 6);
-  };
+  const magnetic = useMagnetic(10, 6);
+  const handleMouseMove = magnetic.onMouseMove;
 
   const handleMouseLeave = () => {
     setHovered(false);
-    rawX.set(0);
-    rawY.set(0);
+    magnetic.onMouseLeave();
   };
 
   return (
@@ -65,12 +52,12 @@ export function FluidPillButton({
       style={{
         backgroundColor: bgColor,
         color: textColor,
-        x: springX,
-        y: springY,
+        x: magnetic.x,
+        y: magnetic.y,
       }}
       whileHover={{ scale: 1.035 }}
       whileTap={{ scale: 0.955 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+      transition={SPRING_TACTILE}
       className={cn(
         'relative inline-flex min-h-12 items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-6 py-3 text-xs font-semibold select-none sm:text-sm',
         className,
@@ -84,7 +71,7 @@ export function FluidPillButton({
           y: hovered ? '0%' : '105%',
           scale: hovered ? 1.15 : 0.85,
         }}
-        transition={{ duration: 0.44, ease: SILK_EASE }}
+        transition={SPRING_FLUID}
         className="pointer-events-none absolute inset-0"
         style={{ backgroundColor: hoverFillColor }}
       />
@@ -96,7 +83,7 @@ export function FluidPillButton({
             ? iconHoverOffset
             : { x: 0, y: 0, scale: 1, rotate: 0 }
         }
-        transition={{ duration: 0.34, ease: SILK_EASE }}
+        transition={SPRING_FLUID}
         className="relative z-10 inline-flex shrink-0"
       >
         {icon}
@@ -109,7 +96,7 @@ export function FluidPillButton({
             y: hovered ? '-115%' : '0%',
             opacity: hovered ? 0 : 1,
           }}
-          transition={{ duration: 0.36, ease: SILK_EASE }}
+          transition={SPRING_FLUID}
           className="inline-block will-change-transform"
         >
           {label}
@@ -120,7 +107,7 @@ export function FluidPillButton({
             y: hovered ? '0%' : '115%',
             opacity: hovered ? 1 : 0,
           }}
-          transition={{ duration: 0.36, ease: SILK_EASE }}
+          transition={SPRING_FLUID}
           className="absolute inset-0 inline-block will-change-transform"
         >
           {label}

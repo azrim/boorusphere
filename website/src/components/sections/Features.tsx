@@ -1,17 +1,9 @@
 import { motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
 import { type PastelCardTone, type PastelFeatureCard } from '@/data/i18n';
+import { SPRING_GENTLE } from '@/lib/motion';
 import { TagsBlockerWorkbench } from '@/components/sections/TagsBlockerWorkbench';
 import { cn } from '@/lib/utils';
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-const CARD_SPRING = {
-  type: 'spring' as const,
-  stiffness: 260,
-  damping: 24,
-  mass: 0.85,
-};
 
 const CARD_PALETTE: Record<PastelCardTone, { bg: string; deep: string }> = {
   lavender: {
@@ -64,8 +56,8 @@ function FeaturePastelCard({
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        ...CARD_SPRING,
-        delay: 0.08 + index * 0.045,
+        ...SPRING_GENTLE,
+        delay: 0.06 + index * 0.04,
       }}
       className={cn(
         'flex min-h-[15.5rem] flex-col justify-between rounded-[24px] p-6',
@@ -117,7 +109,7 @@ export function Features() {
             <motion.h2
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}
-              transition={{ duration: 0.44, ease: SILK_EASE }}
+              transition={SPRING_GENTLE}
               className="type-section text-route-features will-change-transform"
             >
               {t.features.heading}
@@ -126,7 +118,7 @@ export function Features() {
           <motion.p
             initial={{ y: 12, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.38, delay: 0.08, ease: SILK_EASE }}
+            transition={{ ...SPRING_GENTLE, delay: 0.06 }}
             className="mt-3 text-base leading-relaxed text-[var(--muted)] sm:text-lg"
           >
             {t.features.lead}

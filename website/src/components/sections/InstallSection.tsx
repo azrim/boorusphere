@@ -14,11 +14,10 @@ import {
   type ReleaseInfo,
   formatBytes,
 } from '@/hooks/useLatestRelease';
+import { SPRING_FLUID, SPRING_GENTLE, SPRING_TACTILE } from '@/lib/motion';
 import { Button } from '@/components/ui/button';
 import { FluidPillButton } from '@/components/ui/fluid-pill-button';
 import { cn } from '@/lib/utils';
-
-const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const ABI_VERSION_OFFSETS: { key: AbiKey; abi: string; code: string }[] = [
   { key: 'arm64', abi: 'arm64-v8a', code: '2000 + build' },
@@ -68,7 +67,7 @@ export function InstallSection({
               <motion.h2
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
-                transition={{ duration: 0.44, ease: SILK_EASE }}
+                transition={SPRING_GENTLE}
                 className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-install will-change-transform"
               >
                 {t.install.heading}
@@ -78,7 +77,7 @@ export function InstallSection({
             <motion.p
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.34, delay: 0.06, ease: SILK_EASE }}
+              transition={{ ...SPRING_GENTLE, delay: 0.05 }}
               className="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--muted)] sm:text-[15px]"
             >
               {t.install.lead}
@@ -88,7 +87,7 @@ export function InstallSection({
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.34, delay: 0.08, ease: SILK_EASE }}
+            transition={{ ...SPRING_GENTLE, delay: 0.08 }}
             className="flex flex-wrap items-center gap-2.5"
           >
             <div className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--surface-low)] px-4 text-xs [[data-mode=midnight]_&]:bg-midnight-low">
@@ -103,15 +102,18 @@ export function InstallSection({
               )}
             </div>
 
-            <a
+            <motion.a
               href={release.htmlUrl}
               target="_blank"
               rel="noopener noreferrer"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_TACTILE}
               className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--surface-low)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low"
             >
               <span>{t.install.allReleasesLink}</span>
               <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </a>
+            </motion.a>
           </motion.div>
         </div>
 
@@ -121,7 +123,7 @@ export function InstallSection({
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.38, delay: 0.1, ease: SILK_EASE }}
+            transition={{ ...SPRING_GENTLE, delay: 0.08 }}
             className="min-w-0 lg:col-span-7"
           >
             <div className="rounded-[24px] bg-[var(--surface-low)] p-5 sm:p-6 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]">
@@ -177,11 +179,7 @@ export function InstallSection({
                       {active && (
                         <motion.span
                           layoutId="install-abi-pill"
-                          transition={{
-                            type: 'spring',
-                            stiffness: 420,
-                            damping: 32,
-                          }}
+                          transition={SPRING_FLUID}
                           className="absolute inset-0 rounded-2xl bg-route-install sm:rounded-full"
                         />
                       )}
@@ -199,7 +197,7 @@ export function InstallSection({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16, ease: SILK_EASE }}
+                  transition={SPRING_FLUID}
                   className="mt-5 flex min-h-[190px] flex-col justify-between border-t border-[var(--border)] pt-5"
                 >
                   <div>
@@ -253,9 +251,11 @@ export function InstallSection({
 
             {/* Expandable release highlights kept outside the fixed download deck box */}
             <div className="mt-3 px-1">
-              <button
+              <motion.button
                 type="button"
                 aria-expanded={showHighlights}
+                whileHover={{ x: 2 }}
+                transition={SPRING_TACTILE}
                 onClick={() => setShowHighlights((prev) => !prev)}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-route-install hover:underline sm:text-sm"
               >
@@ -267,12 +267,12 @@ export function InstallSection({
                 <motion.span
                   aria-hidden="true"
                   animate={{ rotate: showHighlights ? 180 : 0 }}
-                  transition={{ duration: 0.22, ease: SILK_EASE }}
+                  transition={SPRING_TACTILE}
                   className="inline-flex"
                 >
                   <NavArrowDown className="h-4 w-4" />
                 </motion.span>
-              </button>
+              </motion.button>
 
               <AnimatePresence initial={false}>
                 {showHighlights && (
@@ -280,7 +280,7 @@ export function InstallSection({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.22, ease: SILK_EASE }}
+                    transition={SPRING_FLUID}
                     className="mt-2 space-y-2 rounded-[20px] bg-[var(--surface-low)] p-4 text-xs leading-relaxed text-[var(--muted)] sm:text-sm [[data-mode=midnight]_&]:bg-midnight-low"
                   >
                     {release.isFallback && (
@@ -299,11 +299,11 @@ export function InstallSection({
             </div>
           </motion.div>
 
-          {/* Right column: synced interactive versionCode matrix */}
+          {/* Right column: synced interactive versionCode matrix with gliding highlight */}
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.38, delay: 0.14, ease: SILK_EASE }}
+            transition={{ ...SPRING_GENTLE, delay: 0.12 }}
             className="min-w-0 lg:col-span-5"
           >
             <div className="rounded-[24px] bg-[var(--surface-low)] p-5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]">
@@ -324,25 +324,34 @@ export function InstallSection({
                       aria-pressed={active}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      whileHover={{ x: 2 }}
+                      whileHover={{ x: 4 }}
                       whileTap={{ scale: 0.985 }}
                       transition={{
-                        duration: 0.24,
-                        delay: 0.18 + idx * 0.03,
-                        ease: SILK_EASE,
+                        ...SPRING_TACTILE,
+                        delay: 0.15 + idx * 0.025,
                       }}
                       onClick={() => setSelectedAbi(row.key)}
                       className={cn(
-                        'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-install',
+                        'relative flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-install',
                         active
-                          ? 'bg-route-install/15 text-[var(--text)] ring-1 ring-route-install/55'
+                          ? 'text-[var(--text)]'
                           : 'bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[var(--bg)]',
                       )}
                     >
-                      <span className="font-semibold">{row.abi}</span>
+                      {active && (
+                        <motion.span
+                          layoutId="install-version-active"
+                          transition={SPRING_FLUID}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-2xl bg-route-install/15 ring-1 ring-route-install/55"
+                        />
+                      )}
+                      <span className="relative z-10 font-semibold">
+                        {row.abi}
+                      </span>
                       <span
                         className={cn(
-                          'font-semibold tabular-nums',
+                          'relative z-10 font-semibold tabular-nums',
                           active ? 'text-route-install' : 'text-[var(--muted)]',
                         )}
                       >
