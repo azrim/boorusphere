@@ -10,7 +10,6 @@ import {
   type SupportedEngine,
 } from '@/data/boards';
 import { Button } from '@/components/ui/button';
-import { SketchArrow } from '@/components/ui/sketch-arrow';
 import { cn } from '@/lib/utils';
 
 const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -118,33 +117,18 @@ export function BoardsSection() {
   return (
     <section
       id="boards"
-      className="min-h-[calc(100svh-5rem)] pt-6 pb-10 sm:pt-8 sm:pb-12"
+      className="pt-6 pb-12 sm:pt-8 sm:pb-16"
     >
       <div className="mx-auto w-full max-w-[84rem] px-4 sm:px-6">
-        {/* Compact editorial header + borderless preset search */}
+        {/* Compact header + preset search */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.34, ease: SILK_EASE }}
-              className="mb-1 inline-flex items-center gap-2 text-[#15ad70]"
-            >
-              <span className="font-hand text-lg leading-none sm:text-xl">
-                {t.boards.handNote}
-              </span>
-              <SketchArrow
-                variant="down-right"
-                className="h-5 w-7 translate-y-0.5"
-              />
-            </motion.div>
-
             <div className="overflow-hidden">
               <motion.h2
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
                 transition={{ duration: 0.44, ease: SILK_EASE }}
-                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-bold leading-[1.05] tracking-tight text-[#15ad70] will-change-transform"
+                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-boards will-change-transform"
               >
                 {t.boards.heading}
               </motion.h2>
@@ -179,14 +163,14 @@ export function BoardsSection() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.boards.searchPlaceholder}
-              className="min-h-10 w-full rounded-full bg-[var(--surface-low)] pl-10 pr-9 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15ad70] [[data-mode=midnight]_&]:bg-[#141416]"
+              className="min-h-11 w-full rounded-full border border-[var(--line)] bg-[var(--surface-low)] pl-10 pr-10 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-boards [[data-mode=midnight]_&]:bg-midnight-low"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={t.boards.clearSearch}
-                className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:text-[var(--text)]"
               >
                 <Xmark aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -195,14 +179,14 @@ export function BoardsSection() {
         </div>
 
         {/* Main 2-column stage */}
-        <div className="mt-4 grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="mt-5 grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left column: Zero-Config Scan Inspector + 8 Engine Families */}
           <div className="min-w-0 lg:col-span-5">
             <motion.div
               initial={{ opacity: 0, y: 18, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.36, delay: 0.1, ease: SILK_EASE }}
-              className="relative overflow-hidden rounded-[22px] bg-[var(--surface-low)] p-3.5 sm:p-4 [[data-mode=midnight]_&]:bg-[#141416]"
+              className="relative overflow-hidden rounded-[22px] bg-[var(--surface-low)] p-4 sm:p-5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
             >
               {/* Animated probe sweep along top edge */}
               {isScanning && (
@@ -212,25 +196,16 @@ export function BoardsSection() {
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 0.24, ease: SILK_EASE }}
                   style={{ transformOrigin: '0% 50%' }}
-                  className="absolute inset-x-0 top-0 h-0.5 bg-[#15ad70]"
+                  className="absolute inset-x-0 top-0 h-0.5 bg-route-boards"
                 />
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'h-2 w-2 rounded-full bg-[#15ad70]',
-                      isScanning && 'animate-pulse',
-                    )}
-                  />
-                  <h3 className="font-display text-base font-bold text-[var(--text)]">
-                    {t.boards.scanTitle}
-                  </h3>
-                </div>
+                <h3 className="font-display text-base font-extrabold text-[var(--text)]">
+                  {t.boards.scanTitle}
+                </h3>
 
-                <span className="rounded-full bg-[#15ad70]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#15ad70]">
+                <span className="rounded-full bg-route-boards/15 px-2.5 py-0.5 text-xs font-semibold text-route-boards">
                   {isScanning
                     ? t.boards.scanScanning
                     : matchedBoard
@@ -244,7 +219,7 @@ export function BoardsSection() {
                   e.preventDefault();
                   triggerScan(hostInput);
                 }}
-                className="mt-2.5 flex items-center gap-2"
+                className="mt-3 flex items-center gap-2"
               >
                 <label htmlFor="scan-host-input" className="sr-only">
                   {t.boards.scanInputLabel}
@@ -255,14 +230,14 @@ export function BoardsSection() {
                   value={hostInput}
                   onChange={(e) => setHostInput(e.target.value)}
                   placeholder={t.boards.scanInputPlaceholder}
-                  className="min-h-9 min-w-0 flex-1 rounded-full bg-[var(--bg)] px-3.5 font-mono text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15ad70] [[data-mode=midnight]_&]:bg-black"
+                  className="min-h-11 min-w-0 flex-1 rounded-full border border-[var(--line)] bg-[var(--bg)] px-3.5 font-mono text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-boards [[data-mode=midnight]_&]:bg-[var(--bg)]"
                 />
                 <motion.button
                   type="submit"
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.96 }}
                   transition={{ duration: 0.16, ease: SILK_EASE }}
-                  className="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-full bg-[#15ad70] px-4 text-xs font-semibold text-[#121213] transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full bg-route-boards px-4 text-xs font-semibold text-on-route-boards transition-opacity hover:opacity-90"
                 >
                   {t.boards.scanAction}
                 </motion.button>
@@ -275,19 +250,19 @@ export function BoardsSection() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2, ease: SILK_EASE }}
-                  className="mt-2.5 min-w-0 space-y-1"
+                  className="mt-3 min-w-0 divide-y divide-[var(--border)] border-t border-[var(--border)]"
                 >
                   {inspectorRows.map((row) => (
                     <div
                       key={row.key}
-                      className="flex min-w-0 items-center gap-2.5 rounded-xl bg-[var(--bg)] px-3 py-1 [[data-mode=midnight]_&]:bg-black"
+                      className="flex min-w-0 items-center gap-3 py-2"
                     >
-                      <span className="w-11 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#15ad70]">
+                      <span className="w-14 shrink-0 text-xs font-semibold text-route-boards">
                         {row.key}
                       </span>
                       <span
                         title={row.value}
-                        className="min-w-0 flex-1 truncate font-mono text-[11px] text-[var(--muted)]"
+                        className="min-w-0 flex-1 break-all font-mono text-xs text-[var(--muted)]"
                       >
                         {row.value}
                       </span>
@@ -296,14 +271,14 @@ export function BoardsSection() {
                 </motion.div>
               </AnimatePresence>
 
-              <p className="mt-2 text-[11px] text-[var(--muted)]">
+              <p className="mt-2 text-xs text-[var(--muted)]">
                 {t.boards.inspectHint}
               </p>
             </motion.div>
 
             {/* 8 supported engine families */}
-            <div className="mt-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+            <div className="mt-4">
+              <div className="text-xs font-semibold text-[var(--muted)]">
                 {t.boards.enginesTitle}
               </div>
 
@@ -340,30 +315,21 @@ export function BoardsSection() {
                         }
                       }}
                       className={cn(
-                        'flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-full px-3 text-left text-xs font-semibold transition-colors',
+                        'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 text-left text-xs font-semibold transition-colors',
                         isFiltered
-                          ? 'bg-[#15ad70] text-[#121213]'
+                          ? 'bg-route-boards text-on-route-boards'
                           : isNoteActive
-                            ? 'bg-[var(--surface-high)] text-[var(--text)] ring-1 ring-[#15ad70]/45 [[data-mode=midnight]_&]:bg-[#1c1c20]'
-                            : 'bg-[var(--surface-low)] text-[var(--text)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]',
+                            ? 'bg-[var(--surface-high)] text-[var(--text)] ring-1 ring-route-boards/45 [[data-mode=midnight]_&]:bg-midnight-high'
+                            : 'bg-[var(--surface-low)] text-[var(--text)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low',
                       )}
                     >
                       <span className="truncate">{engine.name}</span>
-                      {engine.filterFamily && (
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'h-1.5 w-1.5 shrink-0 rounded-full',
-                            isFiltered ? 'bg-[#121213]' : 'bg-[#15ad70]',
-                          )}
-                        />
-                      )}
                     </motion.button>
                   );
                 })}
               </div>
 
-              <div className="mt-1.5 min-h-7">
+              <div className="mt-2 min-h-7">
                 <AnimatePresence mode="wait">
                   <motion.p
                     key={activeEngineNoteKey}
@@ -371,7 +337,7 @@ export function BoardsSection() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -3 }}
                     transition={{ duration: 0.16, ease: SILK_EASE }}
-                    className="rounded-2xl bg-[var(--surface-low)] px-3.5 py-2 text-xs leading-relaxed text-[var(--muted)] [[data-mode=midnight]_&]:bg-[#141416]"
+                    className="rounded-2xl bg-[var(--surface-low)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--muted)] [[data-mode=midnight]_&]:bg-midnight-low"
                   >
                     {t.boards.engineNotes[activeEngineNoteKey]}
                   </motion.p>
@@ -388,10 +354,10 @@ export function BoardsSection() {
               transition={{ duration: 0.3, delay: 0.1, ease: SILK_EASE }}
               className="flex flex-wrap items-center justify-between gap-2"
             >
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <h3 className="text-xs font-semibold text-[var(--muted)]">
                 {t.boards.presetsTitle}
               </h3>
-              <span className="rounded-full bg-[var(--surface-low)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#15ad70] [[data-mode=midnight]_&]:bg-[#141416]">
+              <span className="rounded-full bg-[var(--surface-low)] px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-route-boards [[data-mode=midnight]_&]:bg-midnight-low">
                 {filteredPresets.length}/{PRESET_BOARDS.length}
               </span>
             </motion.div>
@@ -413,10 +379,10 @@ export function BoardsSection() {
                     aria-pressed={active}
                     onClick={() => setEngineFilter(engine)}
                     className={cn(
-                      'relative inline-flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-xs font-semibold transition-colors',
+                      'relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-xs font-semibold transition-colors',
                       active
-                        ? 'text-[#121213]'
-                        : 'bg-[var(--surface-low)] text-[var(--muted)] hover:text-[var(--text)] [[data-mode=midnight]_&]:bg-[#141416]',
+                        ? 'text-on-route-boards'
+                        : 'bg-[var(--surface-low)] text-[var(--muted)] hover:text-[var(--text)] [[data-mode=midnight]_&]:bg-midnight-low',
                     )}
                   >
                     {active && (
@@ -427,7 +393,7 @@ export function BoardsSection() {
                           stiffness: 420,
                           damping: 32,
                         }}
-                        className="absolute inset-0 rounded-full bg-[#15ad70]"
+                        className="absolute inset-0 rounded-full bg-route-boards"
                       />
                     )}
                     <span className="relative z-10">{label}</span>
@@ -442,7 +408,7 @@ export function BoardsSection() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, ease: SILK_EASE }}
-                className="mt-4 flex flex-col items-start gap-3 rounded-[20px] bg-[var(--surface-low)] p-6 [[data-mode=midnight]_&]:bg-[#141416]"
+                className="mt-4 flex flex-col items-start gap-3 rounded-[20px] bg-[var(--surface-low)] p-6 [[data-mode=midnight]_&]:bg-midnight-low"
               >
                 <div className="text-base font-semibold text-[var(--text)]">
                   {t.boards.emptyTitle}
@@ -492,10 +458,10 @@ export function BoardsSection() {
                         }
                       }}
                       className={cn(
-                        'group flex min-w-0 cursor-pointer flex-col justify-between rounded-[18px] px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15ad70]',
+                        'group flex min-w-0 cursor-pointer flex-col justify-between rounded-[18px] px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-boards',
                         isInspected
-                          ? 'bg-[var(--surface-high)] ring-1 ring-[#15ad70]/60 [[data-mode=midnight]_&]:bg-[#1c1c20]'
-                          : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]',
+                          ? 'bg-[var(--surface-high)] ring-1 ring-route-boards/60 [[data-mode=midnight]_&]:bg-midnight-high'
+                          : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low',
                       )}
                     >
                       <div className="flex min-w-0 items-center justify-between gap-2">
@@ -504,16 +470,16 @@ export function BoardsSection() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-[var(--text)] transition-colors hover:text-[#15ad70] sm:text-[15px]"
+                          className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-[var(--text)] transition-colors hover:text-route-boards sm:text-[15px]"
                         >
                           <span className="truncate">{board.id}</span>
                           <ArrowUpRight
                             aria-hidden="true"
-                            className="h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#15ad70]"
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-route-boards"
                           />
                         </a>
 
-                        <span className="shrink-0 rounded-full bg-[#15ad70]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#15ad70]">
+                        <span className="shrink-0 rounded-full bg-route-boards/12 px-2.5 py-0.5 text-xs font-semibold text-route-boards">
                           {board.parserLabel}
                         </span>
                       </div>
@@ -529,7 +495,7 @@ export function BoardsSection() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-[#15ad70] hover:underline"
+                            className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-route-boards hover:underline"
                           >
                             <span>{t.boards.apiKeyLink}</span>
                             <ArrowUpRight aria-hidden="true" className="h-3 w-3" />

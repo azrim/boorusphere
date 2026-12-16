@@ -29,7 +29,6 @@ const MOBILE_MODE_OPTIONS: { id: ThemeMode; Icon: typeof SunLight }[] = [
 interface NavItem {
   view: Exclude<ViewId, 'home'>;
   label: string;
-  count: string;
   color: string;
 }
 
@@ -71,7 +70,7 @@ function NavTextLink({
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      className="inline-flex min-h-10 items-baseline gap-0.5 rounded-lg px-3 py-1.5 text-[0.9375rem] font-medium text-[var(--text)]"
+      className="inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-[0.9375rem] font-semibold text-[var(--text)]"
     >
       <span className="inline-flex overflow-hidden py-0.5 leading-[1.25]">
         {chars.map((char, idx) => (
@@ -101,23 +100,6 @@ function NavTextLink({
           </span>
         ))}
       </span>
-      <motion.sup
-        animate={{
-          y: lifted ? -5 : 1,
-          scale: lifted ? 1.35 : 1,
-          opacity: lifted ? 1 : 0.45,
-        }}
-        transition={{
-          type: 'spring',
-          stiffness: 320,
-          damping: 18,
-          delay: chars.length * 0.015,
-        }}
-        className="inline-block font-mono text-[10px] font-semibold will-change-transform"
-        style={{ color: link.color }}
-      >
-        {link.count}
-      </motion.sup>
     </a>
   );
 }
@@ -153,12 +135,12 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
     mode === 'day' ? SunLight : mode === 'night' ? HalfMoon : MoonSat;
 
   const navLinks: NavItem[] = [
-    { view: 'screens', label: t.nav.showcase, count: '4', color: '#bf9ff1' },
-    { view: 'features', label: t.nav.features, count: '6', color: '#7193ed' },
-    { view: 'themes', label: t.nav.themes, count: '10', color: '#ffc700' },
-    { view: 'boards', label: t.nav.boards, count: '10', color: '#15ad70' },
-    { view: 'install', label: t.nav.install, count: '4', color: '#e15e42' },
-    { view: 'faq', label: t.nav.faq, count: '8', color: '#f9c3d6' },
+    { view: 'screens', label: t.nav.showcase, color: 'var(--route-screens)' },
+    { view: 'features', label: t.nav.features, color: 'var(--route-features)' },
+    { view: 'themes', label: t.nav.themes, color: 'var(--route-themes)' },
+    { view: 'boards', label: t.nav.boards, color: 'var(--route-boards)' },
+    { view: 'install', label: t.nav.install, color: 'var(--route-install)' },
+    { view: 'faq', label: t.nav.faq, color: 'var(--route-faq)' },
   ];
 
   const showGlass = activeView !== 'home' && scrolled;
@@ -202,15 +184,6 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
             groupHovered={brandHovered}
           />
         </a>
-
-        <div className="hidden items-center gap-3 font-mono text-[11px] uppercase tracking-wider text-[var(--muted)] md:flex">
-          <span>
-            REL <strong className="text-[var(--text)]">{releaseTag}</strong>
-          </span>
-          <span>
-            API <strong className="text-[var(--text)]">24+</strong>
-          </span>
-        </div>
       </div>
 
       <div className="hidden items-center gap-1 lg:flex lg:justify-self-center">
@@ -236,7 +209,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
               ? 'Switch language to Indonesian'
               : 'Ganti bahasa ke Inggris'
           }
-          className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-xl px-2 font-mono text-xs font-semibold tracking-wide text-[var(--text)] transition-colors hover:text-[var(--accent-text)]"
+          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl px-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:text-[var(--accent-text)]"
         >
           <span
             className={cn(
@@ -265,7 +238,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
           transition={UTILITY_SPRING}
           aria-label={`${t.nav.modeLabel}: ${t.nav.modes[mode]}`}
           title={`${t.nav.modeLabel}: ${t.nav.modes[mode]}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--muted)] transition-colors hover:text-[var(--text)]"
         >
           <motion.span
             animate={{ rotate: modeHovered ? 25 : 0 }}
@@ -298,7 +271,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
               whileTap={{ scale: 0.94 }}
               transition={UTILITY_SPRING}
               aria-label={t.nav.menuOpen}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-low)] text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] lg:hidden [[data-mode=midnight]_&]:bg-[#141416]"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-low)] text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] lg:hidden [[data-mode=midnight]_&]:bg-midnight-low"
             >
               <Menu aria-hidden="true" className="h-5 w-5" />
             </motion.button>
@@ -333,7 +306,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                       damping: 26,
                       mass: 0.85,
                     }}
-                    className="fixed inset-x-3 top-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[28px] bg-[var(--surface)] p-4 shadow-2xl focus-visible:outline-none [[data-mode=midnight]_&]:bg-[#0e0e10] [[data-mode=midnight]_&]:ring-1 [[data-mode=midnight]_&]:ring-white/10"
+                    className="fixed inset-x-3 top-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[28px] bg-[var(--surface)] p-4 shadow-2xl focus-visible:outline-none [[data-mode=midnight]_&]:bg-midnight-sheet [[data-mode=midnight]_&]:ring-1 [[data-mode=midnight]_&]:ring-white/10"
                   >
                     <DialogPrimitive.Title className="sr-only">
                       Boorusphere
@@ -352,7 +325,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                             setMenuOpen(false);
                             onNavigate('home');
                           }}
-                          className="inline-flex min-h-10 items-center gap-2 rounded-xl pr-1"
+                          className="inline-flex min-h-11 items-center gap-2 rounded-xl pr-1"
                         >
                           <img
                             src="/images/logo.png"
@@ -363,7 +336,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                           />
                           <BrandWordmark size="nav" interactive={false} />
                         </a>
-                        <span className="rounded-full bg-[var(--surface-low)] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--muted)] [[data-mode=midnight]_&]:bg-[#141416]">
+                        <span className="rounded-full bg-[var(--surface-low)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--muted)] [[data-mode=midnight]_&]:bg-midnight-low">
                           {releaseTag}
                         </span>
                       </div>
@@ -375,7 +348,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                           whileTap={{ scale: 0.92 }}
                           transition={{ duration: 0.2, ease: SILK_EASE }}
                           aria-label={t.nav.menuClose}
-                          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-low)] text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]"
+                          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--surface-low)] text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low"
                         >
                           <Xmark aria-hidden="true" className="h-5 w-5" />
                         </motion.button>
@@ -406,25 +379,21 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                             className={cn(
                               'flex min-h-11 cursor-pointer items-center justify-between rounded-2xl px-3.5 py-2 transition-colors',
                               active
-                                ? 'bg-[var(--surface-high)] ring-1 ring-[var(--accent)]/50 [[data-mode=midnight]_&]:bg-[#1c1c20]'
-                                : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]',
+                                ? 'bg-[var(--surface-high)] ring-1 ring-[var(--accent)]/50 [[data-mode=midnight]_&]:bg-midnight-high'
+                                : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low',
                             )}
                           >
-                            <span className="flex items-center gap-3">
-                              <span
-                                aria-hidden="true"
-                                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                style={{ backgroundColor: link.color }}
-                              />
-                              <span className="font-display text-lg font-bold tracking-tight text-[var(--text)]">
-                                {link.label}
-                              </span>
+                            <span
+                              className="font-display text-lg font-extrabold tracking-tight text-[var(--text)]"
+                              style={active ? { color: link.color } : undefined}
+                            >
+                              {link.label}
                             </span>
 
-                            <span className="flex items-center gap-2 font-mono text-xs font-semibold text-[var(--muted)]">
-                              <span>{link.count}</span>
-                              <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-                            </span>
+                            <ArrowUpRight
+                              aria-hidden="true"
+                              className="h-4 w-4 text-[var(--muted)]"
+                            />
                           </motion.a>
                         );
                       })}
@@ -432,7 +401,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
 
                     {/* Quick controls: mode selector + locale + GitHub */}
                     <div className="mt-3 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
-                      <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[var(--bg)] p-1 [[data-mode=midnight]_&]:bg-black">
+                      <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[var(--bg)] p-1 [[data-mode=midnight]_&]:bg-[var(--bg)]">
                         {MOBILE_MODE_OPTIONS.map(({ id, Icon }) => {
                           const active = mode === id;
                           return (
@@ -442,7 +411,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                               aria-pressed={active}
                               onClick={() => setMode(id)}
                               className={cn(
-                                'inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+                                'inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
                                 active
                                   ? 'bg-[var(--text)] text-[var(--bg)] shadow-sm'
                                   : 'text-[var(--muted)] hover:text-[var(--text)]',
@@ -459,7 +428,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                         <button
                           type="button"
                           onClick={() => setLocale(locale === 'en' ? 'id' : 'en')}
-                          className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--surface-low)] px-3 font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]"
+                          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--surface-low)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low"
                         >
                           <span
                             className={
@@ -486,7 +455,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                           href="https://github.com/azrim/boorusphere"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-low)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]"
+                          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-low)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low"
                         >
                           <Github aria-hidden="true" className="h-4 w-4" />
                           <span>{t.nav.github}</span>

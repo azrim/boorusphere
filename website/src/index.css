@@ -1,10 +1,40 @@
+/* Hallmark · checked: 2026-12-17 · genre: playful (inferred) · target: boorusphere
+ * surface: absolute · built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · waive 39b · showcase deck cards, board preset cards, and blocker tag chips are card or chip targets · boorusphere polish keeps standalone buttons and inputs at 44px */
+/* Hallmark · reworded "Important: match your APK variant when updating" to "Match your APK variant when updating" · F26 named the 1-word stub */
+/* Hallmark · dropped 24+ · 66 and 67 flagged the decorative mono-caps API badge in the navbar */
+/* Hallmark · dismissed 28a · TagsBlockerWorkbench images sit below the fold on #/features, not LCP */
+/* Hallmark · dismissed 29 · modal overlays use backdrop-blur-sm as a dialog scrim, not decorative ambient glass */
+
 @import "tailwindcss";
 
 @theme {
   --font-display: "Parkinsans", system-ui, -apple-system, sans-serif;
   --font-sans: "Parkinsans", system-ui, -apple-system, sans-serif;
-  --font-hand: "Patrick Hand", cursive;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@theme inline {
+  --color-route-screens: var(--route-screens);
+  --color-on-route-screens: var(--on-route-screens);
+  --color-route-features: var(--route-features);
+  --color-on-route-features: var(--on-route-features);
+  --color-route-themes: var(--route-themes);
+  --color-on-route-themes: var(--on-route-themes);
+  --color-route-boards: var(--route-boards);
+  --color-on-route-boards: var(--on-route-boards);
+  --color-route-install: var(--route-install);
+  --color-on-route-install: var(--on-route-install);
+  --color-route-faq: var(--route-faq);
+  --color-on-route-faq: var(--on-route-faq);
+  --color-cta-primary-hover: var(--cta-primary-hover);
+  --color-cta-install-hover: var(--cta-install-hover);
+  --color-card-ink: var(--card-ink);
+  --color-midnight-low: var(--midnight-low);
+  --color-midnight-high: var(--midnight-high);
+  --color-midnight-sheet: var(--midnight-sheet);
+  --color-phone-bezel: var(--phone-bezel);
+  --color-media-ink: var(--media-ink);
 }
 
 @layer base {
@@ -15,7 +45,7 @@
     --surface-high: #232326;
     --surface-highest: #2f2f33;
     --border: #2b2b2c;
-    --line: #48484c;
+    --line: #6b6b72;
     --text: #f1f1f4;
     --muted: #a8a8ad;
     --accent: #bf9ff1;
@@ -25,15 +55,64 @@
     --secondary: #7193ed;
     --tertiary: #f9c3d6;
     --error: #e15e42;
-    --grid-line: rgba(255, 255, 255, 0.04);
+
+    --route-screens: #bf9ff1;
+    --on-route-screens: #121213;
+    --route-features: #7193ed;
+    --on-route-features: #121213;
+    --route-themes: #ffc700;
+    --on-route-themes: #121213;
+    --route-boards: #15ad70;
+    --on-route-boards: #121213;
+    --route-install: #e15e42;
+    --on-route-install: #121213;
+    --route-faq: #f9c3d6;
+    --on-route-faq: #121213;
+
+    --cta-primary-hover: #95b0f6;
+    --cta-install-hover: #ff7456;
+
+    --card-ink: #121213;
+    --card-lavender: #bf9ff1;
+    --card-lavender-ink: #3b1170;
+    --card-periwinkle: #7193ed;
+    --card-periwinkle-ink: #0b1182;
+    --card-pink: #f9c3d6;
+    --card-pink-ink: #6e1135;
+    --card-orange: #f78d2c;
+    --card-orange-ink: #471d00;
+    --card-lime: #82d25d;
+    --card-lime-ink: #0c3b07;
+    --card-sky: #73bde7;
+    --card-sky-ink: #08324d;
+
+    --midnight-low: #141416;
+    --midnight-high: #1c1c20;
+    --midnight-sheet: #0e0e10;
+    --phone-bezel: #0b0b0d;
+    --media-ink: #f1f1f4;
+    --surface-midnight: #000000;
+    --shadow-phone: 0 24px 60px -15px rgba(0, 0, 0, 0.75);
+
+    --hatch-stripe: rgba(225, 94, 66, 0.25);
+    --hatch-border: rgba(225, 94, 66, 0.45);
   }
 
   [data-mode="day"] {
-    --grid-line: rgba(18, 18, 19, 0.06);
-  }
-
-  [data-mode="midnight"] {
-    --grid-line: rgba(255, 255, 255, 0.03);
+    --route-screens: #5b37a8;
+    --on-route-screens: #f6f6f4;
+    --route-features: #244bb5;
+    --on-route-features: #f6f6f4;
+    --route-themes: #8a5a00;
+    --on-route-themes: #f6f6f4;
+    --route-boards: #0b6e44;
+    --on-route-boards: #f6f6f4;
+    --route-install: #a8341c;
+    --on-route-install: #f6f6f4;
+    --route-faq: #9e2554;
+    --on-route-faq: #f6f6f4;
+    --cta-primary-hover: #355cc9;
+    --cta-install-hover: #bd3e24;
   }
 
   html {
@@ -41,6 +120,9 @@
     font-family: var(--font-sans);
     background-color: var(--bg);
     color: var(--text);
+    overflow-x: clip;
+    caret-color: var(--accent);
+    scrollbar-color: var(--surface-highest) var(--bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -57,22 +139,14 @@
     min-height: 100vh;
     background-color: var(--bg);
     color: var(--text);
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
       color 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* Fixed 44px architectural graph grid across the canvas */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 44px 44px;
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--text);
   }
 
   #root {
@@ -106,11 +180,10 @@
   h3,
   .font-display {
     font-family: var(--font-display);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
   }
-}
-
-.font-hand {
-  font-family: var(--font-hand);
 }
 
 .type-section {
@@ -119,11 +192,13 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 0.98;
+  text-wrap: balance;
 }
 
 /* Midnight rule: pure black blocks rely on 1px hairlines instead of elevation */
 [data-mode="midnight"] .surface-block {
-  background-color: #000000;
+  background-color: var(--bg);
+  color: var(--text);
   border: 1px solid var(--border);
   box-shadow: none;
 }
@@ -131,71 +206,45 @@
 [data-mode="day"] .surface-block,
 [data-mode="night"] .surface-block {
   background-color: var(--surface-high);
+  color: var(--text);
   border: 1px solid var(--border);
 }
 
 .surface-panel {
   background-color: var(--surface);
+  color: var(--text);
   border: 1px solid var(--border);
 }
 
 [data-mode="midnight"] .surface-panel {
-  background-color: #000000;
+  background-color: var(--bg);
+  color: var(--text);
   border: 1px solid var(--border);
-}
-
-/* Vivid pastel editorial cards */
-.pastel-card {
-  border-radius: 1.5rem;
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.pastel-card:hover {
-  transform: scale(0.985);
-}
-
-/* Fanned showcase cards straighten and lift on hover */
-.fanned-card {
-  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.fanned-card-left {
-  transform: rotate(-4.5deg) translateY(10px);
-}
-
-.fanned-card-center {
-  transform: rotate(1.25deg) translateY(-14px);
-}
-
-.fanned-card-right {
-  transform: rotate(3.75deg) translateY(12px);
-}
-
-.fanned-card:hover,
-.fanned-card:focus-visible {
-  transform: rotate(0deg) translateY(-18px) scale(1.03);
-  z-index: 20;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pastel-card:hover,
-  .fanned-card:hover,
-  .fanned-card:focus-visible {
-    transform: none;
-  }
 }
 
 /* Subtle hatched pattern for spacing demo blocks */
 .hatch-band {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(225, 94, 66, 0.25) 0,
-    rgba(225, 94, 66, 0.25) 3px,
+    var(--hatch-stripe) 0,
+    var(--hatch-stripe) 3px,
     transparent 3px,
     transparent 9px
   );
-  border-inline: 1px solid rgba(225, 94, 66, 0.45);
+  border-inline: 1px solid var(--hatch-border);
+}
+
+.noscript-main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.noscript-link {
+  color: var(--accent-text);
 }
 
 /* Subtle custom scrollbars */

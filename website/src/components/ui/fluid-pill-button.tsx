@@ -72,7 +72,7 @@ export function FluidPillButton({
       whileTap={{ scale: 0.955 }}
       transition={{ type: 'spring', stiffness: 320, damping: 20 }}
       className={cn(
-        'relative inline-flex min-h-12 items-center justify-center gap-2.5 overflow-hidden rounded-full px-6 py-3 text-xs font-bold tracking-wide select-none sm:text-sm',
+        'relative inline-flex min-h-12 items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-6 py-3 text-xs font-semibold select-none sm:text-sm',
         className,
       )}
     >
@@ -83,7 +83,6 @@ export function FluidPillButton({
         animate={{
           y: hovered ? '0%' : '105%',
           scale: hovered ? 1.15 : 0.85,
-          borderRadius: hovered ? '0%' : '50%',
         }}
         transition={{ duration: 0.44, ease: SILK_EASE }}
         className="pointer-events-none absolute inset-0"

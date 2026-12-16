@@ -30,8 +30,8 @@ export function LiquidGlassSurface({
         className={cn(
           'transition-colors',
           borderless
-            ? 'bg-[#0e0e10]/90'
-            : 'bg-black border border-[var(--border)]',
+            ? 'bg-midnight-sheet/90'
+            : 'bg-[var(--bg)] border border-[var(--border)]',
           className,
         )}
         style={{ borderRadius: radius }}

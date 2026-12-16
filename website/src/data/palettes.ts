@@ -515,7 +515,7 @@ export function resolveThemeTokens(
   const onAccent = readableOn(accent);
   const accentSoft = mixHex(background, accent, isDay ? 0.14 : 0.22);
   const border = readableOnSurfaces(ramp.border, surfaces, isMidnight ? 1.85 : 1.45);
-  const line = readableOnSurfaces(ramp.line, surfaces, 2.2);
+  const line = readableOnSurfaces(ramp.line, surfaces, 3.2);
 
   const secondary = readableOnSurfaces(ramp.secondary, surfaces, 4.5);
   const tertiary = readableOnSurfaces(ramp.tertiary, surfaces, 4.5);

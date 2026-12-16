@@ -14,7 +14,6 @@ import { useLocale } from '@/context/LocaleContext';
 import { useTheme } from '@/context/ThemeContext';
 import { PALETTES, type ThemeMode } from '@/data/palettes';
 import { getThemeScreenshotSrc } from '@/data/themeScreenshots';
-import { SketchArrow } from '@/components/ui/sketch-arrow';
 import { cn } from '@/lib/utils';
 
 const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -50,33 +49,18 @@ export function ThemeStudio() {
   return (
     <section
       id="themes"
-      className="min-h-[calc(100svh-5rem)] pt-6 pb-10 sm:pt-8 sm:pb-12"
+      className="pt-6 pb-12 sm:pt-8 sm:pb-16"
     >
       <div className="mx-auto w-full max-w-[84rem] px-4 sm:px-6">
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Left column: editorial header, mode pills + live hex strip, 11 borderless palette pills */}
+          {/* Left column: header, mode pills + live hex strip, 11 borderless palette pills */}
           <div className="min-w-0 lg:col-span-7">
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.34, ease: SILK_EASE }}
-              className="mb-1.5 inline-flex items-center gap-2 text-[#ffc700]"
-            >
-              <span className="font-hand text-lg leading-none sm:text-xl">
-                {t.themes.handNote}
-              </span>
-              <SketchArrow
-                variant="down-right"
-                className="h-5 w-7 translate-y-0.5"
-              />
-            </motion.div>
-
             <div className="overflow-hidden">
               <motion.h2
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
                 transition={{ duration: 0.44, ease: SILK_EASE }}
-                className="font-display text-[clamp(2rem,3.5vw,3.2rem)] font-bold leading-[1.05] tracking-tight text-[#ffc700] will-change-transform"
+                className="font-display text-[clamp(2rem,3.5vw,3.2rem)] font-extrabold leading-[1.05] tracking-tight text-route-themes will-change-transform"
               >
                 {t.themes.heading}
               </motion.h2>
@@ -94,7 +78,7 @@ export function ThemeStudio() {
             {/* Darkness mode selector + inline live color token readout */}
             <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                <div className="text-xs font-semibold text-[var(--muted)]">
                   {t.themes.modeHeading}
                 </div>
                 <div className="mt-2 inline-flex flex-wrap gap-2">
@@ -116,10 +100,10 @@ export function ThemeStudio() {
                         }}
                         onClick={() => setMode(id)}
                         className={cn(
-                          'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors sm:text-sm',
+                          'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
                           active
-                            ? 'bg-[#ffc700] text-[#121213] shadow-sm'
-                            : 'bg-[var(--surface-low)] text-[var(--text)] hover:bg-[var(--surface-highest)] [[data-mode=midnight]_&]:bg-[#141416]',
+                            ? 'bg-route-themes text-on-route-themes shadow-sm'
+                            : 'bg-[var(--surface-low)] text-[var(--text)] hover:bg-[var(--surface-highest)] [[data-mode=midnight]_&]:bg-midnight-low',
                         )}
                       >
                         <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -139,17 +123,17 @@ export function ThemeStudio() {
                 {tokenSwatches.map((swatch) => (
                   <div
                     key={swatch.label}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-low)] px-2.5 py-1 [[data-mode=midnight]_&]:bg-[#141416]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-low)] px-2.5 py-1 [[data-mode=midnight]_&]:bg-midnight-low"
                   >
                     <span
                       aria-hidden="true"
                       className="h-2.5 w-2.5 rounded-full ring-1 ring-white/15"
                       style={{ backgroundColor: swatch.hex }}
                     />
-                    <span className="font-mono text-[10px] font-semibold uppercase text-[var(--muted)]">
+                    <span className="text-xs font-semibold text-[var(--muted)]">
                       {swatch.label}
                     </span>
-                    <span className="font-mono text-[10px] tabular-nums text-[var(--text)]">
+                    <span className="font-mono text-xs tabular-nums text-[var(--text)]">
                       {swatch.hex}
                     </span>
                   </div>
@@ -159,7 +143,7 @@ export function ThemeStudio() {
 
             {/* 11 Curated Palettes - tight 4-column borderless pills */}
             <div className="mt-5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
                 <Palette aria-hidden="true" className="h-3.5 w-3.5" />
                 <span>{t.themes.paletteHeading}</span>
               </div>
@@ -170,7 +154,7 @@ export function ThemeStudio() {
                   const sample =
                     mode === 'day' && spec.light ? spec.light : spec.dark;
                   const swatchBg =
-                    mode === 'midnight' ? '#000000' : sample.background;
+                    mode === 'midnight' ? 'var(--surface-midnight)' : sample.background;
 
                   return (
                     <motion.button
@@ -188,10 +172,10 @@ export function ThemeStudio() {
                       }}
                       onClick={() => setPalette(spec.id)}
                       className={cn(
-                        'flex min-h-10 cursor-pointer items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-left transition-colors',
+                        'flex min-h-11 cursor-pointer items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-left transition-colors',
                         selected
-                          ? 'bg-[var(--surface-high)] ring-2 ring-[var(--accent)] [[data-mode=midnight]_&]:bg-[#1c1c20]'
-                          : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]',
+                          ? 'bg-[var(--surface-high)] ring-2 ring-[var(--accent)] [[data-mode=midnight]_&]:bg-midnight-high'
+                          : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low',
                       )}
                     >
                       <div className="flex min-w-0 items-center gap-2">
@@ -205,7 +189,7 @@ export function ThemeStudio() {
                             style={{ backgroundColor: sample.primary }}
                           />
                         </span>
-                        <span className="truncate text-xs font-medium text-[var(--text)] sm:text-[13px]">
+                        <span className="truncate text-xs font-semibold text-[var(--text)] sm:text-[13px]">
                           {spec.label}
                         </span>
                       </div>
@@ -244,13 +228,9 @@ export function ThemeStudio() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.2, ease: SILK_EASE }}
-                      className="inline-flex items-center gap-2 rounded-2xl bg-[var(--surface-low)] px-3.5 py-2 text-xs text-[var(--muted)] [[data-mode=midnight]_&]:bg-[#141416]"
+                      className="rounded-2xl bg-[var(--surface-low)] px-3.5 py-2 text-xs text-[var(--muted)] [[data-mode=midnight]_&]:bg-midnight-low"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ffc700]"
-                      />
-                      <span>{t.themes.darkOnlyNote}</span>
+                      {t.themes.darkOnlyNote}
                     </motion.p>
                   )}
 
@@ -261,13 +241,9 @@ export function ThemeStudio() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.2, ease: SILK_EASE }}
-                      className="inline-flex items-center gap-2 rounded-2xl bg-black px-3.5 py-2 text-xs text-[var(--muted)] ring-1 ring-white/10"
+                      className="rounded-2xl bg-[var(--bg)] px-3.5 py-2 text-xs text-[var(--muted)] ring-1 ring-white/10"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
-                      />
-                      <span>{t.themes.midnightNote}</span>
+                      {t.themes.midnightNote}
                     </motion.p>
                   )}
                 </AnimatePresence>
@@ -275,7 +251,7 @@ export function ThemeStudio() {
             </div>
           </div>
 
-          {/* Right column: floating box-free Android phone frame scaled to fit one screen */}
+          {/* Right column: floating box-free Android phone frame */}
           <motion.div
             initial={{ opacity: 0, y: 28, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -291,9 +267,9 @@ export function ThemeStudio() {
               type="button"
               onClick={() => setLightboxOpen(true)}
               aria-label={`${t.themes.previewExpandLabel}: ${screenshotAlt}`}
-              className="group relative cursor-pointer rounded-[30px] bg-[#0b0b0d] p-2 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75)] ring-1 ring-white/15 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              className="group relative cursor-pointer rounded-[30px] bg-phone-bezel p-2 shadow-[var(--shadow-phone)] ring-1 ring-white/15 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
-              <div className="relative aspect-[9/16] h-[min(64svh,490px)] w-auto overflow-hidden rounded-[22px] bg-black">
+              <div className="relative aspect-[9/16] h-[min(64svh,490px)] w-auto overflow-hidden rounded-[22px] bg-[var(--bg)]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.img
                     key={screenshotSrc}
@@ -312,20 +288,17 @@ export function ThemeStudio() {
 
               <span
                 aria-hidden="true"
-                className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white/90 opacity-80 ring-1 ring-white/15 backdrop-blur-md transition-all group-hover:scale-105 group-hover:opacity-100"
+                className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-phone-bezel/90 text-media-ink opacity-80 ring-1 ring-white/15 transition-[transform,opacity] group-hover:scale-105 group-hover:opacity-100"
               >
                 <Expand className="h-3.5 w-3.5" />
               </span>
             </button>
 
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
-              <span className="font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <span className="font-semibold text-[var(--muted)]">
                 {t.themes.previewCapturedLabel}
               </span>
-              <span aria-hidden="true" className="text-[var(--muted)]">
-                ·
-              </span>
-              <span className="font-mono font-semibold text-[var(--accent-text)]">
+              <span className="font-semibold text-route-themes">
                 {screenshotAlt}
               </span>
             </div>
@@ -360,15 +333,15 @@ export function ThemeStudio() {
                       transition: { duration: 0.18, ease: SILK_EASE },
                     }}
                     transition={MODAL_SPRING}
-                    className="pointer-events-auto relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[24px] border border-[var(--border)] p-4 shadow-2xl surface-panel focus-visible:outline-none sm:p-6"
+                    className="pointer-events-auto relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[24px] p-4 shadow-2xl surface-panel border-0 [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] [[data-mode=midnight]_&]:shadow-none focus-visible:outline-none sm:p-6"
                   >
                     <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
                       <div>
-                        <DialogPrimitive.Title className="font-display text-xl font-bold text-[var(--text)]">
+                        <DialogPrimitive.Title className="font-display text-xl font-extrabold text-[var(--text)]">
                           {tokens.palette.label}
                         </DialogPrimitive.Title>
                         <DialogPrimitive.Description className="mt-0.5 text-sm text-[var(--muted)]">
-                          {t.nav.modes[mode]} · {t.themes.previewCapturedLabel}
+                          {t.nav.modes[mode]}, {t.themes.previewCapturedLabel}
                         </DialogPrimitive.Description>
                       </div>
 

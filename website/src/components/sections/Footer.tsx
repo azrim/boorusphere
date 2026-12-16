@@ -85,7 +85,7 @@ export function Footer({ onNavigate }: FooterProps) {
                 e.preventDefault();
                 onNavigate('install');
               }}
-              className="font-display text-2xl font-extrabold tracking-tight text-[var(--text)] transition-colors hover:text-[#bf9ff1] sm:text-3xl"
+              className="whitespace-nowrap font-display text-xl font-extrabold tracking-tight text-[var(--text)] transition-colors hover:text-route-screens sm:text-3xl"
             >
               boorusphere.cv
             </a>
@@ -95,9 +95,9 @@ export function Footer({ onNavigate }: FooterProps) {
               aria-label={copied ? t.footer.copiedLabel : t.footer.copyAction}
               title={copied ? t.footer.copiedLabel : t.footer.copyAction}
               className={cn(
-                'inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15ad70]',
+                'inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-boards',
                 copied
-                  ? 'border-[#15ad70]/45 bg-[#15ad70]/15 text-[#15ad70]'
+                  ? 'border-route-boards/45 bg-route-boards/15 text-route-boards'
                   : 'border-[var(--border)] text-[var(--muted)] hover:border-[var(--line)] hover:text-[var(--text)]',
               )}
             >
@@ -142,7 +142,7 @@ export function Footer({ onNavigate }: FooterProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -3 }}
                   transition={{ duration: 0.16, ease: SILK_EASE }}
-                  className="font-mono text-xs font-medium text-[#15ad70]"
+                  className="font-mono text-xs font-semibold text-route-boards"
                 >
                   {t.footer.copiedLabel}
                 </motion.span>
@@ -160,7 +160,7 @@ export function Footer({ onNavigate }: FooterProps) {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center transition-colors hover:text-[var(--text)]"
+                className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--text)]"
               >
                 {link.label}
               </a>
@@ -173,7 +173,7 @@ export function Footer({ onNavigate }: FooterProps) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="GitHub"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
             >
               <Github aria-hidden="true" className="h-5 w-5" />
             </a>

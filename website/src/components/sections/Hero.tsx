@@ -17,7 +17,7 @@ import { type ViewId, viewHref } from '@/hooks/useActiveView';
 import { type ReleaseInfo } from '@/hooks/useLatestRelease';
 import { BrandWordmark, SPECTRUM_COLORS } from '@/components/ui/brand-wordmark';
 import { FluidPillButton } from '@/components/ui/fluid-pill-button';
-import { SketchArrow } from '@/components/ui/sketch-arrow';
+import { cn } from '@/lib/utils';
 
 type DockMode = 'overview' | 'palette' | 'darkness' | 'grid' | 'engines';
 
@@ -25,11 +25,14 @@ const MODE_SEQUENCE: ThemeMode[] = ['night', 'midnight', 'day'];
 
 const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const MODE_COLORS: Record<Exclude<DockMode, 'overview'>, string> = {
-  palette: '#7193ed',
-  darkness: '#ffc700',
-  grid: '#e15e42',
-  engines: '#15ad70',
+const MODE_COLORS: Record<
+  Exclude<DockMode, 'overview'>,
+  { bg: string; fg: string }
+> = {
+  palette: { bg: 'var(--route-features)', fg: 'var(--on-route-features)' },
+  darkness: { bg: 'var(--route-themes)', fg: 'var(--on-route-themes)' },
+  grid: { bg: 'var(--route-install)', fg: 'var(--on-route-install)' },
+  engines: { bg: 'var(--route-boards)', fg: 'var(--on-route-boards)' },
 };
 
 interface HeroProps {
@@ -47,29 +50,6 @@ export function Hero({ release, onNavigate }: HeroProps) {
   > | null>(null);
   const [gridDensity, setGridDensity] = useState<2 | 3 | 4>(3);
   const [engineIdx, setEngineIdx] = useState(0);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.key === '1') handleDockClick('palette');
-      if (e.key === '2') handleDockClick('darkness');
-      if (e.key === '3') handleDockClick('grid');
-      if (e.key === '4') handleDockClick('engines');
-      if (e.key === 'Escape' && dockMode !== 'overview') {
-        setDockMode('overview');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
 
   function handleDockClick(next: 'palette' | 'darkness' | 'grid' | 'engines') {
     if (next === 'palette') {
@@ -111,9 +91,31 @@ export function Hero({ release, onNavigate }: HeroProps) {
     }
   }
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === '1') handleDockClick('palette');
+      if (e.key === '2') handleDockClick('darkness');
+      if (e.key === '3') handleDockClick('grid');
+      if (e.key === '4') handleDockClick('engines');
+      if (e.key === 'Escape' && dockMode !== 'overview') {
+        setDockMode('overview');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const activeEngine = SUPPORTED_ENGINES[engineIdx];
   const isActive = dockMode !== 'overview';
-  const activeColor = isActive ? MODE_COLORS[dockMode] : '#7193ed';
 
   const wordmarkColors =
     dockMode === 'palette'
@@ -134,7 +136,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
       : dockMode === 'darkness'
         ? `mode: ${mode}; surface: ${tokens.background};`
         : dockMode === 'grid'
-          ? `grid-columns: ${gridDensity}; gap: ${gridDensity === 2 ? '16px' : gridDensity === 3 ? '10px' : '6px'};`
+          ? `grid-columns: ${gridDensity}; gap: ${gridDensity === 2 ? '16dp' : gridDensity === 3 ? '10dp' : '6dp'};`
           : dockMode === 'engines'
             ? `parser: ${activeEngine.name.toLowerCase()}; scan: auto;`
             : `release: ${release.tagName}; abi: arm64-v8a;`;
@@ -152,58 +154,6 @@ export function Hero({ release, onNavigate }: HeroProps) {
       className="relative flex min-h-0 flex-1 flex-col justify-between px-4 py-4 sm:px-6 sm:py-8"
     >
       <div className="mx-auto flex w-full max-w-[84rem] flex-1 flex-col items-center justify-center text-center">
-        <div className="mb-3 flex min-h-7 items-center justify-center overflow-hidden sm:mb-4">
-          <AnimatePresence mode="wait">
-            {dockMode === 'grid' ? (
-              <motion.div
-                key="grid-meter"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24, ease: SILK_EASE }}
-                className="flex items-center gap-2"
-              >
-                {[1, 2, 3].map((n, idx) => (
-                  <div key={n} className="flex items-center gap-2">
-                    <span className="h-5 w-8 rounded border border-[var(--border)] bg-[var(--surface-highest)]" />
-                    {idx < 2 && (
-                      <motion.span
-                        animate={{
-                          paddingInline:
-                            gridDensity === 2
-                              ? 14
-                              : gridDensity === 3
-                                ? 8
-                                : 4,
-                        }}
-                        transition={{ duration: 0.34, ease: SILK_EASE }}
-                        className="hatch-band py-0.5 font-mono text-[11px] font-semibold text-[#e15e42]"
-                      >
-                        {gridDensity === 2
-                          ? '16dp'
-                          : gridDensity === 3
-                            ? '10dp'
-                            : '6dp'}
-                      </motion.span>
-                    )}
-                  </div>
-                ))}
-              </motion.div>
-            ) : (
-              <motion.div
-                key={readoutText}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24, ease: SILK_EASE }}
-                className="font-mono text-xs text-[var(--muted)]"
-              >
-                {readoutText}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
         <motion.h1
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -243,30 +193,28 @@ export function Hero({ release, onNavigate }: HeroProps) {
               e.preventDefault();
               onNavigate('install');
             }}
-            bgColor="#7193ed"
-            hoverFillColor="#95b0f6"
-            textColor="#121213"
+            bgColor="var(--route-features)"
+            hoverFillColor="var(--cta-primary-hover)"
+            textColor="var(--on-route-features)"
             icon={<Download aria-hidden="true" className="h-4 w-4" />}
             iconHoverOffset={{ y: 2, scale: 1.1 }}
-            label={`${t.hero.primaryCta} · ${release.tagName}`}
+            label={t.hero.primaryCta}
           />
 
-          <FluidPillButton
+          <a
             href={viewHref('screens')}
             onClick={(e) => {
               e.preventDefault();
               onNavigate('screens');
             }}
-            bgColor="#f9c3d6"
-            hoverFillColor="#fcdbe7"
-            textColor="#121213"
-            icon={<Expand aria-hidden="true" className="h-4 w-4" />}
-            iconHoverOffset={{ scale: 1.16, rotate: 6 }}
-            label={t.hero.secondaryCta}
-          />
+            className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] sm:text-sm"
+          >
+            <Expand aria-hidden="true" className="h-4 w-4" />
+            <span>{t.hero.secondaryCta}</span>
+          </a>
         </div>
 
-        <div className="mt-5 hidden flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-xs text-[var(--muted)] sm:flex">
+        <div className="mt-5 hidden flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[var(--muted)] sm:flex">
           <span>{t.hero.facts.android}</span>
           <span>{t.hero.facts.engines}</span>
           <span>{t.hero.facts.license}</span>
@@ -274,77 +222,79 @@ export function Hero({ release, onNavigate }: HeroProps) {
         </div>
       </div>
 
-      {/* Bottom interactive token dock + handwritten annotation */}
-      <div className="mx-auto mt-3 flex w-full max-w-[84rem] shrink-0 flex-col items-center justify-center gap-3 sm:mt-6">
-        <div className="flex flex-col items-center gap-3 md:flex-row md:items-center md:gap-5">
-          <motion.div
-            animate={{ color: activeColor }}
-            transition={{ duration: 0.35, ease: SILK_EASE }}
-            className="hidden items-center gap-2 lg:flex"
-          >
-            <span className="font-hand text-base leading-tight">
-              {t.hero.dockNote}
-            </span>
-            <SketchArrow variant="up-right" className="h-9 w-12" />
-          </motion.div>
-
-          <div className="hidden shrink-0 items-center overflow-hidden rounded-xl bg-[var(--surface)] px-4 py-2.5 text-left font-mono text-xs text-[var(--text)] [[data-mode=midnight]_&]:bg-[#141416] sm:block sm:w-[310px]">
-            <div className="mb-1.5 flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#e15e42]" />
-              <span className="h-2 w-2 rounded-full bg-[#ffc700]" />
-              <span className="h-2 w-2 rounded-full bg-[#15ad70]" />
-            </div>
-            <div className="min-h-4 overflow-hidden whitespace-nowrap">
-              <AnimatePresence mode="wait">
+      {/* Bottom interactive token dock + live readout */}
+      <div className="mx-auto mt-3 flex w-full max-w-[84rem] shrink-0 flex-col items-center justify-center gap-2.5 sm:mt-6">
+        <div className="flex flex-col items-center gap-3 md:flex-row md:items-center md:gap-4">
+          <div className="hidden shrink-0 items-center overflow-hidden rounded-full bg-[var(--surface)] px-4 py-2.5 text-left font-mono text-xs tabular-nums text-[var(--text)] [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] sm:flex sm:w-[310px]">
+            <AnimatePresence mode="wait">
+              {dockMode === 'grid' ? (
+                <motion.div
+                  key={`grid-${gridDensity}`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: SILK_EASE }}
+                  className="flex w-full items-center justify-between gap-2"
+                >
+                  <code className="truncate">{readoutText}</code>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex shrink-0 items-center gap-1"
+                  >
+                    {Array.from({ length: gridDensity }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        className="h-3 w-2 rounded-xs bg-route-install"
+                      />
+                    ))}
+                  </span>
+                </motion.div>
+              ) : (
                 <motion.code
                   key={readoutText}
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.24, ease: SILK_EASE }}
-                  className="inline-block truncate"
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: SILK_EASE }}
+                  className="inline-block w-full truncate"
                 >
                   {readoutText}
                 </motion.code>
-              </AnimatePresence>
-            </div>
+              )}
+            </AnimatePresence>
           </div>
 
           <div
             role="toolbar"
             aria-label={t.hero.dockNote}
-            className="inline-flex items-center justify-center rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-[#141416]"
+            className="inline-flex items-center justify-center gap-1 rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
           >
-            <motion.div
-              animate={{
-                width: isActive ? 40 : 0,
-                opacity: isActive ? 1 : 0,
-                marginRight: isActive ? 4 : 0,
-              }}
-              transition={{ duration: 0.36, ease: SILK_EASE }}
-              className="overflow-hidden"
-            >
-              <motion.button
-                type="button"
-                tabIndex={isActive ? 0 : -1}
-                aria-hidden={!isActive}
-                whileHover={{ scale: 1.12, rotate: 90 }}
-                whileTap={{ scale: 0.9 }}
-                transition={{ duration: 0.28, ease: SILK_EASE }}
-                onClick={() => setDockMode('overview')}
-                aria-label={t.hero.dockClose}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-highest)] text-[var(--text)]"
-              >
-                <Xmark aria-hidden="true" className="h-4 w-4" />
-              </motion.button>
-            </motion.div>
+            <AnimatePresence initial={false}>
+              {isActive && (
+                <motion.button
+                  key="dock-reset"
+                  type="button"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  whileHover={{ scale: 1.08, rotate: 90 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ duration: 0.2, ease: SILK_EASE }}
+                  onClick={() => setDockMode('overview')}
+                  aria-label={t.hero.dockClose}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-highest)] text-[var(--text)]"
+                >
+                  <Xmark aria-hidden="true" className="h-4 w-4" />
+                </motion.button>
+              )}
+            </AnimatePresence>
 
             <div className="inline-flex items-center gap-1">
               {t.hero.dockModes.map((item) => {
                 const Icon = dockIcons[item.id];
                 const active = dockMode === item.id;
                 const isHovered = hoveredDockId === item.id;
-                const pillColor = MODE_COLORS[item.id];
+                const pillPalette = MODE_COLORS[item.id];
                 return (
                   <div key={item.id} className="relative flex items-center">
                     <AnimatePresence>
@@ -353,9 +303,9 @@ export function Hero({ release, onNavigate }: HeroProps) {
                           initial={{ opacity: 0, y: 6, scale: 0.92 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.94 }}
-                          transition={{ duration: 0.22, ease: SILK_EASE }}
-                          className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--surface-highest)] px-2.5 py-1 text-[10px] font-bold tracking-wider"
-                          style={{ color: pillColor }}
+                          transition={{ duration: 0.2, ease: SILK_EASE }}
+                          className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--surface-highest)] px-2.5 py-1 text-xs font-semibold"
+                          style={{ color: pillPalette.bg }}
                         >
                           {item.label}
                         </motion.span>
@@ -365,49 +315,29 @@ export function Hero({ release, onNavigate }: HeroProps) {
                     <motion.button
                       type="button"
                       title={item.hint}
+                      aria-label={item.label}
                       aria-pressed={active}
                       onMouseEnter={() => setHoveredDockId(item.id)}
                       onMouseLeave={() => setHoveredDockId(null)}
                       onFocus={() => setHoveredDockId(item.id)}
                       onBlur={() => setHoveredDockId(null)}
+                      whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.94 }}
-                      animate={{
-                        y: isHovered && !active ? -2 : 0,
-                        backgroundColor: active
-                          ? pillColor
-                          : isHovered
-                            ? `${pillColor}2B`
-                            : 'rgba(0,0,0,0)',
-                        color: active ? '#121213' : pillColor,
-                        paddingLeft: active ? 16 : 10,
-                        paddingRight: active ? 18 : 10,
-                      }}
-                      transition={{ duration: 0.34, ease: SILK_EASE }}
+                      transition={{ duration: 0.2, ease: SILK_EASE }}
                       onClick={() => handleDockClick(item.id)}
-                      className="inline-flex h-10 min-w-10 items-center justify-center rounded-full text-xs font-bold tracking-wider"
+                      style={{
+                        backgroundColor: active ? pillPalette.bg : undefined,
+                        color: active ? pillPalette.fg : pillPalette.bg,
+                      }}
+                      className={cn(
+                        'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
+                        !active && 'hover:bg-[var(--surface-high)]',
+                      )}
                     >
-                      <motion.span
-                        animate={{
-                          y: isHovered && !active ? -1.5 : 0,
-                          scale: isHovered && !active ? 1.24 : active ? 1.06 : 1,
-                          rotate: isHovered && !active ? -10 : 0,
-                        }}
-                        transition={{ duration: 0.28, ease: SILK_EASE }}
-                        className="inline-flex shrink-0"
-                      >
-                        <Icon aria-hidden="true" className="h-4 w-4" />
-                      </motion.span>
-                      <motion.span
-                        animate={{
-                          width: active ? 'auto' : 0,
-                          opacity: active ? 1 : 0,
-                          marginLeft: active ? 8 : 0,
-                        }}
-                        transition={{ duration: 0.38, ease: SILK_EASE }}
-                        className="inline-block overflow-hidden whitespace-nowrap"
-                      >
-                        {item.label}
-                      </motion.span>
+                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                      {active && (
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      )}
                     </motion.button>
                   </div>
                 );

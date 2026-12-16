@@ -110,31 +110,15 @@ function PageContent() {
     }
   }, [view, locale]);
 
-  useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    if (isHome) {
-      html.style.overflow = 'hidden';
-      body.style.overflow = 'hidden';
-    } else {
-      html.style.overflow = '';
-      body.style.overflow = '';
-    }
-    return () => {
-      html.style.overflow = '';
-      body.style.overflow = '';
-    };
-  }, [isHome]);
-
   if (isHome) {
     return (
-      <div className="flex h-[100dvh] flex-col overflow-hidden text-[var(--text)]">
+      <div className="flex min-h-[100dvh] flex-col text-[var(--text)]">
         <Navbar
           releaseTag={release.tagName}
           activeView={view}
           onNavigate={navigate}
         />
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <main className="flex min-h-0 flex-1 flex-col">
           <Hero release={release} onNavigate={navigate} />
         </main>
       </div>

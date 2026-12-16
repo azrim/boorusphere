@@ -16,7 +16,6 @@ import {
 } from '@/hooks/useLatestRelease';
 import { Button } from '@/components/ui/button';
 import { FluidPillButton } from '@/components/ui/fluid-pill-button';
-import { SketchArrow } from '@/components/ui/sketch-arrow';
 import { cn } from '@/lib/utils';
 
 const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -59,33 +58,18 @@ export function InstallSection({
   return (
     <section
       id="install"
-      className="min-h-[calc(100svh-5rem)] pt-6 pb-10 sm:pt-8 sm:pb-12"
+      className="pt-6 pb-12 sm:pt-8 sm:pb-16"
     >
       <div className="mx-auto w-full max-w-[84rem] px-4 sm:px-6">
-        {/* Compact editorial header + borderless release pill */}
+        {/* Header + release pill */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.34, ease: SILK_EASE }}
-              className="mb-1 inline-flex items-center gap-2 text-[#e15e42]"
-            >
-              <span className="font-hand text-lg leading-none sm:text-xl">
-                {t.install.handNote}
-              </span>
-              <SketchArrow
-                variant="down-right"
-                className="h-5 w-7 translate-y-0.5"
-              />
-            </motion.div>
-
             <div className="overflow-hidden">
               <motion.h2
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
                 transition={{ duration: 0.44, ease: SILK_EASE }}
-                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-bold leading-[1.05] tracking-tight text-[#e15e42] will-change-transform"
+                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-install will-change-transform"
               >
                 {t.install.heading}
               </motion.h2>
@@ -107,15 +91,15 @@ export function InstallSection({
             transition={{ duration: 0.34, delay: 0.08, ease: SILK_EASE }}
             className="flex flex-wrap items-center gap-2.5"
           >
-            <div className="inline-flex min-h-10 items-center gap-2.5 rounded-full bg-[var(--surface-low)] px-4 text-xs [[data-mode=midnight]_&]:bg-[#141416]">
-              <span className="font-semibold uppercase tracking-wider text-[var(--muted)]">
+            <div className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--surface-low)] px-4 text-xs [[data-mode=midnight]_&]:bg-midnight-low">
+              <span className="font-semibold text-[var(--muted)]">
                 {t.install.latestTagLabel}
               </span>
-              <span className="font-display text-sm font-bold text-[var(--text)]">
+              <span className="font-display text-sm font-extrabold tabular-nums text-[var(--text)]">
                 {release.tagName}
               </span>
               {formattedDate && (
-                <span className="text-[var(--muted)]">· {formattedDate}</span>
+                <span className="text-[var(--muted)]">{formattedDate}</span>
               )}
             </div>
 
@@ -123,7 +107,7 @@ export function InstallSection({
               href={release.htmlUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--surface-low)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[#141416]"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--surface-low)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low"
             >
               <span>{t.install.allReleasesLink}</span>
               <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -133,18 +117,18 @@ export function InstallSection({
 
         {/* Main 2-column stage */}
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-          {/* Left column: GPU-composited borderless APK download deck + highlights below */}
+          {/* Left column: Flat borderless APK download deck + highlights below */}
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.38, delay: 0.1, ease: SILK_EASE }}
             className="min-w-0 lg:col-span-7"
           >
-            <div className="rounded-[24px] bg-[var(--surface-low)] p-5 sm:p-6 [[data-mode=midnight]_&]:bg-[#141416]">
+            <div className="rounded-[24px] bg-[var(--surface-low)] p-5 sm:p-6 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]">
               {status === 'loading' && (
                 <div
                   role="status"
-                  className="mb-4 rounded-2xl bg-[var(--bg)] px-4 py-2.5 text-xs text-[var(--muted)] [[data-mode=midnight]_&]:bg-black"
+                  className="mb-4 rounded-2xl bg-[var(--bg)] px-4 py-2.5 text-xs text-[var(--muted)] [[data-mode=midnight]_&]:bg-[var(--bg)]"
                 >
                   {t.install.loadingLabel}
                 </div>
@@ -153,7 +137,7 @@ export function InstallSection({
               {status === 'error' && (
                 <div
                   role="alert"
-                  className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--bg)] px-4 py-2.5 text-xs text-[var(--muted)] [[data-mode=midnight]_&]:bg-black"
+                  className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--bg)] px-4 py-2.5 text-xs text-[var(--muted)] [[data-mode=midnight]_&]:bg-[var(--bg)]"
                 >
                   <span>{t.install.errorNotice}</span>
                   <Button
@@ -172,7 +156,7 @@ export function InstallSection({
               <div
                 role="tablist"
                 aria-label="APK ABI"
-                className="grid grid-cols-2 gap-1.5 rounded-[20px] bg-[var(--bg)] p-1.5 sm:grid-cols-4 sm:rounded-full sm:p-1 [[data-mode=midnight]_&]:bg-black"
+                className="grid grid-cols-2 gap-1.5 rounded-[20px] bg-[var(--bg)] p-1.5 sm:grid-cols-4 sm:rounded-full sm:p-1 [[data-mode=midnight]_&]:bg-[var(--bg)]"
               >
                 {t.install.abis.map((abi) => {
                   const active = selectedAbi === abi.key;
@@ -184,9 +168,9 @@ export function InstallSection({
                       aria-selected={active}
                       onClick={() => setSelectedAbi(abi.key)}
                       className={cn(
-                        'relative inline-flex min-h-9 cursor-pointer items-center justify-center whitespace-nowrap rounded-2xl px-3 font-mono text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e15e42] sm:rounded-full sm:text-sm',
+                        'relative inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-2xl px-3 font-mono text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-install sm:rounded-full sm:text-sm',
                         active
-                          ? 'text-[#121213]'
+                          ? 'text-on-route-install'
                           : 'text-[var(--muted)] hover:text-[var(--text)]',
                       )}
                     >
@@ -198,7 +182,7 @@ export function InstallSection({
                             stiffness: 420,
                             damping: 32,
                           }}
-                          className="absolute inset-0 rounded-2xl bg-[#e15e42] sm:rounded-full"
+                          className="absolute inset-0 rounded-2xl bg-route-install sm:rounded-full"
                         />
                       )}
                       <span className="relative z-10">{abi.label}</span>
@@ -207,7 +191,7 @@ export function InstallSection({
                 })}
               </div>
 
-              {/* Fixed-height ABI detail panel so switching tabs causes 0px layout shift */}
+              {/* Flat ABI detail panel separated by hairline (single containment layer) */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeAbiSpec.key}
@@ -216,28 +200,35 @@ export function InstallSection({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.16, ease: SILK_EASE }}
-                  className="mt-4 flex min-h-[214px] flex-col justify-between rounded-[20px] bg-[var(--bg)] p-4 sm:p-5 [[data-mode=midnight]_&]:bg-black"
+                  className="mt-5 flex min-h-[190px] flex-col justify-between border-t border-[var(--border)] pt-5"
                 >
                   <div>
                     <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <SmartphoneDevice
                           aria-hidden="true"
-                          className="h-5 w-5 shrink-0 text-[#e15e42]"
+                          className="h-5 w-5 shrink-0 text-route-install"
                         />
                         <span className="truncate font-mono text-sm font-semibold text-[var(--text)]">
                           {activeAsset.name}
                         </span>
                       </div>
 
-                      {activeAbiSpec.recommended && (
-                        <span className="shrink-0 rounded-full bg-[#e15e42] px-2.5 py-0.5 text-xs font-bold text-[#121213]">
-                          {activeAbiSpec.recommended}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {sizeLabel && (
+                          <span className="font-mono text-xs tabular-nums text-[var(--muted)]">
+                            {sizeLabel}
+                          </span>
+                        )}
+                        {activeAbiSpec.recommended && (
+                          <span className="shrink-0 rounded-full bg-route-install px-2.5 py-0.5 text-xs font-semibold text-on-route-install">
+                            {activeAbiSpec.recommended}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    <p className="mt-2.5 text-sm font-medium text-[var(--text)]">
+                    <p className="mt-3 text-sm font-semibold text-[var(--text)]">
                       {activeAbiSpec.audience}
                     </p>
                     <p className="mt-1 text-sm text-[var(--muted)]">
@@ -245,15 +236,15 @@ export function InstallSection({
                     </p>
                   </div>
 
-                  <div className="mt-auto pt-4 flex flex-wrap items-center gap-3">
+                  <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
                     <FluidPillButton
                       href={activeAsset.downloadUrl}
-                      bgColor="#e15e42"
-                      hoverFillColor="#ff7456"
-                      textColor="#121213"
+                      bgColor="var(--route-install)"
+                      hoverFillColor="var(--cta-install-hover)"
+                      textColor="var(--on-route-install)"
                       icon={<Download aria-hidden="true" className="h-4 w-4" />}
                       iconHoverOffset={{ y: 2, scale: 1.08 }}
-                      label={`${t.install.downloadButton} ${activeAbiSpec.label}${sizeLabel ? ` (${sizeLabel})` : ''}`}
+                      label={`${t.install.downloadButton} ${activeAbiSpec.label}`}
                     />
                   </div>
                 </motion.div>
@@ -266,7 +257,7 @@ export function InstallSection({
                 type="button"
                 aria-expanded={showHighlights}
                 onClick={() => setShowHighlights((prev) => !prev)}
-                className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-[#e15e42] hover:underline sm:text-sm"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-route-install hover:underline sm:text-sm"
               >
                 <span>
                   {showHighlights
@@ -286,24 +277,22 @@ export function InstallSection({
               <AnimatePresence initial={false}>
                 {showHighlights && (
                   <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.24, ease: SILK_EASE }}
-                    className="overflow-hidden"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.22, ease: SILK_EASE }}
+                    className="mt-2 space-y-2 rounded-[20px] bg-[var(--surface-low)] p-4 text-xs leading-relaxed text-[var(--muted)] sm:text-sm [[data-mode=midnight]_&]:bg-midnight-low"
                   >
-                    <div className="mt-2 space-y-2 rounded-[20px] bg-[var(--surface-low)] p-4 text-xs leading-relaxed text-[var(--muted)] sm:text-sm [[data-mode=midnight]_&]:bg-[#141416]">
-                      {release.isFallback && (
-                        <p className="font-mono text-xs text-[#e15e42]">
-                          {t.install.highlightsFallbackNote}
-                        </p>
-                      )}
-                      <ul className="list-disc space-y-1.5 pl-5">
-                        {t.install.highlights.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
+                    {release.isFallback && (
+                      <p className="font-mono text-xs text-route-install">
+                        {t.install.highlightsFallbackNote}
+                      </p>
+                    )}
+                    <ul className="list-disc space-y-1.5 pl-5">
+                      {t.install.highlights.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -317,8 +306,8 @@ export function InstallSection({
             transition={{ duration: 0.38, delay: 0.14, ease: SILK_EASE }}
             className="min-w-0 lg:col-span-5"
           >
-            <div className="rounded-[24px] bg-[var(--surface-low)] p-5 [[data-mode=midnight]_&]:bg-[#141416]">
-              <h3 className="font-display text-lg font-bold text-[var(--text)]">
+            <div className="rounded-[24px] bg-[var(--surface-low)] p-5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]">
+              <h3 className="font-display text-lg font-extrabold text-[var(--text)]">
                 {t.install.versionCodeTitle}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
@@ -344,26 +333,17 @@ export function InstallSection({
                       }}
                       onClick={() => setSelectedAbi(row.key)}
                       className={cn(
-                        'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e15e42]',
+                        'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-install',
                         active
-                          ? 'bg-[#e15e42]/15 text-[var(--text)] ring-1 ring-[#e15e42]/55'
-                          : 'bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-black',
+                          ? 'bg-route-install/15 text-[var(--text)] ring-1 ring-route-install/55'
+                          : 'bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-[var(--bg)]',
                       )}
                     >
-                      <span className="inline-flex items-center gap-2 font-semibold">
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'h-1.5 w-1.5 rounded-full transition-colors',
-                            active ? 'bg-[#e15e42]' : 'bg-[var(--muted)]/50',
-                          )}
-                        />
-                        <span>{row.abi}</span>
-                      </span>
+                      <span className="font-semibold">{row.abi}</span>
                       <span
                         className={cn(
-                          'font-medium',
-                          active ? 'text-[#e15e42]' : 'text-[var(--muted)]',
+                          'font-semibold tabular-nums',
+                          active ? 'text-route-install' : 'text-[var(--muted)]',
                         )}
                       >
                         {row.code}

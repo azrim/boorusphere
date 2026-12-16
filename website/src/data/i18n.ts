@@ -252,29 +252,29 @@ export const COPY: Record<Locale, SiteCopy> = {
     hero: {
       subtitle:
         'Your boorus. One quiet app. An Android image board client with automatic engine scanning, ten curated editor palettes, and local-first privacy.',
-      primaryCta: 'DOWNLOAD APK',
-      secondaryCta: 'EXPLORE SCREENS',
+      primaryCta: 'Download APK',
+      secondaryCta: 'Explore screens',
       dockNote: 'try the app tokens live',
       dockClose: 'Reset interactive stage',
       dockModes: [
         {
           id: 'palette',
-          label: 'PALETTE',
+          label: 'Palette',
           hint: 'Click to cycle Boorusphere editor palettes across the page',
         },
         {
           id: 'darkness',
-          label: 'DARKNESS',
+          label: 'Darkness',
           hint: 'Switch Night, Midnight AMOLED (#000), and Day surround',
         },
         {
           id: 'grid',
-          label: 'GRID',
+          label: 'Grid',
           hint: 'Cycle timeline column density and card spacing',
         },
         {
           id: 'engines',
-          label: 'ENGINES',
+          label: 'Engines',
           hint: 'Inspect the 8 booru parser families supported by Scan mode',
         },
       ],
@@ -305,7 +305,7 @@ export const COPY: Record<Locale, SiteCopy> = {
             'Score, rating badge, format, and pixel dimensions sit cleanly on every thumbnail.',
           src: '/images/screen-1.png',
           tone: 'lavender',
-          tags: ['STAGGERED', 'AUTOCOMPLETE', 'UNDO HISTORY'],
+          tags: ['Staggered', 'Autocomplete', 'Undo history'],
         },
         {
           id: 'viewer',
@@ -316,7 +316,7 @@ export const COPY: Record<Locale, SiteCopy> = {
             'Single tap hides system bars and chrome. Pinch zoom, page swipes, and pull-to-dismiss.',
           src: '/images/screen-3.png',
           tone: 'periwinkle',
-          tags: ['GESTURE', 'VIDEO HEADERS', 'SLIDESHOW'],
+          tags: ['Gesture', 'Video headers', 'Slideshow'],
         },
         {
           id: 'details',
@@ -327,7 +327,7 @@ export const COPY: Record<Locale, SiteCopy> = {
             'Bulk-select tags to copy, block, append to queries, or launch a related post search.',
           src: '/images/screen-4.png',
           tone: 'pink',
-          tags: ['BATCH SELECT', 'FIND RELATED', 'LINKS'],
+          tags: ['Batch select', 'Find related', 'Links'],
         },
       ],
       allScreensLabel: 'Inspect every screen full size',
@@ -374,7 +374,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'grid',
           description:
             'Score, rating, format, and dimensions sit on every card so decisions happen before you open anything. Search suggestions come straight from the board with undo for deleted queries.',
-          tags: ['STAGGERED', 'SUGGESTIONS', 'UNDO HISTORY'],
+          tags: ['Staggered', 'Suggestions', 'Undo history'],
           sketchNotes: [
             'SCORE + RATING ON CARD',
             'STAGGERED MASONRY',
@@ -389,7 +389,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'viewer',
           description:
             'Tap once and all chrome leaves, system bars included. Pinch or double-tap to zoom, play inline video with Referer headers, or run slideshows forward, backward, or random.',
-          tags: ['SPRING ZOOM', 'INLINE VIDEO', 'SLIDESHOW'],
+          tags: ['Spring zoom', 'Inline video', 'Slideshow'],
           sketchNotes: [
             'TAP TO HIDE SYSTEM BARS',
             'PULL DOWN TO DISMISS',
@@ -404,7 +404,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'blocker',
           description:
             'Block tags with real expressions: space for AND, ~ for OR, and - to exclude. When a rule empties a page, Boorusphere names it and offers a direct button to bring posts back.',
-          tags: ['AND / OR / NOT', 'EXPLICIT BLUR', 'RECOVERY'],
+          tags: ['AND / OR / NOT', 'Explicit blur', 'Recovery'],
           sketchNotes: [
             'SPACE = AND · ~ = OR',
             '-TAG EXCLUDES',
@@ -419,7 +419,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'downloads',
           description:
             'Pause, resume, and retry single or failed files across four concurrent transfers. Files save under Downloads/Boorusphere/ with sidecar records and a gallery-hide toggle.',
-          tags: ['4 PARALLEL', 'SIDECAR META', 'NOMEDIA'],
+          tags: ['4 parallel', 'Sidecar meta', 'Nomedia'],
           sketchNotes: [
             '4 PARALLEL WORKMANAGER',
             'DOWNLOADS/BOORUSPHERE/',
@@ -434,7 +434,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'backups',
           description:
             'Carry settings, servers, search history, blocked tags, favorites, and download records in one archive. Seal it with a passphrase or schedule copies to your own Telegram bot.',
-          tags: ['PASSPHRASE', 'TELEGRAM BOT', 'SCHEDULED'],
+          tags: ['Passphrase', 'Telegram bot', 'Scheduled'],
           sketchNotes: [
             'SEALED WITH PASSPHRASE',
             'TELEGRAM BOT SCHEDULE',
@@ -449,7 +449,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'lockdown',
           description:
             'Protect the app with a PBKDF2 PIN or biometrics with restart-safe throttling, hide from recents, and cap media cache up to 2 GB. Zero accounts, zero analytics.',
-          tags: ['PIN + BIOMETRIC', 'FLAG_SECURE', 'NO TRACKING'],
+          tags: ['PIN + biometric', 'FLAG_SECURE', 'No tracking'],
           sketchNotes: [
             'PBKDF2 200K ITERATIONS',
             'RESTART-SAFE THROTTLE',
@@ -574,7 +574,7 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Screen-capture blocking defaults to off so screenshots work out of the box while remaining toggleable.',
         'Unified tap-to-toggle viewer chrome across images and video, plus complete Indonesian and Filipino locales.',
       ],
-      versionCodeTitle: 'Important: match your APK variant when updating',
+      versionCodeTitle: 'Match your APK variant when updating',
       versionCodeBody:
         'Android compares versionCode, not versionName. Split APKs carry an ABI offset (arm64-v8a adds +2000), while universal carries the base build number. Keep using the same variant or use the built-in updater.',
       abis: [
@@ -684,29 +684,29 @@ export const COPY: Record<Locale, SiteCopy> = {
     hero: {
       subtitle:
         'Semua booru kamu. Satu aplikasi tenang. Klien image board Android dengan pemindai engine otomatis, sepuluh palet editor kurasi, dan privasi penuh di perangkat.',
-      primaryCta: 'UNDUH APK',
-      secondaryCta: 'LIHAT LAYAR',
+      primaryCta: 'Unduh APK',
+      secondaryCta: 'Lihat layar',
       dockNote: 'coba token aplikasi langsung',
       dockClose: 'Reset panggung interaktif',
       dockModes: [
         {
           id: 'palette',
-          label: 'PALET',
+          label: 'Palet',
           hint: 'Klik untuk mencoba sepuluh palet editor Boorusphere di seluruh halaman',
         },
         {
           id: 'darkness',
-          label: 'GELAP',
+          label: 'Gelap',
           hint: 'Ganti mode Gelap, Midnight AMOLED (#000), dan Terang',
         },
         {
           id: 'grid',
-          label: 'GRID',
+          label: 'Grid',
           hint: 'Uji variasi jarak dan kepadatan kolom timeline',
         },
         {
           id: 'engines',
-          label: 'ENGINE',
+          label: 'Engine',
           hint: 'Lihat 8 keluarga parser booru yang dikenali mode Scan',
         },
       ],
@@ -737,7 +737,7 @@ export const COPY: Record<Locale, SiteCopy> = {
             'Skor, lencana rating, format berkas, dan dimensi piksel tampil langsung di thumbnail.',
           src: '/images/screen-1.png',
           tone: 'lavender',
-          tags: ['STAGGERED', 'AUTOCOMPLETE', 'UNDO RIWAYAT'],
+          tags: ['Staggered', 'Autocomplete', 'Undo riwayat'],
         },
         {
           id: 'viewer',
@@ -748,7 +748,7 @@ export const COPY: Record<Locale, SiteCopy> = {
             'Ketuk sekali untuk menyembunyikan bar sistem. Cubit zoom, geser halaman, dan tarik turun.',
           src: '/images/screen-3.png',
           tone: 'periwinkle',
-          tags: ['GESTUR', 'HEADER VIDEO', 'SLIDESHOW'],
+          tags: ['Gestur', 'Header video', 'Slideshow'],
         },
         {
           id: 'details',
@@ -759,7 +759,7 @@ export const COPY: Record<Locale, SiteCopy> = {
             'Pilih banyak tag sekaligus untuk disalin, diblokir, ditambah ke pencarian, atau cari yang terkait.',
           src: '/images/screen-4.png',
           tone: 'pink',
-          tags: ['PILIH MASSAL', 'CARI TERKAIT', 'TAUTAN'],
+          tags: ['Pilih massal', 'Cari terkait', 'Tautan'],
         },
       ],
       allScreensLabel: 'Klik layar mana saja untuk ukuran penuh',
@@ -806,7 +806,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'grid',
           description:
             'Skor, rating, format, dan resolusi tampil di setiap kartu sebelum kamu membuka apa pun. Saran tag datang langsung dari board, lengkap dengan tombol undo riwayat.',
-          tags: ['STAGGERED', 'SARAN TAG', 'UNDO RIWAYAT'],
+          tags: ['Staggered', 'Saran tag', 'Undo riwayat'],
           sketchNotes: [
             'SKOR + RATING DI KARTU',
             'GRID STAGGERED',
@@ -821,7 +821,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'viewer',
           description:
             'Ketuk sekali dan seluruh bar menghilang termasuk sistem Android. Cubit atau ketuk dua kali untuk zoom, putar video dengan header Referer, atau jalankan slideshow.',
-          tags: ['ZOOM PEGAS', 'VIDEO INLINE', 'SLIDESHOW'],
+          tags: ['Zoom pegas', 'Video inline', 'Slideshow'],
           sketchNotes: [
             'KETUK SEMBUNYIKAN BAR',
             'TARIK BAWAH TUTUP',
@@ -836,7 +836,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'blocker',
           description:
             'Blokir tag memakai ekspresi: spasi untuk AND, ~ untuk OR, dan - untuk pengecualian. Jika aturan mengosongkan halaman, Boorusphere menampilkannya beserta tombol pulihkan.',
-          tags: ['AND / OR / NOT', 'BLUR EKSPLISIT', 'PULIHKAN'],
+          tags: ['AND / OR / NOT', 'Blur eksplisit', 'Pulihkan'],
           sketchNotes: [
             'SPASI = AND · ~ = OR',
             '-TAG MENGECUALIKAN',
@@ -851,7 +851,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'unduhan',
           description:
             'Jeda, lanjutkan, dan ulangi satu atau semua unduhan gagal hingga 4 transfer paralel. Tersimpan di Downloads/Boorusphere/ dengan catatan post dan opsi sembunyi dari galeri.',
-          tags: ['4 PARALEL', 'CATATAN POST', 'NOMEDIA'],
+          tags: ['4 paralel', 'Catatan post', 'Nomedia'],
           sketchNotes: [
             '4 PARALEL WORKMANAGER',
             'DOWNLOADS/BOORUSPHERE/',
@@ -866,7 +866,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'cadangan',
           description:
             'Ekspor pengaturan, server, riwayat, tag terblokir, favorit, dan catatan unduhan ke satu arsip. Bisa dikunci passphrase atau dikirim terjadwal ke bot Telegram milikmu.',
-          tags: ['PASSPHRASE', 'BOT TELEGRAM', 'TERJADWAL'],
+          tags: ['Passphrase', 'Bot Telegram', 'Terjadwal'],
           sketchNotes: [
             'TERKUNCI PASSPHRASE',
             'JADWAL BOT TELEGRAM',
@@ -881,7 +881,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           title: 'privasi',
           description:
             'Kunci aplikasi memakai PIN PBKDF2 atau biometrik dengan batas tebakan anti-restart, sembunyi dari recents, dan batas cache hingga 2 GB. Tanpa akun, tanpa analitik.',
-          tags: ['PIN + BIOMETRIK', 'FLAG_SECURE', 'NO TRACKING'],
+          tags: ['PIN + biometrik', 'FLAG_SECURE', 'No tracking'],
           sketchNotes: [
             'PBKDF2 200K ITERASI',
             'THROTTLE TAHAN RESTART',
@@ -1006,7 +1006,7 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Pemblokiran screenshot kini nonaktif secara bawaan agar tangkapan layar langsung berfungsi, dan tetap bisa diaktifkan di Privasi.',
         'Kontrol viewer seragam antara gambar dan video, serta terjemahan bahasa Indonesia dan Filipino yang lengkap.',
       ],
-      versionCodeTitle: 'Penting: samakan varian APK saat memperbarui',
+      versionCodeTitle: 'Samakan varian APK saat memperbarui',
       versionCodeBody:
         'Android membandingkan angka versionCode, bukan nama versi. APK split memiliki offset ABI (arm64-v8a menambah +2000), sedangkan universal memakai nomor build dasar. Gunakan varian yang sama atau pakai updater bawaan aplikasi.',
       abis: [

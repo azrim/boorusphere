@@ -24,16 +24,16 @@ const MODAL_SPRING = {
 
 const DECK_STYLES = {
   lavender: {
-    bg: '#bf9ff1',
-    deep: '#3b1170',
+    bg: 'var(--card-lavender)',
+    deep: 'var(--card-lavender-ink)',
   },
   periwinkle: {
-    bg: '#7193ed',
-    deep: '#0b1182',
+    bg: 'var(--card-periwinkle)',
+    deep: 'var(--card-periwinkle-ink)',
   },
   pink: {
-    bg: '#f9c3d6',
-    deep: '#6e1135',
+    bg: 'var(--card-pink)',
+    deep: 'var(--card-pink-ink)',
   },
 };
 
@@ -124,12 +124,21 @@ export function ShowcaseDeck() {
             const dealDelay = isCenter ? 0.04 : isLeft ? 0.14 : 0.22;
 
             return (
-              <motion.button
+              <motion.div
                 key={card.id}
-                type="button"
+                role="button"
+                tabIndex={0}
+                aria-label={`${card.title}: ${t.showcase.allScreensLabel}`}
                 onClick={() => {
                   setSlideDir(1);
                   setActiveScreenId(card.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSlideDir(1);
+                    setActiveScreenId(card.id);
+                  }
                 }}
                 initial={{
                   opacity: 0,
@@ -162,22 +171,16 @@ export function ShowcaseDeck() {
                   delay: dealDelay,
                 }}
                 className={cn(
-                  'group relative flex flex-col justify-between rounded-[24px] p-5 text-left will-change-transform',
-                  'md:min-h-[26rem]',
+                  'group relative flex cursor-pointer flex-col justify-between rounded-[24px] p-5 text-left will-change-transform',
+                  'md:min-h-[25rem]',
                   isCenter && 'z-10',
                 )}
                 style={{
                   backgroundColor: style.bg,
-                  color: '#121213',
+                  color: 'var(--card-ink)',
                 }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="text-xs font-semibold lowercase"
-                    style={{ color: style.deep }}
-                  >
-                    {card.status}
-                  </span>
+                <div className="flex items-center justify-end">
                   <span
                     aria-hidden="true"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-current/25 transition-transform duration-200 group-hover:scale-110"
@@ -187,7 +190,7 @@ export function ShowcaseDeck() {
                   </span>
                 </div>
 
-                <div className="my-4 flex justify-center overflow-hidden rounded-2xl bg-[#121213]/10 p-2">
+                <div className="my-4 flex justify-center overflow-hidden rounded-2xl bg-card-ink/10 p-2">
                   <img
                     src={card.src}
                     alt={card.title}
@@ -195,32 +198,24 @@ export function ShowcaseDeck() {
                     height={2400}
                     fetchPriority={isCenter ? 'high' : undefined}
                     loading={isCenter ? undefined : 'lazy'}
-                    className="h-52 w-auto rounded-xl object-cover shadow-md transition-transform duration-300 group-hover:scale-[1.03] sm:h-60"
+                    className="h-52 w-auto rounded-xl object-cover shadow-md sm:h-60"
                   />
                 </div>
 
                 <div>
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-display text-2xl font-extrabold tracking-tight text-[#121213]">
-                      {card.title}
-                    </span>
-                    <sup
-                      className="font-mono text-[11px] font-bold"
-                      style={{ color: style.deep }}
-                    >
-                      {card.num}
-                    </sup>
-                  </div>
-                  <p className="mt-1.5 text-sm leading-snug text-[#121213]/90">
+                  <span className="font-display text-2xl font-extrabold tracking-tight text-card-ink">
+                    {card.title}
+                  </span>
+                  <p className="mt-1.5 text-sm leading-snug text-card-ink/90">
                     {card.description}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {card.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                        className="rounded-full border px-3 py-1 text-xs font-semibold"
                         style={{
-                          borderColor: `${style.deep}66`,
+                          borderColor: style.deep,
                           color: style.deep,
                         }}
                       >
@@ -229,7 +224,7 @@ export function ShowcaseDeck() {
                     ))}
                   </div>
                 </div>
-              </motion.button>
+              </motion.div>
             );
           })}
         </div>
@@ -241,7 +236,7 @@ export function ShowcaseDeck() {
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}
               transition={{ duration: 0.48, delay: 0.24, ease: SILK_EASE }}
-              className="type-section text-[#bf9ff1] will-change-transform"
+              className="type-section text-route-screens will-change-transform"
             >
               {t.showcase.heading}
             </motion.h2>
@@ -274,7 +269,7 @@ export function ShowcaseDeck() {
                   setSlideDir(1);
                   setActiveScreenId(screen.id);
                 }}
-                className="min-h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--text)] transition-colors hover:border-[#bf9ff1] hover:text-[#bf9ff1]"
+                className="min-h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-route-screens hover:text-route-screens"
               >
                 {screen.title}
               </motion.button>
@@ -293,7 +288,7 @@ export function ShowcaseDeck() {
                 ease: SILK_EASE,
               }}
               onClick={() => setShowWide((prev) => !prev)}
-              className="min-h-10 rounded-full border border-[var(--border)] bg-[var(--surface-high)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[#bf9ff1]"
+              className="min-h-11 rounded-full border border-[var(--border)] bg-[var(--surface-high)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-route-screens"
             >
               {showWide ? t.showcase.wideToggleHide : t.showcase.wideToggleShow}
             </motion.button>
@@ -354,7 +349,7 @@ export function ShowcaseDeck() {
                       transition: { duration: 0.2, ease: SILK_EASE },
                     }}
                     transition={MODAL_SPRING}
-                    className="pointer-events-auto relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[24px] border border-[var(--border)] p-4 shadow-2xl surface-panel sm:p-6 focus-visible:outline-none"
+                    className="pointer-events-auto relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[24px] p-4 shadow-2xl surface-panel border-0 [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] [[data-mode=midnight]_&]:shadow-none sm:p-6 focus-visible:outline-none"
                   >
                     <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
                       <div className="min-w-0 flex-1">
@@ -366,7 +361,7 @@ export function ShowcaseDeck() {
                             exit={{ opacity: 0, y: -6 }}
                             transition={{ duration: 0.2, ease: SILK_EASE }}
                           >
-                            <DialogPrimitive.Title className="font-display text-xl font-bold text-[var(--text)]">
+                            <DialogPrimitive.Title className="font-display text-xl font-extrabold text-[var(--text)]">
                               {activeScreen.title}
                             </DialogPrimitive.Title>
                             <DialogPrimitive.Description className="mt-1 text-sm text-[var(--muted)]">
@@ -398,7 +393,7 @@ export function ShowcaseDeck() {
                         transition={{ duration: 0.18 }}
                         onClick={() => stepScreen(-1)}
                         aria-label="Previous screen"
-                        className="absolute left-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-high)]/90 text-[var(--text)] shadow-md backdrop-blur-sm"
+                        className="absolute left-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-high)] text-[var(--text)] shadow-md"
                       >
                         <NavArrowLeft aria-hidden="true" className="h-5 w-5" />
                       </motion.button>
@@ -438,13 +433,13 @@ export function ShowcaseDeck() {
                         transition={{ duration: 0.18 }}
                         onClick={() => stepScreen(1)}
                         aria-label="Next screen"
-                        className="absolute right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-high)]/90 text-[var(--text)] shadow-md backdrop-blur-sm"
+                        className="absolute right-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-high)] text-[var(--text)] shadow-md"
                       >
                         <NavArrowRight aria-hidden="true" className="h-5 w-5" />
                       </motion.button>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-center gap-2">
+                    <div className="mt-4 flex items-center justify-center gap-2.5">
                       {screens.map((s, idx) => {
                         const isCurrent = s.id === activeScreen.id;
                         return (
@@ -452,17 +447,22 @@ export function ShowcaseDeck() {
                             key={s.id}
                             type="button"
                             aria-label={s.title}
+                            aria-current={isCurrent ? 'true' : undefined}
                             onClick={() => {
                               setSlideDir(idx >= activeIndex ? 1 : -1);
                               setActiveScreenId(s.id);
                             }}
-                            className={cn(
-                              'h-2 rounded-full transition-all duration-200',
-                              isCurrent
-                                ? 'w-6 bg-[#bf9ff1]'
-                                : 'w-2 bg-[var(--border)] hover:bg-[var(--muted)]',
-                            )}
-                          />
+                            className="inline-flex h-11 items-center justify-center px-1.5"
+                          >
+                            <span
+                              className={cn(
+                                'block h-2 w-2 rounded-full transition-[transform,background-color] duration-200',
+                                isCurrent
+                                  ? 'scale-150 bg-route-screens'
+                                  : 'bg-[var(--border)] hover:bg-[var(--muted)]',
+                              )}
+                            />
+                          </button>
                         );
                       })}
                     </div>

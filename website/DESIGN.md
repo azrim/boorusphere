@@ -4,9 +4,9 @@ Visual, typographic, layout, motion, and accessibility conventions for `website/
 
 ## 1. Visual principles
 
-1. **Dark architectural default:** Launches on Obsidian `#121213` with a fixed `44px x 44px` background grid (`body::before`, `--grid-line`).
-2. **Borderless tonal blocks over heavy outlines:** In `Night` and `Day` modes, sections, inputs, cards, and segmented controls rely on tonal container contrast (`--surface-low`, `--surface-high`, `--bg`) rather than stacked borders.
-3. **Midnight OLED hairlines:** Pure `#000000` canvas and blocks use subtle `#141416` / `#1c1c20` separation or crisp `1px` hairlines where shadows would disappear into black pixels.
+1. **Dark architectural default:** Launches on Obsidian `#121213` (`--bg`) with borderless tonal blocks.
+2. **Borderless tonal blocks over heavy outlines:** In `Night` and `Day` modes, sections, cards, and segmented controls rely on tonal container contrast (`--surface-low`, `--surface-high`, `--bg`), while text inputs maintain `1px` `--line` borders (`>= 3.2:1` edge contrast).
+3. **Midnight OLED hairlines:** Pure `#000000` canvas and blocks use subtle `--midnight-low` / `--midnight-high` separation or crisp `1px` `--border` hairlines where shadows would disappear into black pixels.
 4. **Real product evidence:** Showcase captures, the 33 theme preview frames, the Tags Blocker artwork + metadata tags, and the preset server templates are sourced directly from the Android app and running emulator builds.
 5. **Zero layout shift (`0px` jitter):** Mode toggles, ABI tabs, FAQ columns, and copy feedback occupy fixed or reserved dimensions so interactive state changes never push surrounding UI.
 
@@ -27,16 +27,16 @@ Eleven selectable palettes mirror `lib/presentation/theme/color_palettes.dart`:
 
 ### Per-section identity accents
 
-Each route in `Navbar` and its matching view pairs a dedicated accent hue with dark/readable foreground ink:
+Each route in `Navbar` and its matching view pairs a dedicated tokenized accent (`--route-*` / `--on-route-*`, declared in `src/index.css` with high-contrast `[data-mode="day"]` overrides):
 
-| Section / Element | Accent Hex | Role |
-| --- | --- | --- |
-| `screens` (`ShowcaseDeck`) | `#bf9ff1` | Lavender showcase heading, deck accent, nav roll |
-| `features` (`Features`) | `#7193ed` | Periwinkle features heading, nav roll |
-| `themes` (`ThemeStudio`) | `#ffc700` | Amber heading, active darkness mode pill, `handNote` |
-| `boards` (`BoardsSection`) | `#15ad70` | Emerald heading, Scan probe CTA, active filter pill, `copied` status |
-| `install` (`InstallSection`) | `#e15e42` | Coral heading, active ABI tab pill, `FluidPillButton` download CTA |
-| `faq` & Tags Blocker | `#f9c3d6` | Pastel pink FAQ heading, `TagsBlockerWorkbench` heading & rule chips |
+| Section / Element | Night Hex | Day Hex | Role |
+| --- | --- | --- | --- |
+| `screens` (`ShowcaseDeck`) | `#bf9ff1` | `#5b37a8` | `--route-screens` heading, deck accent, nav roll |
+| `features` (`Features`) | `#7193ed` | `#244bb5` | `--route-features` heading, primary CTA, nav roll |
+| `themes` (`ThemeStudio`) | `#ffc700` | `#8a5a00` | `--route-themes` heading, active darkness mode pill |
+| `boards` (`BoardsSection`) | `#15ad70` | `#0b6e44` | `--route-boards` heading, Scan CTA, active filter pill |
+| `install` (`InstallSection`) | `#e15e42` | `#a8341c` | `--route-install` heading, active ABI tab pill, download CTA |
+| `faq` & Tags Blocker | `#f9c3d6` | `#9e2554` | `--route-faq` heading, Tags Blocker heading & rule chips |
 
 ### Feature pastel cards (`Features.tsx`)
 
@@ -53,18 +53,16 @@ Solid vivid pastel backgrounds paired with deep ink (`#121213` body, tone-matche
 
 ## 3. Typography
 
-- **Display & UI body (`--font-display`, `--font-sans`):** `Parkinsans` (loaded weights `300..800`), tight negative tracking (`-0.03em`) on section titles (`type-section`).
-- **Editorial annotations (`--font-hand`, `.font-hand`):** `Patrick Hand`, paired with hand-drawn `<SketchArrow />` callouts (`recolours the whole site`, `paste any host`, `signed release apks`, `from the docs`, `type a rule, watch posts filter`) and card hover margin notes.
+- **Display & UI body (`--font-display`, `--font-sans`):** `Parkinsans` (`400`, `600`, `800`), tight negative tracking (`-0.03em`) and `text-wrap: balance` on section titles (`type-section`).
 - **Technical readouts (`--font-mono`):** `ui-monospace` (`SFMono-Regular`, `Menlo`, `Monaco`, `Consolas`) with `tabular-nums` on hex color codes (`#121213`), APK filenames, `versionCode` formulas, URL templates, and tag tokens.
 
 ## 4. Layout & responsive breakpoints
 
 ### Home vs subpage rhythm
 
-- **Home (`#/`):** Locked `h-[100dvh] overflow-hidden` canvas without page scrolling; fits the brand subtitle, primary `FluidPillButton` CTAs, and live interactive dock above the fold.
+- **Home (`#/`):** `min-h-[100dvh]` canvas fitting the brand subtitle, primary `FluidPillButton` + secondary outline CTA, and live interactive dock above the fold.
 - **Subpages (`#/screens`, `#/features`, `#/themes`, `#/boards`, `#/install`, `#/faq`):**
-  - Top-anchored container geometry standardized across content screens: `max-w-[84rem] px-4 sm:px-6` and `min-h-[calc(100svh-5rem)] pt-6 pb-10 sm:pt-8 sm:pb-12` so view headings align at the exact same `(x, y)` coordinates across routes.
-  - Interactive screens (`themes`, `boards`, `install`, `faq`) are sized so primary controls and previews fit completely above the `720px` fold on `1280x720` laptop viewports.
+  - Top-anchored container geometry standardized across content screens: `max-w-[84rem] px-4 sm:px-6` and `pt-6 pb-12 sm:pt-8 sm:pb-16` so view headings align cleanly without empty dead bands before the footer.
 
 ### Navigation bars
 
