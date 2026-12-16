@@ -274,14 +274,21 @@ export function InstallSection({
                 </motion.span>
               </motion.button>
 
-              <AnimatePresence initial={false}>
-                {showHighlights && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={SPRING_FLUID}
-                    className="mt-2 space-y-2 rounded-[20px] bg-[var(--surface-low)] p-4 text-xs leading-relaxed text-[var(--muted)] sm:text-sm [[data-mode=midnight]_&]:bg-midnight-low"
+              <div
+                aria-hidden={!showHighlights}
+                className={cn(
+                  'grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                  showHighlights
+                    ? 'visible grid-rows-[1fr] opacity-100'
+                    : 'invisible pointer-events-none grid-rows-[0fr] opacity-0',
+                )}
+              >
+                <div className="overflow-hidden">
+                  <div
+                    className={cn(
+                      'mt-2 space-y-2 rounded-[20px] bg-[var(--surface-low)] p-4 text-xs leading-relaxed text-[var(--muted)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:text-sm [[data-mode=midnight]_&]:bg-midnight-low',
+                      showHighlights ? 'translate-y-0' : '-translate-y-1',
+                    )}
                   >
                     {release.isFallback && (
                       <p className="font-mono text-xs text-route-install">
@@ -293,9 +300,9 @@ export function InstallSection({
                         <li key={item}>{item}</li>
                       ))}
                     </ul>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  </div>
+                </div>
+              </div>
             </div>
           </motion.div>
 
