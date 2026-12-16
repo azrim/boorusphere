@@ -157,7 +157,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
   return (
     <section
       id="top"
-      className="relative flex min-h-0 flex-1 flex-col justify-between px-4 py-4 sm:px-6 sm:py-8"
+      className="relative flex min-h-0 flex-1 flex-col justify-between overflow-clip px-4 py-4 sm:px-6 sm:py-8"
     >
       <div className="mx-auto flex w-full max-w-[84rem] flex-1 flex-col items-center justify-center text-center">
         <motion.h1
@@ -306,7 +306,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
               role="toolbar"
               aria-label={t.hero.dockNote}
               onMouseLeave={() => setHoveredDockId(null)}
-              className="inline-flex items-center justify-center gap-1 rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
+              className="relative inline-flex items-center justify-center gap-1 rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
             >
               <AnimatePresence mode="popLayout" initial={false}>
                 {isActive && (

@@ -113,7 +113,7 @@ function PageContent() {
 
   if (isHome) {
     return (
-      <div className="flex min-h-[100dvh] flex-col text-[var(--text)]">
+      <div className="flex min-h-[100dvh] flex-col overflow-clip text-[var(--text)]">
         <Navbar
           releaseTag={release.tagName}
           activeView={view}
