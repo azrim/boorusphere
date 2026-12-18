@@ -1,20 +1,29 @@
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
+import 'package:boorusphere/presentation/provider/batch_download_provider.dart';
 import 'package:boorusphere/presentation/provider/favorite_post_state.dart';
+import 'package:boorusphere/presentation/provider/post_selection_provider.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/widgets/app_toast.dart';
+import 'package:boorusphere/presentation/widgets/download_dialog.dart';
 import 'package:boorusphere/presentation/widgets/empty_state.dart';
 import 'package:boorusphere/presentation/widgets/favicon.dart';
+import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
@@ -59,7 +68,12 @@ class FavoritesPage extends ConsumerWidget {
     final session = this.session ?? SearchSession(serverId: savedServerId);
 
     return ProviderScope(
-      overrides: [searchSessionProvider.overrideWith((ref) => session)],
+      overrides: [
+        searchSessionProvider.overrideWith((ref) => session),
+        // Selection is a layer of state like the search bar's: a scope per
+        // page keeps the ids of another feed from carrying over.
+        postSelectionProvider.overrideWith(PostSelectionNotifier.new),
+      ],
       child: tabs.isEmpty ? const _EmptyView() : _Pager(tabs),
     );
   }
@@ -161,14 +175,31 @@ class _Pager extends StatelessWidget {
   }
 }
 
-class _Content extends StatelessWidget {
+class _Content extends HookConsumerWidget {
   const _Content({required this.posts, required this.server});
 
   final Iterable<Post> posts;
   final Server server;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final timelineController = ref.watch(timelineControllerProvider);
+    final selection = ref.watch(postSelectionProvider);
+    // Only this tab's posts count: the selection is page-wide, and a tab
+    // that does not hold the picked ids has nothing to act on.
+    final selectedPosts = [
+      for (final post in posts)
+        if (selection.contains(post.id)) post,
+    ];
+
+    // Batch progress lives in a notifier so the bar repaints on it without
+    // rebuilding the grid behind it.
+    final downloadProgress = useMemoized(
+      () => ValueNotifier<BatchDownloadProgress?>(null),
+      const [],
+    );
+    useEffect(() => downloadProgress.dispose, [downloadProgress]);
+
     return ProviderScope(
       overrides: [
         // One controller per tab. A controller shared by every tab shares its
@@ -179,25 +210,176 @@ class _Content extends StatelessWidget {
           (ref) => TimelineController(scrollController: AutoScrollController()),
         ),
       ],
-      child: Consumer(
-        builder: (context, ref, _) {
-          final timelineController = ref.watch(timelineControllerProvider);
-
-          return CustomScrollView(
+      child: Stack(
+        children: [
+          CustomScrollView(
             controller: timelineController.scrollController,
             slivers: [
               SliverSafeArea(
                 sliver: SliverPadding(
                   padding: const EdgeInsets.all(DesignTokens.spacingMd),
-                  // No batch action bar here, so selection would be a dead
-                  // end.
-                  sliver: Timeline(posts: posts, enableSelection: false),
+                  sliver: Timeline(posts: posts),
                 ),
               ),
             ],
-          );
-        },
+          ),
+          Positioned(
+            top: DesignTokens.spacingMd,
+            left: DesignTokens.spacingMd,
+            right: DesignTokens.spacingMd,
+            child: ChromeVisibility(
+              visible: selectedPosts.isNotEmpty,
+              direction: ChromeHidingDirection.toTop,
+              child: _SelectionActionBar(
+                selectedCount: selectedPosts.length,
+                progress: downloadProgress,
+                onDownload: () => unawaited(
+                  runBatchDownload(
+                    context,
+                    ref,
+                    posts: selectedPosts,
+                    progress: downloadProgress,
+                  ),
+                ),
+                onUnfavorite: () async {
+                  if (selectedPosts.isEmpty) return;
+                  final favorites = ref.read(
+                    favoritePostStateProvider.notifier,
+                  );
+                  // Raised before the rows leave: the removal empties the
+                  // selection under the bar, and the undo has to outlive
+                  // both anyway.
+                  showToast(
+                    context,
+                    context.t.batch.unfavorited(n: selectedPosts.length),
+                    duration: DesignTokens.durationUndo,
+                    actionLabel: context.t.undo,
+                    onAction: () {
+                      for (final post in selectedPosts) {
+                        favorites.save(post);
+                      }
+                    },
+                  );
+                  for (final post in selectedPosts) {
+                    await favorites.remove(post);
+                  }
+                  if (context.mounted) {
+                    ref.read(postSelectionProvider.notifier).clear();
+                  }
+                },
+                onClear: () {
+                  ref.read(postSelectionProvider.notifier).clear();
+                },
+              ),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// Contextual bar shown while favorites are selected: the count, the batch
+/// save, the batch remove, and the way out.
+class _SelectionActionBar extends StatelessWidget {
+  const _SelectionActionBar({
+    required this.selectedCount,
+    required this.progress,
+    required this.onDownload,
+    required this.onUnfavorite,
+    required this.onClear,
+  });
+
+  final int selectedCount;
+
+  /// Progress of a running batch, null when nothing is downloading. The bar
+  /// turns into the status of that batch while it is set, so the actions that
+  /// would start another one are disabled.
+  final ValueListenable<BatchDownloadProgress?> progress;
+
+  final VoidCallback onDownload;
+  final VoidCallback onUnfavorite;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<BatchDownloadProgress?>(
+      valueListenable: progress,
+      builder: (context, value, _) {
+        final colorScheme = context.colorScheme;
+
+        return Card(
+          elevation: DesignTokens.elevationFloating,
+          shadowColor: DesignTokens.shadowColor(colorScheme),
+          color: colorScheme.surfaceContainerHigh,
+          // The grid below supplies its own padding, so the bar must not
+          // pick up the Card's default margin on top of it.
+          margin: EdgeInsets.zero,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: DesignTokens.spacingXs,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: DesignTokens.spacingSm,
+                        ),
+                        child: Text(
+                          value == null
+                              ? context.t.batch.selected(n: selectedCount)
+                              : '${value.done}/${value.total}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.theme.textTheme.titleMedium?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                          semanticsLabel: value == null
+                              ? context.t.batch.selected(n: selectedCount)
+                              : context.t.batch.downloading(n: value.total),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: value == null ? onDownload : null,
+                      tooltip: context.t.batch.downloadFiles,
+                      icon: value == null
+                          ? const Icon(Icons.download_rounded)
+                          : SizedBox.square(
+                              dimension: DesignTokens.iconInline,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                value: value.fraction,
+                              ),
+                            ),
+                    ),
+                    IconButton(
+                      onPressed: value == null ? onUnfavorite : null,
+                      tooltip: context.t.postAction.unfavorite,
+                      icon: const Icon(Icons.heart_broken_outlined),
+                    ),
+                    IconButton(
+                      onPressed: value == null ? onClear : null,
+                      tooltip: context.t.clearSelection,
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              if (value != null)
+                LinearProgressIndicator(
+                  value: value.fraction,
+                  minHeight: DesignTokens.spacingXs,
+                  semanticsLabel: context.t.batch.downloading(n: value.total),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

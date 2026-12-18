@@ -15,11 +15,9 @@ import 'package:boorusphere/presentation/provider/favorite_post_state.dart';
 import 'package:boorusphere/presentation/provider/post_selection_provider.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/content_setting_state.dart';
-import 'package:boorusphere/presentation/provider/settings/download_setting_state.dart';
 import 'package:boorusphere/presentation/provider/settings/entity/ui_setting.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
-import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/provider/tags_blocker_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/first_run_view.dart';
@@ -603,76 +601,18 @@ class HomeContent extends HookConsumerWidget {
                     key: const ValueKey('selection'),
                     selectedCount: selectedCount,
                     progress: downloadProgress,
-                    onDownload: () async {
-                      if (downloadProgress.value != null) return;
+                    onDownload: () {
                       final selection = ref.read(postSelectionProvider);
-                      final selectedPosts = filteredPosts
-                          .where((post) => selection.contains(post.id))
-                          .toList();
-
-                      if (selectedPosts.isEmpty) return;
-
-                      // The batch saves what the quality setting asks for, the same
-                      // way the single-file picker does.
-                      final quality = ref
-                          .read(downloadSettingStateProvider)
-                          .quality;
-                      final imageUrls = selectedPosts
-                          .map((post) => batchSourceUrlOf(post, quality))
-                          .where((url) => url.isNotEmpty)
-                          .toList();
-                      if (imageUrls.isEmpty) return;
-
-                      // The bar carries the status: mark active before the
-                      // permission prompt gap so double-taps cannot queue two
-                      // concurrent batches.
-                      downloadProgress.value = (
-                        done: 0,
-                        total: imageUrls.length,
-                        fraction: 0,
+                      unawaited(
+                        runBatchDownload(
+                          context,
+                          ref,
+                          posts: filteredPosts
+                              .where((post) => selection.contains(post.id))
+                              .toList(),
+                          progress: downloadProgress,
+                        ),
                       );
-
-                      final BatchDownloadResult result;
-                      try {
-                        // The permission only gates the notifications, so a
-                        // denial must not keep the batch from running.
-                        await checkNotificationPermission(context);
-                        if (!context.mounted) return;
-
-                        result = await BatchDownloadProvider.download(
-                          imageUrls,
-                          storage: ref.read(sharedStorageHandleProvider),
-                          ref: ref,
-                          posts: selectedPosts,
-                          // The batch outlives this page when the reader leaves, so
-                          // both writes check that the notifier still has an owner
-                          // before touching it.
-                          onProgress: (progress) {
-                            if (context.mounted) {
-                              downloadProgress.value = progress;
-                            }
-                          },
-                        );
-                      } finally {
-                        if (context.mounted) downloadProgress.value = null;
-                      }
-
-                      if (context.mounted) {
-                        if (result.success) {
-                          ref.read(postSelectionProvider.notifier).clear();
-                          // The count comes from the batch, not from the request:
-                          // a URL that answered with something other than media was
-                          // dropped, and the message reports what reached the disk.
-                          showToast(
-                            context,
-                            context.t.batch.downloadedFiles(
-                              n: result.savedCount,
-                            ),
-                          );
-                        } else {
-                          showToast(context, context.t.batch.failed);
-                        }
-                      }
                     },
                     onFavorite: () async {
                       // Batch favorite: add selected posts to favorites. Only the

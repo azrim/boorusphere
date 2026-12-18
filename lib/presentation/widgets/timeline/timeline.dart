@@ -603,6 +603,18 @@ class _ThumbnailCard extends HookConsumerWidget {
       case PostContextMenuAction.favorite:
         final favorites = ref.read(favoritePostStateProvider.notifier);
         if (isFavorite) {
+          // The toast is raised before the row leaves the grid: the card's
+          // own context goes with it, and the messenger that carries the
+          // undo outlives this page anyway.
+          showToast(
+            context,
+            context.t.postAction.unfavorited,
+            duration: DesignTokens.durationUndo,
+            actionLabel: context.t.undo,
+            onAction: () {
+              favorites.save(post);
+            },
+          );
           unawaited(favorites.remove(post));
         } else {
           unawaited(favorites.save(post));

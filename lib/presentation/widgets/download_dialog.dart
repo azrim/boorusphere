@@ -5,14 +5,18 @@ import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/data/repository/setting/entity/setting.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
+import 'package:boorusphere/presentation/provider/batch_download_provider.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
+import 'package:boorusphere/presentation/provider/post_selection_provider.dart';
 import 'package:boorusphere/presentation/provider/settings/download_setting_state.dart';
 import 'package:boorusphere/presentation/provider/settings/entity/download_quality.dart';
+import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/utils/entity/pixel_size.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/images.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
+import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/permissions.dart';
 import 'package:boorusphere/presentation/widgets/sheet_row.dart';
 import 'package:boorusphere/presentation/widgets/sheet_shell.dart';
@@ -213,4 +217,65 @@ Future<bool> checkNotificationPermission(BuildContext context) async {
     );
   }
   return false;
+}
+
+/// Saves [posts] at the quality the settings ask for, reports the outcome as
+/// a toast, and clears the selection once a run lands.
+///
+/// Every surface with a batch action bar runs the same conversation: the
+/// permission check, the quality pick and the two toasts do not differ
+/// between the feed and the library that collected the selection.
+Future<void> runBatchDownload(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<Post> posts,
+  required ValueNotifier<BatchDownloadProgress?> progress,
+}) async {
+  if (progress.value != null) return;
+  if (posts.isEmpty) return;
+
+  final quality = ref.read(downloadSettingStateProvider).quality;
+  final imageUrls = posts
+      .map((post) => batchSourceUrlOf(post, quality))
+      .where((url) => url.isNotEmpty)
+      .toList();
+  if (imageUrls.isEmpty) return;
+
+  // The bar carries the status: mark active before the permission prompt
+  // gap so double-taps cannot queue two concurrent batches.
+  progress.value = (done: 0, total: imageUrls.length, fraction: 0);
+
+  final BatchDownloadResult result;
+  try {
+    // The permission only gates the completion notice, so a denial must not
+    // block the batch.
+    await checkNotificationPermission(context);
+    if (!context.mounted) return;
+
+    result = await BatchDownloadProvider.download(
+      imageUrls,
+      storage: ref.read(sharedStorageHandleProvider),
+      ref: ref,
+      posts: posts,
+      // The batch can outlive this page when the reader leaves, so the
+      // write checks that the notifier still has an owner before touching
+      // it.
+      onProgress: (value) {
+        if (context.mounted) progress.value = value;
+      },
+    );
+  } finally {
+    if (context.mounted) progress.value = null;
+  }
+
+  if (!context.mounted) return;
+  if (result.success) {
+    ref.read(postSelectionProvider.notifier).clear();
+    // The count comes from the batch, not from the request: a URL that
+    // answered with something other than media was dropped, and the message
+    // reports what reached the disk.
+    showToast(context, context.t.batch.downloadedFiles(n: result.savedCount));
+  } else {
+    showToast(context, context.t.batch.failed);
+  }
 }

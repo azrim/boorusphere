@@ -185,6 +185,7 @@
     "deselect": "Batal pilih",
     "favorite": "Tambahkan ke favorit",
     "unfavorite": "Hapus dari favorit",
+    "unfavorited": "Dihapus dari favorit",
     "download": "Unduh",
     "share": "Bagikan",
     "open_source": "Buka sumber"
@@ -553,6 +554,10 @@
     "favorited": {
       "one": "${n} pos ditambahkan ke favorit",
       "other": "${n} pos ditambahkan ke favorit"
+    },
+    "unfavorited": {
+      "one": "${n} pos dihapus dari favorit",
+      "other": "${n} pos dihapus dari favorit"
     },
     "selected": "${n} dipilih",
     "download_files": "Unduh file"

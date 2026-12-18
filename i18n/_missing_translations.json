@@ -4,9 +4,18 @@
     "After editing this file, you can run 'dart run slang apply --locale=<locale>' to quickly apply the newly added translations."
   ],
   "fil": {
+    "post_action": {
+      "unfavorited": "Removed from favorites"
+    },
     "onboarding": {
       "sfw": "SFW",
       "mixed": "Mixed"
+    },
+    "batch": {
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
+      }
     }
   },
   "ru": {
@@ -125,6 +134,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -374,6 +384,10 @@
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
       },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -578,6 +592,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -810,6 +825,10 @@
       "favorited": {
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
+      },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
       },
       "selected": "${n} selected",
       "download_files": "Download files"
@@ -1015,6 +1034,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -1247,6 +1267,10 @@
       "favorited": {
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
+      },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
       },
       "selected": "${n} selected",
       "download_files": "Download files"
@@ -1452,6 +1476,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -1684,6 +1709,10 @@
       "favorited": {
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
+      },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
       },
       "selected": "${n} selected",
       "download_files": "Download files"
@@ -1890,6 +1919,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -2122,6 +2152,10 @@
       "favorited": {
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
+      },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
       },
       "selected": "${n} selected",
       "download_files": "Download files"
@@ -2327,6 +2361,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -2559,6 +2594,10 @@
       "favorited": {
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
+      },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
       },
       "selected": "${n} selected",
       "download_files": "Download files"
@@ -2765,6 +2804,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -3007,6 +3047,10 @@
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
       },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -3211,6 +3255,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -3443,6 +3488,10 @@
       "favorited": {
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
+      },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
       },
       "selected": "${n} selected",
       "download_files": "Download files"
@@ -3648,6 +3697,7 @@
       "deselect": "Deselect",
       "favorite": "Add to favorites",
       "unfavorite": "Remove from favorites",
+      "unfavorited": "Removed from favorites",
       "download": "Download",
       "share": "Share",
       "open_source": "Open source"
@@ -3880,6 +3930,10 @@
       "favorited": {
         "one": "Added ${n} post to favorites",
         "other": "Added ${n} posts to favorites"
+      },
+      "unfavorited": {
+        "one": "Removed ${n} post from favorites",
+        "other": "Removed ${n} posts from favorites"
       },
       "selected": "${n} selected",
       "download_files": "Download files"
