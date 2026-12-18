@@ -63,6 +63,12 @@ class HomePage extends HookConsumerWidget {
     }, const []);
 
     return ProviderScope(
+      // The same route page can be reused with different session arguments
+      // (a replaceAll lands on it), and an already-initialized override keeps
+      // answering with the session it was created under: Riverpod does not
+      // re-run it. Keying the scope by the session rebuilds it, so the
+      // providers below always resolve the session actually on screen.
+      key: ValueKey(session),
       overrides: [
         searchSessionProvider.overrideWith((ref) => session),
         pageStateProvider.overrideWith(() => PageState(session: session)),
