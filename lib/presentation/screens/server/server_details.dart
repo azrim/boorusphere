@@ -30,10 +30,21 @@ class ServerDetails extends HookConsumerWidget {
     super.key,
     required this.server,
     required this.onSubmitted,
+    this.showSaveButton = true,
+    this.saveTrigger,
   });
 
   final Server server;
   final Function(Server) onSubmitted;
+
+  /// Whether this widget renders its own save button.
+  ///
+  /// The editor pins the action outside the scroll view, where it stays
+  /// reachable; the form below still owns the validation chain behind it.
+  final bool showSaveButton;
+
+  /// Receives this form's save action so a pinned button can invoke it.
+  final ValueNotifier<VoidCallback?>? saveTrigger;
 
   bool hasProperServerQuery(String? value) {
     if (value == null) {
@@ -115,6 +126,25 @@ class ServerDetails extends HookConsumerWidget {
         ),
       );
     }
+
+    // Published once, and after the frame: the controllers and the form key
+    // this closes over are stable for the life of the widget, so a pinned
+    // button wired to it keeps working across rebuilds without re-registering
+    // on every one. The post-frame hop keeps the registration, which notifies
+    // the pinned button's listener, out of the build phase.
+    useEffect(() {
+      final trigger = saveTrigger;
+      if (trigger == null) return null;
+      var active = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!active) return;
+        trigger.value = onSave;
+      });
+      return () {
+        active = false;
+        trigger.value = null;
+      };
+    }, const []);
 
     final parsers = ref.read(booruParsersProvider);
 
@@ -293,10 +323,14 @@ class ServerDetails extends HookConsumerWidget {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(DesignTokens.spacingMd),
-            child: FilledButton(onPressed: onSave, child: Text(context.t.save)),
-          ),
+          if (showSaveButton)
+            Padding(
+              padding: const EdgeInsets.all(DesignTokens.spacingMd),
+              child: FilledButton(
+                onPressed: onSave,
+                child: Text(context.t.save),
+              ),
+            ),
         ],
       ),
     );

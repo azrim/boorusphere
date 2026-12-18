@@ -154,7 +154,7 @@
     "select": "サーバーを選択",
     "add": "新しいサーバーを追加",
     "edit": "${name} を編集",
-    "alias": "通称",
+    "alias": "サーバー名",
     "homepage": "ホームページ",
     "homepage_hint": "ホームページ、例: https://verycoolbooru.com",
     "use_custom_api": "カスタム API アドレスを使用する",

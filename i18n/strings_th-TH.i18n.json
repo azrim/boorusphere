@@ -154,7 +154,7 @@
     "select": "เลือกเซิร์ฟเวอร์",
     "add": "เพิ่มเซิร์ฟเวอร์ใหม่",
     "edit": "แก้ไข ${name}",
-    "alias": "ชื่ออื่น",
+    "alias": "ชื่อเซิร์ฟเวอร์",
     "homepage": "หน้าแรก",
     "homepage_hint": "หน้าแรก, ยกตัวอย่างเช่น: https://verycoolbooru.com",
     "use_custom_api": "ใช้ที่อยู่ API ที่กำหนดเอง",

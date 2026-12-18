@@ -20,19 +20,42 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 @RoutePage()
-class ServerEditorPage extends StatelessWidget {
+class ServerEditorPage extends HookWidget {
   const ServerEditorPage({super.key, required this.server});
 
   final Server server;
 
   @override
   Widget build(BuildContext context) {
+    // The details form owns the save action; its button is pinned below the
+    // scroll view like the add page's, so the one control that commits the
+    // edit never scrolls out of reach.
+    final detailsSave = useMemoized(() => ValueNotifier<VoidCallback?>(null));
+    useEffect(() => detailsSave.dispose, [detailsSave]);
+    useListenable(detailsSave);
+
     return Scaffold(
       appBar: AppBar(title: Text(context.t.servers.edit(name: server.name))),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: DesignTokens.spacingLg),
-          child: _ServerEditor(server: server),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: DesignTokens.spacingLg),
+                child: _ServerEditor(server: server, saveTrigger: detailsSave),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(DesignTokens.spacingMd),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: detailsSave.value,
+                  child: Text(context.t.save),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -40,9 +63,10 @@ class ServerEditorPage extends StatelessWidget {
 }
 
 class _ServerEditor extends HookConsumerWidget {
-  const _ServerEditor({required this.server});
+  const _ServerEditor({required this.server, this.saveTrigger});
 
   final Server server;
+  final ValueNotifier<VoidCallback?>? saveTrigger;
 
   BooruEngine? _detectEngine(Server server) {
     for (final engine in booruEngines) {
@@ -194,6 +218,8 @@ class _ServerEditor extends HookConsumerWidget {
         ),
         ServerDetails(
           server: current.value,
+          showSaveButton: false,
+          saveTrigger: saveTrigger,
           onSubmitted: (newServer) {
             // The address fields live in this page's form, so the details
             // form below can validate itself without ever seeing them.

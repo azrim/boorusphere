@@ -181,7 +181,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "invalid_search_query": "Invalid search query",
@@ -629,7 +629,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "credentials": {
@@ -1066,7 +1066,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "credentials": {
@@ -1503,7 +1503,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "credentials": {
@@ -1941,7 +1941,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "credentials": {
@@ -2378,7 +2378,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "credentials": {
@@ -2819,7 +2819,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "incompatible": "Cannot find compatible parser for ${addr}",
@@ -3262,7 +3262,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "credentials": {
@@ -3699,7 +3699,7 @@
       "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
       "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
+      "profile_name": "Server name",
       "profile_name_hint": "e.g. Safebooru",
       "name_error": "Please enter a name",
       "credentials": {

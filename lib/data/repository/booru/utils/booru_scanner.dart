@@ -49,12 +49,19 @@ class _ScanResult {
     this.parserId = '',
     this.authBuilderId,
     this.query = '',
+    this.matched = false,
   });
 
   final String origin;
   final String parserId;
   final String query;
   final String? authBuilderId;
+
+  /// Whether the parser named here read the probe it was sent under
+  /// itself. A fallback result pairs one engine's query with another
+  /// engine's reader, and the pair that kept its own answer is the one
+  /// the notice can stand behind.
+  final bool matched;
 
   static const empty = _ScanResult();
 }
@@ -211,6 +218,7 @@ class BooruScanner {
           origin: origin,
           parserId: parser.id,
           query: parser.postUrl,
+          matched: true,
         );
       }
 
@@ -226,6 +234,7 @@ class BooruScanner {
             parserId: parser.id,
             query: parser.searchQuery,
             authBuilderId: parser.id,
+            matched: true,
           );
         }
 
@@ -247,6 +256,7 @@ class BooruScanner {
             origin: origin,
             parserId: parser.id,
             query: parser.suggestionQuery,
+            matched: true,
           );
         }
 
@@ -327,6 +337,12 @@ class BooruScanner {
     }
 
     results.sort((a, b) {
+      // A parser that read its own probe keeps query and reader from the
+      // same engine; a fallback result pairs one engine's query with
+      // another's reader, and letting that win is what put a label on the
+      // notice the probe could not stand behind.
+      final byMatch = (a.matched ? 0 : 1).compareTo(b.matched ? 0 : 1);
+      if (byMatch != 0) return byMatch;
       final byEngine = engineRank(a.parserId).compareTo(engineRank(b.parserId));
       return byEngine != 0
           ? byEngine

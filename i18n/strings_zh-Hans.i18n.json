@@ -154,7 +154,7 @@
     "select": "选择站点",
     "add": "添加新站点",
     "edit": "编辑 ${name}",
-    "alias": "站点别名",
+    "alias": "服务器名称",
     "homepage": "首页",
     "homepage_hint": "首页, 例如: https://verycoolbooru.com",
     "use_custom_api": "使用自定义 API 地址",

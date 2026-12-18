@@ -267,6 +267,10 @@ class ServerAddPage extends HookConsumerWidget {
     final showApiKey = useState(false);
     final isSubmitting = useState(false);
     final server = useState(Server.empty);
+    // A name that already resolves to a saved key is reported under the
+    // field that carries it: a toast lands on top of the add button and is
+    // gone before the reader knows what to change.
+    final duplicateError = useState<String?>(null);
     // Result of the last successful scan, or null when a (re)scan is needed.
     final scanResult = useState<Server?>(null);
     final scanFailed = useState(false);
@@ -398,6 +402,7 @@ class ServerAddPage extends HookConsumerWidget {
     Future<void> submit() async {
       if (isSubmitting.value) return;
       isSubmitting.value = true;
+      duplicateError.value = null;
       try {
         final serverPod = ref.read(serverStateProvider.notifier);
         final lastActiveId = ref.read(serverSettingStateProvider).lastActiveId;
@@ -408,9 +413,8 @@ class ServerAddPage extends HookConsumerWidget {
           await serverPod.add(server.value);
         } on ServerAlreadyExistsException {
           if (!context.mounted) return;
-          showToast(
-            context,
-            context.t.servers.alreadyExists(name: server.value.name),
+          duplicateError.value = context.t.servers.alreadyExists(
+            name: server.value.name,
           );
           return;
         } catch (e, stack) {
@@ -559,44 +563,49 @@ class ServerAddPage extends HookConsumerWidget {
                                 ),
                                 const SizedBox(height: DesignTokens.spacingSm),
                               ],
-                              Semantics(
-                                label: context.t.servers.profileName,
-                                child: TextFormField(
-                                  controller: profileName,
-                                  focusNode: profileNameFocus,
-                                  enableIMEPersonalizedLearning: !imeIncognito,
-                                  decoration: flatFieldDecoration(
-                                    context,
-                                    label: context.t.servers.profileName,
-                                    hint: context.t.servers.profileNameHint,
-                                  ),
-                                  validator: validateName,
-                                  onChanged: (_) {
-                                    resetScan();
-                                    updateServer();
-                                  },
+                              TextFormField(
+                                controller: profileName,
+                                focusNode: profileNameFocus,
+                                enableIMEPersonalizedLearning: !imeIncognito,
+                                decoration: flatFieldDecoration(
+                                  context,
+                                  label: context.t.servers.profileName,
+                                  hint: context.t.servers.profileNameHint,
                                 ),
+                                validator: validateName,
+                                onChanged: (_) {
+                                  resetScan();
+                                  updateServer();
+                                  duplicateError.value = null;
+                                },
                               ),
-                              const SizedBox(height: DesignTokens.spacingSm),
-                              Semantics(
-                                label: context.t.servers.homepage,
-                                child: TextFormField(
-                                  controller: siteUrl,
-                                  focusNode: siteUrlFocus,
-                                  keyboardType: TextInputType.url,
-                                  autocorrect: false,
-                                  enableIMEPersonalizedLearning: !imeIncognito,
-                                  decoration: flatFieldDecoration(
-                                    context,
-                                    label: context.t.servers.homepage,
-                                    hint: context.t.servers.homepageHint,
-                                  ),
-                                  validator: validateAddress,
-                                  onChanged: (_) {
-                                    resetScan();
-                                    updateServer();
-                                  },
+                              if (duplicateError.value != null) ...[
+                                const SizedBox(height: DesignTokens.spacingXs),
+                                Text(
+                                  duplicateError.value!,
+                                  style: context.theme.textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: context.colorScheme.error,
+                                      ),
                                 ),
+                              ],
+                              const SizedBox(height: DesignTokens.spacingSm),
+                              TextFormField(
+                                controller: siteUrl,
+                                focusNode: siteUrlFocus,
+                                keyboardType: TextInputType.url,
+                                autocorrect: false,
+                                enableIMEPersonalizedLearning: !imeIncognito,
+                                decoration: flatFieldDecoration(
+                                  context,
+                                  label: context.t.servers.homepage,
+                                  hint: context.t.servers.homepageHint,
+                                ),
+                                validator: validateAddress,
+                                onChanged: (_) {
+                                  resetScan();
+                                  updateServer();
+                                },
                               ),
                               const SizedBox(height: DesignTokens.spacingSm),
                               // The same opt-in as the editor's, in the one
@@ -617,29 +626,25 @@ class ServerAddPage extends HookConsumerWidget {
                               ),
                               if (useApiAddr.value) ...[
                                 const SizedBox(height: DesignTokens.spacingSm),
-                                Semantics(
-                                  label: context.t.servers.apiAddr,
-                                  child: TextFormField(
-                                    controller: apiAddr,
-                                    focusNode: apiAddrFocus,
-                                    keyboardType: TextInputType.url,
-                                    autocorrect: false,
-                                    enableIMEPersonalizedLearning:
-                                        !imeIncognito,
-                                    decoration: flatFieldDecoration(
-                                      context,
-                                      label: context.t.servers.apiAddr,
-                                      hint: context.t.servers.apiAddrHint,
-                                    ),
-                                    validator: validateAddress,
-                                    onChanged: (_) {
-                                      // Same as the opt-in above: this address is
-                                      // where the engine was looked for, so a new
-                                      // one asks for a scan of its own.
-                                      resetScan();
-                                      updateServer();
-                                    },
+                                TextFormField(
+                                  controller: apiAddr,
+                                  focusNode: apiAddrFocus,
+                                  keyboardType: TextInputType.url,
+                                  autocorrect: false,
+                                  enableIMEPersonalizedLearning: !imeIncognito,
+                                  decoration: flatFieldDecoration(
+                                    context,
+                                    label: context.t.servers.apiAddr,
+                                    hint: context.t.servers.apiAddrHint,
                                   ),
+                                  validator: validateAddress,
+                                  onChanged: (_) {
+                                    // Same as the opt-in above: this address is
+                                    // where the engine was looked for, so a new
+                                    // one asks for a scan of its own.
+                                    resetScan();
+                                    updateServer();
+                                  },
                                 ),
                               ],
                             ],
@@ -757,57 +762,47 @@ class ServerAddPage extends HookConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: DesignTokens.spacingSm),
-                              Semantics(
-                                label: context.t.servers.credentials.login,
-                                child: TextFormField(
-                                  controller: login,
-                                  enableIMEPersonalizedLearning: !imeIncognito,
-                                  decoration: flatFieldDecoration(
-                                    context,
-                                    label: context.t.servers.credentials.login,
-                                  ),
-                                  onChanged: (_) {
-                                    resetScan();
-                                    updateServer();
-                                  },
+                              TextFormField(
+                                controller: login,
+                                enableIMEPersonalizedLearning: !imeIncognito,
+                                decoration: flatFieldDecoration(
+                                  context,
+                                  label: context.t.servers.credentials.login,
                                 ),
+                                onChanged: (_) {
+                                  resetScan();
+                                  updateServer();
+                                },
                               ),
                               const SizedBox(height: DesignTokens.spacingSm),
-                              Semantics(
-                                label: context.t.servers.credentials.apiKey,
-                                child: TextFormField(
-                                  controller: apiKey,
-                                  enableIMEPersonalizedLearning: !imeIncognito,
-                                  obscureText: !showApiKey.value,
-                                  decoration:
-                                      flatFieldDecoration(
-                                        context,
-                                        label: context
-                                            .t
-                                            .servers
-                                            .credentials
-                                            .apiKey,
-                                      ).copyWith(
-                                        suffixIcon: IconButton(
-                                          tooltip: showApiKey.value
-                                              ? context.t.hidePassword
-                                              : context.t.showPassword,
-                                          icon: Icon(
-                                            showApiKey.value
-                                                ? Icons.visibility_off_outlined
-                                                : Icons.visibility_outlined,
-                                          ),
-                                          onPressed: () {
-                                            showApiKey.value =
-                                                !showApiKey.value;
-                                          },
+                              TextFormField(
+                                controller: apiKey,
+                                enableIMEPersonalizedLearning: !imeIncognito,
+                                obscureText: !showApiKey.value,
+                                decoration:
+                                    flatFieldDecoration(
+                                      context,
+                                      label:
+                                          context.t.servers.credentials.apiKey,
+                                    ).copyWith(
+                                      suffixIcon: IconButton(
+                                        tooltip: showApiKey.value
+                                            ? context.t.hidePassword
+                                            : context.t.showPassword,
+                                        icon: Icon(
+                                          showApiKey.value
+                                              ? Icons.visibility_off_outlined
+                                              : Icons.visibility_outlined,
                                         ),
+                                        onPressed: () {
+                                          showApiKey.value = !showApiKey.value;
+                                        },
                                       ),
-                                  onChanged: (_) {
-                                    resetScan();
-                                    updateServer();
-                                  },
-                                ),
+                                    ),
+                                onChanged: (_) {
+                                  resetScan();
+                                  updateServer();
+                                },
                               ),
                             ],
                           ),

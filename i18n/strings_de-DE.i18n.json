@@ -154,7 +154,7 @@
     "select": "Server auswählen",
     "add": "Neuen Server hinzufügen",
     "edit": "Bearbeiten ${name}",
-    "alias": "Alias",
+    "alias": "Servername",
     "homepage": "Startseite",
     "homepage_hint": "Startseite, Beispiel: https://verycoolbooru.com",
     "use_custom_api": "Benutzerdefinierte API-Adresse verwenden",

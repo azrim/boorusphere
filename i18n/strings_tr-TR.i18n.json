@@ -150,7 +150,7 @@
     "select": "Sunucu Seç",
     "add": "Yeni sunucu ekle",
     "edit": "${name} sunucusunu düzenle",
-    "alias": "Diğer ad",
+    "alias": "Sunucu adı",
     "homepage": "Ana sayfa",
     "homepage_hint": "Ana sayfa, örneğin: https://verycoolbooru.com",
     "use_custom_api": "Özel API adresi kullan",
