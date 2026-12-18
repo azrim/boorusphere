@@ -24,6 +24,7 @@ import 'package:boorusphere/presentation/routes/route_visibility.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
 import 'package:boorusphere/presentation/screens/post/post_media.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
+import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 // The cache manager exposes its own `DownloadProgress`; this test wants the
 // downloads entity of the same name.
@@ -249,6 +250,7 @@ void main() {
     ValueChanged<bool>? onZoomChanged,
     Listenable? zoomResetSignal,
     bool viewer = false,
+    SwipeMode swipeMode = SwipeMode.horizontal,
     bool reducedMotion = false,
     List<NavigatorObserver> navigatorObservers = const [],
     MediaCache? mediaCache,
@@ -256,7 +258,11 @@ void main() {
     WebClearanceRepo? clearanceRepo,
   }) {
     final body = viewer
-        ? EnhancedPostViewer(initial: 0, posts: [post, unknownPost])
+        ? EnhancedPostViewer(
+            initial: 0,
+            posts: [post, unknownPost],
+            swipeMode: swipeMode,
+          )
         : PostMedia(
             post: post,
             onZoomChanged: onZoomChanged,
@@ -386,6 +392,92 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(capture.last, isFalse);
+  });
+
+  Future<void> expectFastFlingAdvances(
+    WidgetTester tester, {
+    required SwipeMode mode,
+  }) async {
+    await tester.pumpWidget(harness(imagePost, viewer: true, swipeMode: mode));
+    await tester.pumpAndSettle();
+    final page = tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(page.page, 0);
+
+    // A short, quick flick: the release velocity, not the drag distance,
+    // is what has to commit the page change. Swiping up / left advances.
+    // `fling`'s third argument is the speed in px/s; a natural flick is
+    // well past the physics' 400 px/s commit threshold.
+    const speed = 2000.0;
+    final axis = mode == SwipeMode.vertical
+        ? const Offset(0, -300)
+        : const Offset(-300, 0);
+    await tester.fling(find.byType(PageView), axis, speed);
+    await tester.pumpAndSettle();
+    expect(page.page, 1, reason: '$mode forward fling must advance');
+
+    await tester.fling(find.byType(PageView), -axis, speed);
+    await tester.pumpAndSettle();
+    expect(page.page, 0, reason: '$mode backward fling must rewind');
+  }
+
+  Future<void> expectBigDeltaDragAdvances(
+    WidgetTester tester, {
+    required SwipeMode mode,
+  }) async {
+    await tester.pumpWidget(harness(imagePost, viewer: true, swipeMode: mode));
+    await tester.pumpAndSettle();
+    final page = tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(page.page, 0);
+
+    // A fast flick arrives as a few large move events: the first one alone
+    // crosses both the page drag's and the image's scale recognizer's slop,
+    // so arena order decides the gesture. The page must win. A drag starts
+    // on the event that accepts it and applies offsets from the next ones,
+    // so the remaining moves carry the drag past the 60% commit threshold
+    // and the page change does not depend on the release velocity.
+    final axis = mode == SwipeMode.vertical
+        ? const Offset(0, -800)
+        : const Offset(-800, 0);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(PageView)),
+    );
+    await gesture.moveBy(
+      axis * 0.375,
+      timeStamp: const Duration(milliseconds: 50),
+    );
+    await gesture.moveBy(
+      axis * 0.375,
+      timeStamp: const Duration(milliseconds: 100),
+    );
+    await gesture.moveBy(
+      axis * 0.25,
+      timeStamp: const Duration(milliseconds: 150),
+    );
+    await gesture.up(timeStamp: const Duration(milliseconds: 160));
+    await tester.pumpAndSettle();
+    expect(page.page, 1, reason: '$mode big-delta drag must advance');
+  }
+
+  testWidgets('horizontal mode commits a single big-delta drag', (
+    tester,
+  ) async {
+    await expectBigDeltaDragAdvances(tester, mode: SwipeMode.horizontal);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('vertical mode commits a single big-delta drag', (tester) async {
+    await expectBigDeltaDragAdvances(tester, mode: SwipeMode.vertical);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('horizontal mode commits fast flings', (tester) async {
+    await expectFastFlingAdvances(tester, mode: SwipeMode.horizontal);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('vertical mode commits fast flings', (tester) async {
+    await expectFastFlingAdvances(tester, mode: SwipeMode.vertical);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('dispatches photo posts to the image renderer', (tester) async {

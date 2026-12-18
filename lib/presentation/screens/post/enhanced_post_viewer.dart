@@ -23,6 +23,8 @@ import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
+import 'package:boorusphere/presentation/utils/gestures/single_pointer_horizontal_drag_recognizer.dart';
+import 'package:boorusphere/presentation/utils/gestures/single_pointer_vertical_drag_recognizer.dart';
 import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
 import 'package:boorusphere/presentation/utils/slideshow.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
@@ -30,6 +32,7 @@ import 'package:boorusphere/presentation/widgets/styled_overlay_region.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
 import 'package:boorusphere/utils/volume_keys.dart';
 import 'package:boorusphere/utils/wakelock.dart';
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
@@ -826,6 +829,30 @@ class EnhancedPostViewer extends HookConsumerWidget {
 
                         return Stack(
                           children: [
+                            // Single-finger paging for drags that start on
+                            // the artwork. It sits below the chrome so the
+                            // buttons keep their own gestures, and above the
+                            // media so it joins the gesture arena before the
+                            // image's scale recognizer: a fast flick crosses
+                            // both recognizers' slop inside one move event,
+                            // and the arena hands the gesture to whichever
+                            // joined first. A video page owns its controls,
+                            // so the layer stands down there.
+                            Positioned.fill(
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: controller.canSwipeListenable,
+                                builder: (context, canSwipe, _) =>
+                                    !canSwipe || post.content.isVideo
+                                    ? const SizedBox.shrink()
+                                    : _PageDragLayer(
+                                        pageController:
+                                            controller.pageController,
+                                        axis: isVerticalMode
+                                            ? Axis.vertical
+                                            : Axis.horizontal,
+                                      ),
+                              ),
+                            ),
                             // Top app bar
                             Positioned(
                               top: 0,
@@ -848,6 +875,12 @@ class EnhancedPostViewer extends HookConsumerWidget {
                                     ),
                                     swipeMode: activeSwipeMode.value,
                                     slideshowPlaying: slideshowPlaying.value,
+                                    // Vertical paging owns the axis the
+                                    // dismiss drag would use, so that mode
+                                    // gets an explicit way out instead.
+                                    onClose: isVerticalMode
+                                        ? () => Navigator.of(context).maybePop()
+                                        : null,
                                     onToggleSwipeMode: toggleSwipeMode,
                                     onToggleSlideshow: post.content.isVideo
                                         ? null
@@ -993,6 +1026,91 @@ class EnhancedPostViewer extends HookConsumerWidget {
   }
 }
 
+/// Single-finger paging for drags that start on the artwork.
+///
+/// The layer sits above the media in hit-test order, so it joins the gesture
+/// arena before [InteractiveViewer]'s scale recognizer: a fast flick crosses
+/// both recognizers' slop inside one move event, and the arena hands the
+/// gesture to whichever joined first. Driving the scroll position from here
+/// keeps paging reliable at every flick speed. Pinch still zooms: the
+/// recognizer rejects itself the moment a second pointer arrives, and the
+/// layer is unmounted entirely while a zoom is in effect.
+class _PageDragLayer extends StatefulWidget {
+  const _PageDragLayer({required this.pageController, required this.axis});
+
+  final PageController pageController;
+  final Axis axis;
+
+  @override
+  State<_PageDragLayer> createState() => _PageDragLayerState();
+}
+
+class _PageDragLayerState extends State<_PageDragLayer> {
+  Drag? _drag;
+
+  ScrollPositionWithSingleContext get _position =>
+      widget.pageController.position as ScrollPositionWithSingleContext;
+
+  @override
+  void dispose() {
+    // The layer can unmount mid-drag (zooming takes the page to
+    // NeverScrollable, which drops the recognizers): cancel so the position
+    // is not left scrolling under a recognizer that is gone.
+    _drag?.cancel();
+    _drag = null;
+    super.dispose();
+  }
+
+  /// The position ended the drag itself (another activity took over).
+  void _onDragCanceled() {
+    _drag = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    void onStart(DragStartDetails details) {
+      if (!widget.pageController.hasClients) return;
+      _drag = _position.drag(details, _onDragCanceled);
+    }
+
+    void onUpdate(DragUpdateDetails details) => _drag?.update(details);
+
+    void onEnd(DragEndDetails details) => _drag?.end(details);
+
+    void onCancel() => _drag?.cancel();
+
+    final gestures = <Type, GestureRecognizerFactory>{};
+    if (widget.axis == Axis.vertical) {
+      gestures[SinglePointerVerticalDragRecognizer] =
+          GestureRecognizerFactoryWithHandlers<
+            SinglePointerVerticalDragRecognizer
+          >(SinglePointerVerticalDragRecognizer.new, (instance) {
+            instance
+              ..onStart = onStart
+              ..onUpdate = onUpdate
+              ..onEnd = onEnd
+              ..onCancel = onCancel;
+          });
+    } else {
+      gestures[SinglePointerHorizontalDragRecognizer] =
+          GestureRecognizerFactoryWithHandlers<
+            SinglePointerHorizontalDragRecognizer
+          >(SinglePointerHorizontalDragRecognizer.new, (instance) {
+            instance
+              ..onStart = onStart
+              ..onUpdate = onUpdate
+              ..onEnd = onEnd
+              ..onCancel = onCancel;
+          });
+    }
+
+    return RawGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      gestures: gestures,
+    );
+  }
+}
+
 class _PostAppBar extends StatelessWidget {
   const _PostAppBar({
     required this.title,
@@ -1001,6 +1119,7 @@ class _PostAppBar extends StatelessWidget {
     required this.slideshowPlaying,
     required this.onToggleSwipeMode,
     this.onToggleSlideshow,
+    this.onClose,
   });
 
   final String title;
@@ -1012,6 +1131,10 @@ class _PostAppBar extends StatelessWidget {
   /// Null on video posts: the slideshow pauses there rather than advancing
   /// in the middle of playback.
   final VoidCallback? onToggleSlideshow;
+
+  /// Null while the dismiss drag is on offer; vertical paging takes that
+  /// axis, so the close control replaces it.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -1056,6 +1179,12 @@ class _PostAppBar extends StatelessWidget {
         foregroundColor: chrome.foreground,
         toolbarHeight: toolbarHeight,
         actions: [
+          if (onClose != null)
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: onClose,
+              icon: const Icon(Icons.close),
+            ),
           IconButton(
             tooltip: swipeMode == SwipeMode.vertical
                 ? context.t.viewer.swipeModeVertical
