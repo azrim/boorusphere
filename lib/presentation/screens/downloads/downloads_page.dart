@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
@@ -18,7 +20,6 @@ import 'package:boorusphere/presentation/widgets/confirm_destructive.dart';
 import 'package:boorusphere/presentation/widgets/empty_state.dart';
 import 'package:boorusphere/presentation/widgets/expandable_group_list_view.dart';
 import 'package:boorusphere/presentation/widgets/section_label.dart';
-import 'package:boorusphere/presentation/widgets/settings_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -83,15 +84,6 @@ class DownloadsPage extends HookConsumerWidget {
                 tooltip: MaterialLocalizations.of(context).showMenuTooltip,
                 onSelected: (value) async {
                   switch (value) {
-                    case 'filter':
-                      final picked = await showFilterDialog(
-                        context,
-                        filter.value,
-                      );
-                      if (picked != null) {
-                        filter.value = picked;
-                      }
-                      break;
                     case 'retry-all-failed':
                       final retried = await ref
                           .read(downloaderProvider)
@@ -123,23 +115,11 @@ class DownloadsPage extends HookConsumerWidget {
                 },
                 itemBuilder: (context) {
                   return [
-                    PopupMenuItem(
-                      value: 'filter',
-                      child: Text(context.t.downloads.filterByStatus),
-                    ),
                     if (failedEntries.isNotEmpty)
                       PopupMenuItem(
                         value: 'retry-all-failed',
                         child: Text(context.t.downloads.retryAllFailed),
                       ),
-                    PopupMenuItem(
-                      value: 'group-by-server',
-                      child: Text(
-                        groupByServer
-                            ? context.t.downloads.ungroup
-                            : context.t.downloads.groupByServer,
-                      ),
-                    ),
                     PopupMenuItem(
                       value: 'clear-all',
                       child: Text(context.t.downloads.clearAll),
@@ -152,9 +132,10 @@ class DownloadsPage extends HookConsumerWidget {
         body: SafeArea(
           child: Column(
             children: [
-              // A filtered list has to say so: the chip names the filter and
-              // is the control that turns it off again.
-              if (filter.value != DownloadFilter.none)
+              // The status filters and the grouping toggle are chips on the
+              // page, not items behind the overflow: the state and the way
+              // to change it sit on the same row.
+              if (downloadEntries.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     DesignTokens.spacingMd,
@@ -162,20 +143,40 @@ class DownloadsPage extends HookConsumerWidget {
                     DesignTokens.spacingMd,
                     0,
                   ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: InputChip(
-                      avatar: const Icon(
-                        Icons.filter_list,
-                        size: DesignTokens.iconInline,
-                      ),
-                      label: Text(filter.value.describe(context)),
-                      onDeleted: () => filter.value = DownloadFilter.none,
-                      deleteIcon: const Icon(
-                        Icons.close_rounded,
-                        size: DesignTokens.iconInline,
-                      ),
-                      deleteButtonTooltipMessage: context.t.clear,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final option in DownloadFilter.values)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: DesignTokens.spacingXs,
+                            ),
+                            child: FilterChip(
+                              label: Text(option.describe(context)),
+                              selected: filter.value == option,
+                              onSelected: (_) => filter.value = option,
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: DesignTokens.spacingSm,
+                          ),
+                          child: FilterChip(
+                            label: Text(
+                              groupByServer
+                                  ? context.t.downloads.ungroup
+                                  : context.t.downloads.groupByServer,
+                            ),
+                            selected: groupByServer,
+                            onSelected: (_) => unawaited(
+                              ref
+                                  .read(downloadSettingStateProvider.notifier)
+                                  .setGroupByServer(!groupByServer),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -223,22 +224,6 @@ class DownloadsPage extends HookConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<DownloadFilter?> showFilterDialog(
-    BuildContext context,
-    DownloadFilter current,
-  ) async {
-    final picked = await showChoiceSheet<DownloadFilter>(
-      context: context,
-      title: context.t.downloads.filterByStatus,
-      selected: current,
-      choices: [
-        for (final filter in DownloadFilter.values)
-          Choice(value: filter, label: filter.describe(context)),
-      ],
-    );
-    return picked?.value;
   }
 
   Future<bool> showClearDialog(BuildContext context) {

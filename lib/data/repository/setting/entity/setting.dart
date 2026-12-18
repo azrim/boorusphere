@@ -1,6 +1,9 @@
 enum Setting {
   downloadsGroupByServer,
   downloadsQuality,
+  // The reader declined the notification permission once. Prompting again
+  // on every download would turn one denial into a dialog per file.
+  downloadsNotifyRefused,
   gestureSwipeMode,
   gestureSwipeDownThreshold,
   gestureEnableSwipeToDetails,

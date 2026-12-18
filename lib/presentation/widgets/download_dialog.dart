@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
+import 'package:boorusphere/data/repository/setting/entity/setting.dart';
+import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
@@ -184,14 +186,31 @@ Future<bool> checkNotificationPermission(BuildContext context) async {
   if (isGranted) {
     return true;
   }
+  if (!context.mounted) return false;
+
+  final settings = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(settingsRepoProvider);
+  // A refusal is the reader's answer: prompting again on every download
+  // turns one denial into a dialog per file. The way back is offered once,
+  // and granting the permission in settings clears the check on the next
+  // download.
+  if (settings.get(Setting.downloadsNotifyRefused, or: false)) {
+    return false;
+  }
 
   final status = await Permission.notification.request();
-  if (!status.isGranted && context.mounted) {
+  if (status.isGranted) {
+    return true;
+  }
+  await settings.put(Setting.downloadsNotifyRefused, true);
+  if (context.mounted) {
     await showSystemAppSettingsDialog(
       context: context,
       title: context.t.downloads.title,
       reason: context.t.downloads.noPermission,
     );
   }
-  return status.isGranted;
+  return false;
 }

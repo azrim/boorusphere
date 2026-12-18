@@ -896,31 +896,39 @@ class _ThumbnailImage extends ConsumerWidget {
       postHeadersFactoryProvider(postHeadersKeyOf(post, mediaUrl: url)),
     );
 
-    final image = AspectRatio(
-      aspectRatio: isLong ? 0.5 : post.aspectRatio,
-      child: CachedNetworkImage(
-        key: ValueKey('thumb_${url}_${postHeadersSignature(headers)}'),
-        imageUrl: url,
-        httpHeaders: headers,
-        fit: BoxFit.cover,
-        memCacheWidth: cacheWidth,
-        memCacheHeight: cacheHeight,
-        maxWidthDiskCache: cacheWidth,
-        maxHeightDiskCache: cacheHeight,
-        fadeInDuration: context.motionFadeDuration(AppMotion.durationMicro),
-        placeholder: (context, _) => const _Placeholder(),
-        errorWidget: (context, _, __) => const _Placeholder(isFailed: true),
-        imageBuilder: shouldBlur
-            ? (context, provider) => ImageFiltered(
-                imageFilter: _kExplicitBlur,
-                child: Image(
-                  image: provider,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                ),
-              )
-            : null,
+    // A panoramic post in a narrow column would render as a strip too short
+    // to tap: the floor keeps the card a usable target, and the cover fit
+    // crops the sides instead of shrinking the row.
+    final image = ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: DesignTokens.controlHeightMin,
+      ),
+      child: AspectRatio(
+        aspectRatio: isLong ? 0.5 : post.aspectRatio,
+        child: CachedNetworkImage(
+          key: ValueKey('thumb_${url}_${postHeadersSignature(headers)}'),
+          imageUrl: url,
+          httpHeaders: headers,
+          fit: BoxFit.cover,
+          memCacheWidth: cacheWidth,
+          memCacheHeight: cacheHeight,
+          maxWidthDiskCache: cacheWidth,
+          maxHeightDiskCache: cacheHeight,
+          fadeInDuration: context.motionFadeDuration(AppMotion.durationMicro),
+          placeholder: (context, _) => const _Placeholder(),
+          errorWidget: (context, _, __) => const _Placeholder(isFailed: true),
+          imageBuilder: shouldBlur
+              ? (context, provider) => ImageFiltered(
+                  imageFilter: _kExplicitBlur,
+                  child: Image(
+                    image: provider,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                  ),
+                )
+              : null,
+        ),
       ),
     );
 

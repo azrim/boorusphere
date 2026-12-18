@@ -311,7 +311,11 @@ class _Content extends HookConsumerWidget {
               value: periodicState.encryptBackup,
               onChanged: periodicNotifier.setEncryption,
             ),
-            _PassphraseTile(state: periodicState, notifier: periodicNotifier),
+            _PassphraseTile(
+              state: periodicState,
+              notifier: periodicNotifier,
+              enabled: periodicState.encryptBackup,
+            ),
             _LastBackupInfo(lastBackupTime: periodicState.lastBackupTime),
           ],
         ),
@@ -513,15 +517,20 @@ class _BackupOptionSheet extends HookConsumerWidget {
       BackupOption Function(bool) apply, {
       String? detail,
     }) {
-      return SheetRow(
-        title: title,
-        detail: detail,
-        selected: value,
-        trailing: Checkbox(
-          value: value,
-          onChanged: (v) => option.value = apply(v ?? false),
+      // The label and its tick are separate nodes; merged, the title, the
+      // checked state and the tap read as one control instead of a labelled
+      // row next to an unlabelled checkbox.
+      return MergeSemantics(
+        child: SheetRow(
+          title: title,
+          detail: detail,
+          selected: value,
+          trailing: Checkbox(
+            value: value,
+            onChanged: (v) => option.value = apply(v ?? false),
+          ),
+          onTap: () => option.value = apply(!value),
         ),
-        onTap: () => option.value = apply(!value),
       );
     }
 
@@ -572,16 +581,18 @@ class _BackupOptionSheet extends HookConsumerWidget {
             ),
             // Encryption is not part of what gets packed, so it closes the
             // list instead of sitting among the content choices.
-            SheetRow(
-              title: context.t.dataBackup.encrypt,
-              detail: context.t.dataBackup.encryptDesc,
-              trailing: Switch(
-                value: option.value.encrypt,
-                onChanged: (v) =>
-                    option.value = option.value.copyWith(encrypt: v),
-              ),
-              onTap: () => option.value = option.value.copyWith(
-                encrypt: !option.value.encrypt,
+            MergeSemantics(
+              child: SheetRow(
+                title: context.t.dataBackup.encrypt,
+                detail: context.t.dataBackup.encryptDesc,
+                trailing: Switch(
+                  value: option.value.encrypt,
+                  onChanged: (v) =>
+                      option.value = option.value.copyWith(encrypt: v),
+                ),
+                onTap: () => option.value = option.value.copyWith(
+                  encrypt: !option.value.encrypt,
+                ),
               ),
             ),
           ],
@@ -893,10 +904,18 @@ class _MaxBackupSlider extends StatelessWidget {
 ///
 /// The value itself is never rendered: the tile reports only that one exists.
 class _PassphraseTile extends StatelessWidget {
-  const _PassphraseTile({required this.state, required this.notifier});
+  const _PassphraseTile({
+    required this.state,
+    required this.notifier,
+    this.enabled = true,
+  });
 
   final PeriodicBackupState state;
   final PeriodicBackupSettingState notifier;
+
+  /// Off while encryption is off: the stored passphrase seals nothing
+  /// there, and a live row would be editing a value the run ignores.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -916,17 +935,22 @@ class _PassphraseTile extends StatelessWidget {
         ),
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () async {
-        final result = await showSheet<_PassphraseResult>(
-          context: context,
-          builder: (_) => _PassphraseSheet(
-            mode: _PassphraseMode.stored,
-            canRemove: hasPassphrase,
-          ),
-        );
-        if (result == null) return;
-        await notifier.setPassphrase(result.remove ? '' : result.passphrase);
-      },
+      enabled: enabled,
+      onTap: !enabled
+          ? null
+          : () async {
+              final result = await showSheet<_PassphraseResult>(
+                context: context,
+                builder: (_) => _PassphraseSheet(
+                  mode: _PassphraseMode.stored,
+                  canRemove: hasPassphrase,
+                ),
+              );
+              if (result == null) return;
+              await notifier.setPassphrase(
+                result.remove ? '' : result.passphrase,
+              );
+            },
     );
   }
 }

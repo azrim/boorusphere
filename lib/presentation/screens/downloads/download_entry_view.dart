@@ -119,10 +119,31 @@ class DownloadEntryView extends HookConsumerWidget {
     );
 
     return ListTile(
-      title: Text(
-        entry.dest.fileName,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+      // The stored name is a content hash, which identifies nothing to the
+      // reader scanning the list: the post leads, the file name follows as
+      // the compact reference it is.
+      title: Column(
+        // The tile hands its title loose height constraints; without the
+        // min size the column would claim the whole row and push the
+        // trailing menu past the screen.
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (entry.post.id > 0)
+            Text(
+              '#${entry.post.id}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          Text(
+            entry.dest.fileName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.theme.textTheme.bodySmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
       subtitle: RowSubtitle(
         Column(

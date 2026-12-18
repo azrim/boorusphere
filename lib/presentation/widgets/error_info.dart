@@ -86,8 +86,20 @@ class ErrorInfo extends HookWidget {
   final TextStyle? style;
   final EdgeInsets padding;
 
+  /// Whether the message carries a trace the reader may expand.
+  ///
+  /// A failed request already names what to do about it, and its trace is
+  /// plumbing: message text with a tap handler but no visible affordance
+  /// reads as a broken control to a screen reader. Only an unexpected error
+  /// keeps the tap-to-trace.
   bool get traceable =>
-      stackTrace != null && error is! TimeoutException && error is! BooruError;
+      stackTrace != null &&
+      error is! TimeoutException &&
+      error is! BooruError &&
+      error is! DioException &&
+      error is! SocketException &&
+      error is! HandshakeException &&
+      error is! HttpException;
 
   @override
   Widget build(BuildContext context) {
