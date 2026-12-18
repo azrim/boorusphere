@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/provider/settings/content_setting_state
 import 'package:boorusphere/presentation/provider/settings/entity/booru_rating.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/screens/home/search/search_bar_controller.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -222,6 +223,15 @@ class _ErrorStatus extends ConsumerWidget {
                         : context.t.pageStatusEmptyHint,
                     style: AppTextRoles.of(context).rowSupporting,
                   ),
+                ),
+              if (error == BooruError.empty)
+                // The zero-result card is where a query gets corrected, so
+                // the editor it belongs to is one tap away instead of behind
+                // the search bar the reader has to find first.
+                TextButton(
+                  onPressed: () =>
+                      ref.read(searchBarControllerProvider(session)).open(),
+                  child: Text(context.t.pageStatusEditSearch),
                 ),
               Wrap(
                 alignment: WrapAlignment.center,

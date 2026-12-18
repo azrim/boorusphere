@@ -116,21 +116,10 @@ class HomeSearchBar extends HookConsumerWidget {
                             if (!searchBar.isOpen && rating != BooruRating.all)
                               const _CollapsedRatingChip(),
                             if (!searchBar.isOpen) const _TrailingButton(),
-                            if (searchBar.isOpen)
-                              // The bar itself does not rebuild per keystroke, so
-                              // the reset control listens to the field's text
-                              // instead of reading it once during this build.
-                              ListenableBuilder(
-                                listenable: searchBar.textEditingController,
-                                builder: (context, _) =>
-                                    searchBar.value == searchBar.initial
-                                    ? const SizedBox.shrink()
-                                    : _Button(
-                                        onTap: searchBar.reset,
-                                        tooltip: context.t.resetQuery,
-                                        child: const Icon(Icons.rotate_left),
-                                      ),
-                              ),
+                            // One erase control while the bar is open: two
+                            // adjacent icons with overlapping meaning (revert
+                            // vs clear) read as duplicates. Queries the reader
+                            // wants back come from the search history.
                             if (searchBar.isOpen)
                               _Button(
                                 onTap: searchBar.clear,

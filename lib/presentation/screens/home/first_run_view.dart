@@ -83,6 +83,10 @@ class FirstRunView extends ConsumerWidget {
                     leading: Favicon(url: server.homepage),
                     title: Text(server.name),
                     subtitle: RowSubtitle(Text(server.homepage)),
+                    // A first-time reader cannot tell a safe-rated board
+                    // from a mixed one by name alone, and picking the wrong
+                    // one is the first thing onboarding can get wrong.
+                    trailing: _ScopeBadge(safe: server.isSafeOnly),
                     onTap: () => unawaited(_pick(context, ref, server)),
                   ),
                 ListTile(
@@ -120,5 +124,42 @@ class FirstRunView extends ConsumerWidget {
     await router.replaceAll([
       HomeRoute(session: SearchSession(serverId: server.id)),
     ]);
+  }
+}
+
+/// Content-scope marker on a preset row: whether the board is known to
+/// serve safe-rated posts only, so a first-time reader can pick with that
+/// in mind.
+class _ScopeBadge extends StatelessWidget {
+  const _ScopeBadge({required this.safe});
+
+  final bool safe;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    // The badge marks a state, so it carries the scheme's own tones rather
+    // than a color of its own.
+    final color = safe ? scheme.tertiary : scheme.error;
+    final label = safe ? context.t.onboarding.sfw : context.t.onboarding.mixed;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DesignTokens.spacingSm,
+        vertical: DesignTokens.spacingXs,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.55)),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+      ),
+      child: Text(
+        label,
+        style: context.theme.textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
   }
 }

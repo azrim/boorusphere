@@ -138,6 +138,12 @@ class SearchBarController extends ChangeNotifier {
 
   void open() {
     _open = true;
+    // Reopening lands the caret at the end of the query: appending a tag is
+    // the common edit, and a caret left mid-word corrupts the tag under it
+    // as soon as the reader types.
+    textEditingController.selection = TextSelection.collapsed(
+      offset: textEditingController.text.length,
+    );
     // Reopening the bar with text already in it brings the list back without
     // waiting for another keystroke.
     _requestSuggestion();

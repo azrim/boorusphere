@@ -390,15 +390,14 @@ class HomeContent extends HookConsumerWidget {
       return null;
     }, [hasSelection]);
 
-    // The hint owns the band above the bar until it is dismissed, so the pill
-    // does not compete with it on the first run.
+    // The long-press hint stacks above the pill instead of taking its slot,
+    // so the page controls stay on screen while the hint is showing.
     final showPagination =
         feedMode == FeedMode.paged &&
         !isNewSearch &&
         hasVisiblePosts &&
         !hasSelection &&
-        !searchBar.isOpen &&
-        !showHint;
+        !searchBar.isOpen;
 
     // The response had posts but none survived the local filters or the tags
     // blocker. Loaded data is not the same as visible data, so this state gets
@@ -487,33 +486,6 @@ class HomeContent extends HookConsumerWidget {
                 : const SearchScreen(key: ValueKey('search')),
           ),
         ),
-        // Long-press discovery hint
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: barHeight + DesignTokens.spacingSm,
-          child: ChromeVisibility(
-            visible: showHint,
-            direction: ChromeHidingDirection.toBottom,
-            scale: true,
-            travelFraction: 0.35,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: DesignTokens.spacingMd,
-                ),
-                child: _LongPressHint(
-                  onDismiss: () {
-                    hintSeen.value = true;
-                    unawaited(
-                      settingsRepo.put(Setting.uiLongPressHintSeen, true),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-        ),
         ValueListenableBuilder<bool>(
           valueListenable: canBackToTop,
           builder: (context, canBack, child) {
@@ -551,33 +523,68 @@ class HomeContent extends HookConsumerWidget {
           left: 0,
           right: 0,
           bottom: barHeight + DesignTokens.spacingSm,
-          child: ChromeVisibility(
-            visible: showPagination,
-            direction: ChromeHidingDirection.toBottom,
-            travelFraction: 0.3,
-            child: Center(
-              child: ValueListenableBuilder<bool>(
-                valueListenable: isScrolling,
-                builder: (context, scrolling, child) => AnimatedOpacity(
-                  opacity: scrolling ? 0.3 : 1,
-                  duration: context.motionFadeDuration(AppMotion.durationMicro),
-                  curve: AppMotion.curveEnter,
-                  child: child,
-                ),
-                child: _PaginationPill(
-                  pageIndex: data.pageIndex,
-                  hasPrev: data.hasPrev,
-                  hasNext: data.hasNext,
-                  loading: isLoading,
-                  onPrev: () => unawaited(
-                    ref.read(pageStateProvider.notifier).prevPage(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // The hint sits above the pill rather than in its slot, so
+              // paging stays reachable while the hint is on screen. The slot
+              // is dropped for good once the hint has been read: a hidden
+              // ChromeVisibility still occupies its height.
+              if (!hintSeen.value) ...[
+                ChromeVisibility(
+                  visible: showHint,
+                  direction: ChromeHidingDirection.toBottom,
+                  scale: true,
+                  travelFraction: 0.35,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: DesignTokens.spacingMd,
+                      ),
+                      child: _LongPressHint(
+                        onDismiss: () {
+                          hintSeen.value = true;
+                          unawaited(
+                            settingsRepo.put(Setting.uiLongPressHintSeen, true),
+                          );
+                        },
+                      ),
+                    ),
                   ),
-                  onNext: () => unawaited(
-                    ref.read(pageStateProvider.notifier).nextPage(),
+                ),
+                const SizedBox(height: DesignTokens.spacingSm),
+              ],
+              ChromeVisibility(
+                visible: showPagination,
+                direction: ChromeHidingDirection.toBottom,
+                travelFraction: 0.3,
+                child: Center(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: isScrolling,
+                    builder: (context, scrolling, child) => AnimatedOpacity(
+                      opacity: scrolling ? 0.3 : 1,
+                      duration: context.motionFadeDuration(
+                        AppMotion.durationMicro,
+                      ),
+                      curve: AppMotion.curveEnter,
+                      child: child,
+                    ),
+                    child: _PaginationPill(
+                      pageIndex: data.pageIndex,
+                      hasPrev: data.hasPrev,
+                      hasNext: data.hasNext,
+                      loading: isLoading,
+                      onPrev: () => unawaited(
+                        ref.read(pageStateProvider.notifier).prevPage(),
+                      ),
+                      onNext: () => unawaited(
+                        ref.read(pageStateProvider.notifier).nextPage(),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
         // Selection action bar

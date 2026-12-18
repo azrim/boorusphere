@@ -643,7 +643,8 @@
   "favorites_hint": "Pindutin nang matagal ang anumang post sa timeline, pagkatapos ay piliin ang Paborito mula sa menu upang i-save ito.",
   "downloads_hint": "Buksan ang anumang post at i-tap ang i-download upang i-save ito sa iyong device.",
   "browse_feed": "Mag-browse sa feed",
-  "page_status_empty_hint": "Subukan ang ibang mga tag, o suriin ang rating filter sa itaas.",
+  "page_status_empty_hint": "Subukan ang ibang mga tag, o suriin ang rating filter sa ibaba.",
+  "page_status_edit_search": "I-edit ang paghahanap",
   "page_status_empty_hint_rating": "Maaaring itinatago ng iyong rating filter ang mga resulta. Subukang i-off ito.",
   "page_status_empty_hint_or_syntax": "Maaaring hindi sinusuportahan ng server na ito ang ~ OR syntax. Subukang maghanap ng isang tag nang paisa-isa."
 }

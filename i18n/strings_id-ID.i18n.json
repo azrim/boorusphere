@@ -532,7 +532,9 @@
     "welcome_desc": "Tambahkan server booru untuk mulai menemukan dan mengoleksi gambar",
     "add_first_server": "Tambahkan server pertamamu",
     "browse_presets": "Lihat preset",
-    "start_browsing": "Mulai menjelajah"
+    "start_browsing": "Mulai menjelajah",
+    "sfw": "SFW",
+    "mixed": "Campuran"
   },
   "batch": {
     "downloading": {
@@ -643,7 +645,8 @@
   "favorites_hint": "Tekan lama konten di timeline, lalu pilih Favorit dari menu untuk menyimpannya.",
   "downloads_hint": "Buka pos mana saja lalu ketuk unduh untuk menyimpannya ke perangkatmu.",
   "browse_feed": "Jelajahi feed",
-  "page_status_empty_hint": "Coba tag lain, atau periksa filter penilaian di atas.",
+  "page_status_empty_hint": "Coba tag lain, atau periksa filter penilaian di bawah.",
+  "page_status_edit_search": "Ubah pencarian",
   "page_status_empty_hint_rating": "Filter penilaian mungkin menyembunyikan hasil. Coba matikan filter tersebut.",
   "page_status_empty_hint_or_syntax": "Server ini mungkin tidak mendukung sintaks ATAU (~). Coba cari satu tag setiap kali."
 }

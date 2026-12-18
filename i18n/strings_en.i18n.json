@@ -532,7 +532,9 @@
     "welcome_desc": "Add a booru server to start discovering and collecting images",
     "add_first_server": "Add your first server",
     "browse_presets": "Browse presets",
-    "start_browsing": "Start browsing"
+    "start_browsing": "Start browsing",
+    "sfw": "SFW",
+    "mixed": "Mixed"
   },
   "batch": {
     "downloading": {
@@ -643,7 +645,8 @@
   "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
   "downloads_hint": "Open any post and tap download to save it to your device.",
   "browse_feed": "Browse the feed",
-  "page_status_empty_hint": "Try different tags, or check the rating filter above.",
+  "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+  "page_status_edit_search": "Edit search",
   "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
   "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
 }

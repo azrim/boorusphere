@@ -4,480 +4,10 @@
     "After editing this file, you can run 'dart run slang apply --locale=<locale>' to quickly apply the newly added translations."
   ],
   "fil": {
-    "feed": {
-      "end_of_results": "No more posts",
-      "limit_reached": "Loaded as much as one session keeps. Pull down to start over."
-    },
-    "findRelated": "Find related",
-    "dimensions": "Dimensions",
-    "format": "Format",
-    "unit_kb": "${value} KB",
-    "unit_mb": "${value} MB",
-    "unit_gb": "${value} GB",
-    "unit_px": "${value} px",
-    "unit_sec": "${value} s",
-    "unit_posts": "${value} posts",
-    "links": "Links",
-    "meta": "Meta",
-    "artist": "Artist",
-    "copyright": "Copyright",
-    "project_section": "Project",
-    "show_password": "Show password",
-    "hide_password": "Hide password",
-    "load_video_failed": "Failed to load video",
-    "loading_media": "Loading media",
-    "video_position": "Video position",
-    "exit": "Exit",
-    "exit_confirmation": "Are you sure you want to exit Boorusphere?",
-    "sidebar": {
-      "servers": "Servers",
-      "library": "Library",
-      "preferences": "Preferences",
-      "manage": "Manage",
-      "tagline": "Multi-engine art explorer",
-      "add_custom_server": "Add server",
-      "open_navigation": "Open navigation",
-      "theme_system": "Theme: system",
-      "theme_light": "Theme: light",
-      "theme_dark": "Theme: dark"
-    },
-    "home": "Home",
-    "back_to_top": "Back to top",
-    "change_grid": "Change grid columns",
-    "reset_query": "Reset query",
-    "clear_query": "Clear search",
-    "clear_selection": "Clear selection",
-    "undo": "Undo",
-    "dismiss": "Dismiss",
-    "backup": "Backup",
-    "restore": "Restore",
-    "searchHistory": "Search History",
-    "score": "Score",
-    "always_ask": "Always ask",
-    "action_continue": "Continue",
-    "auto": "Automatic",
-    "rating": {
-      "all": "All",
-      "disable_rating_safe": "Disable rating:safe"
-    },
-    "help": {
-      "title": "Gestures & tags",
-      "long_press_hint": "Long-press a post for actions",
-      "tap": "Tap a post to open it",
-      "long_press": "Long-press to select, favorite, download or share",
-      "double_tap": "Double-tap to zoom",
-      "swipe_up": "Swipe up for details",
-      "swipe_down": "Swipe down to close the viewer",
-      "tag_info": "Long-press a tag for its details",
-      "rating": "Rating letters: S safe, Q questionable, E explicit, SN sensitive"
-    },
-    "tag_info": {
-      "loading": "Loading tag info...",
-      "category": "Category",
-      "posts": "Posts",
-      "wiki": "Wiki",
-      "aliases": "Aliases",
-      "related": "Related tags",
-      "unsupported": "This server does not provide tag details.",
-      "unknown": "No details for this tag on ${server_name}.",
-      "unavailable": "Tag details could not be loaded from ${server_name}."
-    },
-    "page_status": {
-      "unparsable": "Cannot read the response from ${server_name}",
-      "unauthorized": "${server_name} needs a sign-in. Add an account or API key in the server settings.",
-      "forbidden": "${server_name} refused this request. Check the account permissions or the search tags.",
-      "rate_limited": "${server_name} is limiting requests. Wait a moment and try again.",
-      "change_server": "Change server",
-      "cloudflare_challenge": "${server_name} is asking for a browser check, which this app cannot run. Verify once in the built-in browser.",
-      "verify": "Verify",
-      "filtered_empty": "Every post on this page is hidden by your local filters.",
-      "blocked_empty": "Every post on this page is hidden by Tags Blocker.",
-      "show_all": "Show all posts"
-    },
-    "web_challenge": {
-      "title": "Browser check",
-      "hint": "Finish the check on this page. The result is saved and this page closes by itself.",
-      "done": "Done",
-      "saved": "Session saved for ${server_name}",
-      "nothing_saved": "No session to save yet",
-      "verify_failed": "The check did not pass yet. Finish it on the page, then press Done again.",
-      "badAddress": "The address cannot be opened",
-      "badAddressDesc": "The homepage of ${name} is not a readable web address, so there is no page to run the check on.",
-      "fixServer": "Edit the server"
-    },
-    "suggestion": {
-      "selected": "${count} selected",
-      "add_selected": "Add selected",
-      "clear_selection": "Clear selection",
-      "usage_count": "searched ${count}×",
-      "history_removed": "Removed '${query}' from history",
-      "history_empty": "No search history yet",
-      "history_no_match": "No matching history found",
-      "history_hint": "Your recent searches will appear here",
-      "history_hint_query": "Try a different search term",
-      "clear_history": "Clear search history",
-      "clear_history_warning": "Every saved search will be removed. This cannot be undone."
-    },
-    "action_tag": {
-      "search": "Search tag",
-      "show_more": "Show ${count} more tags"
-    },
-    "post_action": {
-      "select": "Select",
-      "deselect": "Deselect",
-      "favorite": "Add to favorites",
-      "unfavorite": "Remove from favorites",
-      "download": "Download",
-      "share": "Share",
-      "open_source": "Open source"
-    },
-    "post_counter": "${index} of ${total}",
-    "viewer": {
-      "mute": "Mute",
-      "unmute": "Unmute",
-      "fullscreen": "Fullscreen",
-      "exit_fullscreen": "Exit fullscreen",
-      "play": "Play",
-      "pause": "Pause",
-      "open_link": "Open link",
-      "start_slideshow": "Start slideshow",
-      "stop_slideshow": "Stop slideshow",
-      "slideshow_progress": "Slideshow progress",
-      "swipe_mode_vertical": "Posts change with vertical swipes",
-      "swipe_mode_horizontal": "Posts change with horizontal swipes"
-    },
-    "changelog": {
-      "title": "Changelog",
-      "loadFailed": "The changelog could not be loaded",
-      "whats_new": "What's new in ${version}"
-    },
-    "downloads": {
-      "pause": "Pause",
-      "resume": "Resume",
-      "retry_all_failed": "Retry all failed",
-      "retrying": "Retrying failed downloads (${count})",
-      "delete_file": "Delete file",
-      "delete_file_warning": "The file will be removed from storage. You can download it again later.",
-      "no_match": "No downloads match this filter",
-      "failed_to_start": "Download could not be started",
-      "quality": "Download quality",
-      "status": {
-        "pending": "Pending"
-      },
-      "filter_by_status": "Filter by status",
-      "no_filter": "No filter",
-      "clear_all": "Clear all",
-      "clear_all_warning": "Are you sure you want to clear all download records?"
-    },
-    "tags_blocker": {
-      "title": "Tags Blocker",
-      "add": "Block a tag expression"
-    },
-    "servers": {
-      "title": "Server",
-      "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "alias": "Alias",
-      "homepage": "Homepage",
-      "addr_local": "local network addresses are not supported",
-      "api_addr": "API Address",
-      "engine_type": "Booru engine",
-      "engine_required": "Please select a booru engine",
-      "mode": {
-        "scan": "Scan",
-        "manual": "Manual"
-      },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
-      "scanning": "Scanning...",
-      "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
-      "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
-      "profile_name_hint": "e.g. Safebooru",
-      "name_error": "Please enter a name",
-      "invalid_search_query": "Invalid search query",
-      "incompatible": "Cannot find compatible parser for ${addr}",
-      "id": "ID",
-      "parser_type": {
-        "search": "Search Parser",
-        "suggestion": "Tag Suggestion Parser"
-      },
-      "credentials": {
-        "title": "API Credentials",
-        "desc": "Some servers like Gelbooru and Rule34 require user ID and API key to browse. You can find these in your account settings on the server's website.",
-        "login": "User ID",
-        "apiKey": "API Key",
-        "getKey": "Get an API key"
-      }
-    },
-    "settings": {
-      "title": "Settings",
-      "interface": "Interface",
-      "viewer": {
-        "title": "Viewer",
-        "slideshow_direction": "Slideshow direction",
-        "slideshow_forward": "Forward",
-        "slideshow_backward": "Backward",
-        "slideshow_random": "Random",
-        "slideshow_interval": "Slideshow interval",
-        "slideshow_interval_desc": "${seconds} seconds per post",
-        "double_tap_seek": "Double-tap seek",
-        "double_tap_seek_desc": "Jump ${seconds} seconds per double-tap on a video",
-        "volume_keys": "Volume key navigation",
-        "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
-      },
-      "safe_mode": "Safe mode",
-      "privacy": "Privacy",
-      "misc": "Miscellaneous",
-      "midnight_theme": {
-        "title": "Midnight Theme"
-      },
-      "blur_timeline_only": {
-        "title": "Only blur content on timeline",
-        "desc": "Explicit-rated content will not be blurred on view-mode"
-      },
-      "ime_incognito": {
-        "title": "Incognito Keyboard"
-      },
-      "feed_mode": {
-        "title": "Feed mode",
-        "desc": "How the timeline moves through the results",
-        "paged": "Paged",
-        "paged_desc": "Step through numbered pages with the arrows",
-        "infinite": "Infinite scroll",
-        "infinite_desc": "Keep scrolling and more posts load below"
-      },
-      "hide_favorited": {
-        "title": "Hide favorited posts",
-        "desc": "Favorited posts are left out of the feed; they stay in Favorites"
-      },
-      "hide_downloaded": {
-        "title": "Hide downloaded posts",
-        "desc": "Posts whose download finished are left out of the feed; the files stay on the device"
-      },
-      "cache": {
-        "title": "Cache",
-        "stored": "Stored media cache",
-        "counting": "Counting cached media...",
-        "stored_count": "Media kept from the viewer: ${count}",
-        "empty": "No media cached yet",
-        "limit": "Cache size limit",
-        "limit_desc": "Up to ${size}; the least recently viewed are dropped first",
-        "limit_done": "Cache limit set to ${size}",
-        "clear": "Clear cache",
-        "clear_desc": "Remove cached images and videos from this device",
-        "clear_title": "Clear cache?",
-        "clear_message": "Cached images and videos are removed from this device. They will download again when needed.",
-        "done": "Cache cleared",
-        "clear_failed": "Some cached files could not be removed"
-      }
-    },
-    "data_backup": {
-      "title": "Backup and Restore",
-      "desc": "Copy your servers, favorites and settings to a file, or bring them back",
-      "backup": {
-        "title": "Backup data",
-        "desc": "Backup app data into a file",
-        "success": "Backup created at:\n${dest}",
-        "failed": "The backup could not be created. Check the backups folder and the free space on this device.",
-        "storageUnavailable": "The backup was not created because storage is unavailable in this session.",
-        "loading": "Creating backup..."
-      },
-      "restore": {
-        "title": "Restore data",
-        "desc": "Restore app data from backup file",
-        "completed": "Restore complete: ${file}",
-        "completedDesc": "Restart the app so the restored data is loaded.",
-        "restartNow": "Restart now",
-        "invalid": "Invalid backup file",
-        "storageUnavailable": "This session cannot save restored data, so nothing was restored.",
-        "partial": "Restore incomplete: ${file}",
-        "notRestored": "Not restored: ${stores}",
-        "warningFile": "Restore \"${file}\"?\nThis overwrites any existing data.\nAre you sure you want to continue?",
-        "loading": "Restoring data..."
-      },
-      "busy": "Another backup or restore is still running. Try again when it finishes.",
-      "downloadRecords": "Download records",
-      "downloadRecordsDesc": "Keep the download list and its statuses; media files are not included",
-      "encrypt": "Encrypt with passphrase",
-      "encryptDesc": "Protect the backup with a passphrase only you know",
-      "passphrase": "Passphrase",
-      "passphraseConfirm": "Confirm passphrase",
-      "passphraseHint": "At least ${n} characters",
-      "passphraseTooShort": "Use at least ${n} characters",
-      "passphraseMismatch": "Passphrases do not match",
-      "passphraseTitle": "Backup passphrase",
-      "passphraseTile": "Backup passphrase",
-      "passphraseTileDesc": "Used for automatic backups and encrypted restores",
-      "passphraseNotSet": "Not set",
-      "passphraseSaved": "Saved",
-      "passphraseRemove": "Remove passphrase",
-      "savePassphrase": "Save for automatic backups",
-      "wrongPassphrase": "Wrong passphrase, or the file is damaged"
-    },
-    "periodicBackup": {
-      "title": "Periodic Backups",
-      "enable": "Enable periodic backups",
-      "turnOnForSchedule": "Turn on to choose how often it runs and where it goes",
-      "frequency": "Backup frequency",
-      "frequency_daily": "Every day",
-      "frequency_weekly": "Every week",
-      "frequency_monthly": "Every month",
-      "deleteOld": "Delete old backups",
-      "deleteOldDesc": "Automatically delete old backup files to save storage space",
-      "maxBackups": "Max number of backups",
-      "encrypt": "Encrypt backups",
-      "encryptDesc": "Seal backups with your passphrase, so they cannot be opened without it",
-      "encryptNeedsPassphrase": "No passphrase is set yet, so a manual backup will ask for one",
-      "encryptPaused": "No passphrase is set yet, so scheduled backups are paused",
-      "lastBackup": "Last successful backup",
-      "never": "Never",
-      "justNow": "Just now",
-      "minutesAgo": {
-        "one": "${n} minute ago",
-        "other": "${n} minutes ago"
-      },
-      "hoursAgo": {
-        "one": "${n} hour ago",
-        "other": "${n} hours ago"
-      },
-      "daysAgo": {
-        "one": "${n} day ago",
-        "other": "${n} days ago"
-      },
-      "telegram": {
-        "title": "Telegram integration",
-        "enable": "Send backups to Telegram",
-        "turnOnFirst": "Turn on periodic backups to configure this",
-        "chatId": "Telegram chat ID",
-        "chatIdHint": "e.g. -1001234567890",
-        "chatIdValue": "Chat ID ${value}",
-        "botToken": "Bot token",
-        "botTokenHint": "e.g. 123456789:ABCdefGHI...",
-        "botTokenSaved": "Saved",
-        "notSet": "Not set",
-        "openBot": "Create a Telegram bot",
-        "openBotDesc": "Open BotFather to create your backup bot",
-        "testConnection": "Test connection",
-        "connecting": "Connecting…",
-        "uploading": "Uploading backup…",
-        "testSuccess": "Connection successful!",
-        "invalidToken": "Invalid bot token",
-        "invalidChatId": "Invalid chat ID",
-        "networkError": "Network error",
-        "unknownError": "Unknown error",
-        "backupNow": "Backup now",
-        "backupNowDesc": "Create and send backup to Telegram immediately",
-        "needsChatAndToken": "Set the chat ID and the bot token first",
-        "backupSent": "Backup sent to Telegram",
-        "backupFailed": "Failed to send backup",
-        "backupNeedsPassphrase": "Set a passphrase first, or turn encryption off"
-      }
-    },
     "onboarding": {
-      "welcome_title": "Welcome to Boorusphere",
-      "question": "Where do you want to browse?",
-      "welcome_desc": "Add a booru server to start discovering and collecting images",
-      "add_first_server": "Add your first server",
-      "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
-    },
-    "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
-      "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
-      "selected": "${n} selected",
-      "download_files": "Download files"
-    },
-    "settings_page": {
-      "color_palette": "Color Palette",
-      "gesture_settings": "Gesture Settings",
-      "swipe_horizontal": "Horizontal swipe",
-      "swipe_vertical": "Vertical swipe",
-      "swipe_mode": "Swipe Mode",
-      "swipe_mode_desc": "Choose how to navigate between posts",
-      "swipe_actions": "Swipe Actions",
-      "swipe_to_details": "Swipe to Details",
-      "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
-      "swipe_to_dismiss": "Swipe to Dismiss",
-      "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
-      "sensitivity": "Sensitivity",
-      "swipe_down_threshold": "Swipe Down Threshold",
-      "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
-      "reset": "Reset",
-      "reset_success": "Gesture settings reset to defaults",
-      "reset_not_saved": "The defaults work until the app closes: this run cannot store settings",
-      "horizontal": "Horizontal",
-      "horizontal_desc": "Swipe left/right to navigate between posts",
-      "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts",
-      "palette_system": "System",
-      "palette_material_you": "Material You"
-    },
-    "app_lock": {
-      "title": "App lock",
-      "desc": "Ask for a PIN or biometrics when the app opens",
-      "summary_on": "On",
-      "summary_off": "Off",
-      "setup_title": "Set a PIN",
-      "setup_desc": "This PIN opens the app when biometrics cannot. It cannot be recovered if forgotten.",
-      "new_pin": "New PIN",
-      "confirm_pin": "Confirm PIN",
-      "pin": "PIN",
-      "pin_hint": "At least 4 digits",
-      "pin_too_short": "Use at least 4 digits",
-      "pin_mismatch": "The PINs do not match",
-      "wrong_pin": "Wrong PIN",
-      "saved": "App lock is on",
-      "changed": "PIN changed",
-      "removed": "App lock is off",
-      "unavailable": "Secure storage is unavailable, the PIN could not be saved",
-      "change_pin": "Change PIN",
-      "verify_title": "Enter your PIN",
-      "verify_desc": "Confirm the current PIN to continue.",
-      "confirm_action": "Continue",
-      "timeout_title": "Lock after",
-      "timeout_desc": "How long the app may stay in the background before it asks again",
-      "timeout_immediate": "Immediately",
-      "timeout_30_seconds": "After 30 seconds",
-      "timeout_1_minute": "After 1 minute",
-      "timeout_5_minutes": "After 5 minutes",
-      "timeout_never": "Only on cold start",
-      "locked_title": "Boorusphere is locked",
-      "locked_desc": "Enter your PIN or use biometrics to continue",
-      "unlock": "Unlock",
-      "unlocking": "Checking...",
-      "retry_in": "Try again in ${seconds}s",
-      "biometric": "Use biometrics",
-      "biometric_prompt": "Unlock Boorusphere",
-      "biometric_locked_out": "Biometrics are locked. Use your PIN.",
-      "biometric_unavailable": "Biometrics are not available on this device",
-      "biometric_failed": "Biometrics did not match. Try again.",
-      "screenshot_title": "Block screenshots",
-      "screenshot_desc": "Hide the app in recent apps and block screenshots",
-      "screenshot_off_warning": "The app can appear in screenshots and in the recent-apps preview again.",
-      "forgot_title": "Forgot your PIN?",
-      "forgot_desc": "Clearing the app's data or reinstalling removes the lock together with the saved data.",
-      "backspace": "Delete last digit"
-    },
-    "error": {
-      "unknown": "Something went wrong and we don't know why",
-      "connection_failed": "Connection failed",
-      "connection_failed_host": "Failed to connect to ${host}",
-      "connection_timeout": "Connection timeout",
-      "insecure_connection": "Cannot establish a secure connection",
-      "insecure_connection_host": "Cannot establish a secure connection to ${host}",
-      "server_list_unavailable": "The server list could not be opened",
-      "settings_unavailable": "Settings could not be opened, so this session runs on defaults",
-      "storage_unavailable": "Some saved data could not be opened; this session starts empty and changes made now are not kept",
-      "lock_unavailable": "The app lock could not be opened, so this session runs without it. Restart the app to try again",
-      "stacktrace": "Stacktrace"
-    },
-    "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
-    "downloads_hint": "Open any post and tap download to save it to your device.",
-    "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+      "sfw": "SFW",
+      "mixed": "Mixed"
+    }
   },
   "ru": {
     "feed": {
@@ -637,16 +167,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -681,6 +214,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "blur_timeline_only": {
         "title": "Only blur content on timeline",
         "desc": "Explicit-rated content will not be blurred on view-mode"
@@ -815,14 +352,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -838,6 +389,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -913,8 +465,10 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
   "uk": {
     "feed": {
@@ -1061,16 +615,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -1098,6 +655,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -1228,14 +789,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -1251,6 +826,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -1326,8 +902,10 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
   "uwu": {
     "feed": {
@@ -1474,16 +1052,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -1511,6 +1092,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -1641,14 +1226,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -1664,6 +1263,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -1739,8 +1339,10 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
   "de-DE": {
     "feed": {
@@ -1887,16 +1489,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -1924,6 +1529,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -2054,14 +1663,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -2077,6 +1700,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -2152,269 +1776,12 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
-  "id-ID": {
-    "findRelated": "Find related",
-    "dimensions": "Dimensions",
-    "format": "Format",
-    "unit_kb": "${value} KB",
-    "unit_mb": "${value} MB",
-    "unit_gb": "${value} GB",
-    "unit_px": "${value} px",
-    "unit_sec": "${value} s",
-    "unit_posts": "${value} posts",
-    "links": "Links",
-    "load_video_failed": "Failed to load video",
-    "loading_media": "Loading media",
-    "exit": "Exit",
-    "exit_confirmation": "Are you sure you want to exit Boorusphere?",
-    "sidebar": {
-      "servers": "Servers",
-      "library": "Library",
-      "preferences": "Preferences",
-      "manage": "Manage",
-      "tagline": "Multi-engine art explorer",
-      "add_custom_server": "Add server",
-      "open_navigation": "Open navigation",
-      "theme_system": "Theme: system",
-      "theme_light": "Theme: light",
-      "theme_dark": "Theme: dark"
-    },
-    "back_to_top": "Back to top",
-    "change_grid": "Change grid columns",
-    "reset_query": "Reset query",
-    "clear_query": "Clear search",
-    "clear_selection": "Clear selection",
-    "undo": "Undo",
-    "dismiss": "Dismiss",
-    "help": {
-      "title": "Gestures & tags",
-      "long_press_hint": "Long-press a post for actions",
-      "tap": "Tap a post to open it",
-      "long_press": "Long-press to select, favorite, download or share",
-      "double_tap": "Double-tap to zoom",
-      "swipe_up": "Swipe up for details",
-      "swipe_down": "Swipe down to close the viewer",
-      "tag_info": "Long-press a tag for its details",
-      "rating": "Rating letters: S safe, Q questionable, E explicit, SN sensitive"
-    },
-    "page_status": {
-      "change_server": "Change server"
-    },
-    "web_challenge": {
-      "badAddress": "The address cannot be opened",
-      "badAddressDesc": "The homepage of ${name} is not a readable web address, so there is no page to run the check on.",
-      "fixServer": "Edit the server"
-    },
-    "suggestion": {
-      "history_empty": "No search history yet",
-      "history_no_match": "No matching history found",
-      "history_hint": "Your recent searches will appear here",
-      "history_hint_query": "Try a different search term",
-      "clear_history": "Clear search history",
-      "clear_history_warning": "Every saved search will be removed. This cannot be undone."
-    },
-    "action_tag": {
-      "show_more": "Show ${count} more tags"
-    },
-    "post_counter": "${index} of ${total}",
-    "viewer": {
-      "mute": "Mute",
-      "unmute": "Unmute",
-      "fullscreen": "Fullscreen",
-      "exit_fullscreen": "Exit fullscreen",
-      "play": "Play",
-      "pause": "Pause",
-      "open_link": "Open link",
-      "swipe_mode_vertical": "Posts change with vertical swipes",
-      "swipe_mode_horizontal": "Posts change with horizontal swipes"
-    },
-    "changelog": {
-      "loadFailed": "The changelog could not be loaded"
-    },
-    "downloads": {
-      "no_match": "No downloads match this filter",
-      "failed_to_start": "Download could not be started"
-    },
-    "tags_blocker": {
-      "add": "Block a tag expression"
-    },
-    "servers": {
-      "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "engine_type": "Booru engine",
-      "engine_required": "Please select a booru engine",
-      "mode": {
-        "scan": "Scan",
-        "manual": "Manual"
-      },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
-      "scanning": "Scanning...",
-      "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
-      "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
-      "profile_name": "Profile name",
-      "profile_name_hint": "e.g. Safebooru",
-      "name_error": "Please enter a name",
-      "id": "ID",
-      "credentials": {
-        "title": "API Credentials",
-        "desc": "Some servers like Gelbooru and Rule34 require user ID and API key to browse. You can find these in your account settings on the server's website.",
-        "login": "User ID",
-        "apiKey": "API Key",
-        "getKey": "Get an API key"
-      }
-    },
-    "settings": {
-      "cache": {
-        "counting": "Counting cached media...",
-        "clear_failed": "Some cached files could not be removed"
-      }
-    },
-    "data_backup": {
-      "backup": {
-        "failed": "The backup could not be created. Check the backups folder and the free space on this device."
-      },
-      "restore": {
-        "completed": "Restore complete: ${file}",
-        "completedDesc": "Restart the app so the restored data is loaded.",
-        "restartNow": "Restart now"
-      },
-      "encrypt": "Encrypt with passphrase",
-      "encryptDesc": "Protect the backup with a passphrase only you know",
-      "passphrase": "Passphrase",
-      "passphraseConfirm": "Confirm passphrase",
-      "passphraseHint": "At least ${n} characters",
-      "passphraseTooShort": "Use at least ${n} characters",
-      "passphraseMismatch": "Passphrases do not match",
-      "passphraseTitle": "Backup passphrase",
-      "passphraseTile": "Backup passphrase",
-      "passphraseTileDesc": "Used for automatic backups and encrypted restores",
-      "passphraseNotSet": "Not set",
-      "passphraseSaved": "Saved",
-      "passphraseRemove": "Remove passphrase",
-      "savePassphrase": "Save for automatic backups",
-      "wrongPassphrase": "Wrong passphrase, or the file is damaged"
-    },
-    "periodicBackup": {
-      "title": "Periodic Backups",
-      "enable": "Enable periodic backups",
-      "turnOnForSchedule": "Turn on to choose how often it runs and where it goes",
-      "frequency": "Backup frequency",
-      "frequency_daily": "Every day",
-      "frequency_weekly": "Every week",
-      "frequency_monthly": "Every month",
-      "deleteOld": "Delete old backups",
-      "deleteOldDesc": "Automatically delete old backup files to save storage space",
-      "maxBackups": "Max number of backups",
-      "encrypt": "Encrypt backups",
-      "encryptDesc": "Seal backups with your passphrase, so they cannot be opened without it",
-      "encryptNeedsPassphrase": "No passphrase is set yet, so a manual backup will ask for one",
-      "encryptPaused": "No passphrase is set yet, so scheduled backups are paused",
-      "lastBackup": "Last successful backup",
-      "never": "Never",
-      "justNow": "Just now",
-      "minutesAgo": {
-        "one": "${n} minute ago",
-        "other": "${n} minutes ago"
-      },
-      "hoursAgo": {
-        "one": "${n} hour ago",
-        "other": "${n} hours ago"
-      },
-      "daysAgo": {
-        "one": "${n} day ago",
-        "other": "${n} days ago"
-      },
-      "telegram": {
-        "title": "Telegram integration",
-        "enable": "Send backups to Telegram",
-        "turnOnFirst": "Turn on periodic backups to configure this",
-        "chatId": "Telegram chat ID",
-        "chatIdHint": "e.g. -1001234567890",
-        "chatIdValue": "Chat ID ${value}",
-        "botToken": "Bot token",
-        "botTokenHint": "e.g. 123456789:ABCdefGHI...",
-        "botTokenSaved": "Saved",
-        "notSet": "Not set",
-        "openBot": "Create a Telegram bot",
-        "openBotDesc": "Open BotFather to create your backup bot",
-        "testConnection": "Test connection",
-        "connecting": "Connecting…",
-        "uploading": "Uploading backup…",
-        "testSuccess": "Connection successful!",
-        "invalidToken": "Invalid bot token",
-        "invalidChatId": "Invalid chat ID",
-        "networkError": "Network error",
-        "unknownError": "Unknown error",
-        "backupNow": "Backup now",
-        "backupNowDesc": "Create and send backup to Telegram immediately",
-        "needsChatAndToken": "Set the chat ID and the bot token first",
-        "backupSent": "Backup sent to Telegram",
-        "backupFailed": "Failed to send backup",
-        "backupNeedsPassphrase": "Set a passphrase first, or turn encryption off"
-      }
-    },
-    "onboarding": {
-      "welcome_title": "Welcome to Boorusphere",
-      "question": "Where do you want to browse?",
-      "welcome_desc": "Add a booru server to start discovering and collecting images",
-      "add_first_server": "Add your first server",
-      "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
-    },
-    "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
-      "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
-      "selected": "${n} selected",
-      "download_files": "Download files"
-    },
-    "settings_page": {
-      "color_palette": "Color Palette",
-      "gesture_settings": "Gesture Settings",
-      "swipe_horizontal": "Horizontal swipe",
-      "swipe_vertical": "Vertical swipe",
-      "swipe_mode": "Swipe Mode",
-      "swipe_mode_desc": "Choose how to navigate between posts",
-      "swipe_actions": "Swipe Actions",
-      "swipe_to_details": "Swipe to Details",
-      "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
-      "swipe_to_dismiss": "Swipe to Dismiss",
-      "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
-      "sensitivity": "Sensitivity",
-      "swipe_down_threshold": "Swipe Down Threshold",
-      "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
-      "reset": "Reset",
-      "reset_success": "Gesture settings reset to defaults",
-      "reset_not_saved": "The defaults work until the app closes: this run cannot store settings",
-      "horizontal": "Horizontal",
-      "horizontal_desc": "Swipe left/right to navigate between posts",
-      "vertical": "Vertical",
-      "vertical_desc": "Swipe up/down to navigate between posts"
-    },
-    "app_lock": {
-      "backspace": "Delete last digit"
-    },
-    "error": {
-      "unknown": "Something went wrong and we don't know why",
-      "connection_failed": "Connection failed",
-      "connection_failed_host": "Failed to connect to ${host}",
-      "connection_timeout": "Connection timeout",
-      "insecure_connection": "Cannot establish a secure connection",
-      "insecure_connection_host": "Cannot establish a secure connection to ${host}",
-      "server_list_unavailable": "The server list could not be opened",
-      "settings_unavailable": "Settings could not be opened, so this session runs on defaults",
-      "storage_unavailable": "Some saved data could not be opened; this session starts empty and changes made now are not kept",
-      "lock_unavailable": "The app lock could not be opened, so this session runs without it. Restart the app to try again",
-      "stacktrace": "Stacktrace"
-    },
-    "downloads_hint": "Open any post and tap download to save it to your device.",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
-  },
+  "id-ID": {},
   "ja-JP": {
     "feed": {
       "end_of_results": "No more posts",
@@ -2560,16 +1927,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -2597,6 +1967,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -2727,14 +2101,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -2750,6 +2138,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -2825,8 +2214,10 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
   "th-TH": {
     "feed": {
@@ -2973,16 +2364,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -3010,6 +2404,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -3140,14 +2538,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -3163,6 +2575,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -3238,8 +2651,10 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
   "tr-TR": {
     "feed": {
@@ -3390,16 +2805,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -3433,6 +2851,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -3563,14 +2985,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -3586,6 +3022,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -3661,8 +3098,10 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
   "zh-Hans": {
     "feed": {
@@ -3809,16 +3248,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -3846,6 +3288,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -3976,14 +3422,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -3999,6 +3459,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -4074,8 +3535,10 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   },
   "zh-TW": {
     "feed": {
@@ -4222,16 +3685,19 @@
     },
     "servers": {
       "remove_warning": "Remove ${name}? Its parser settings and credentials will be deleted.",
-      "addr_local": "local network addresses are not supported",
+      "addr_local": "Local network addresses are not supported",
       "engine_type": "Booru engine",
       "engine_required": "Please select a booru engine",
       "mode": {
         "scan": "Scan",
         "manual": "Manual"
       },
-      "scanHint": "Fill in the profile name and homepage below, then scan to detect the engine automatically.",
+      "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
       "scanning": "Scanning...",
       "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
+      "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",
+      "scanFailedAuth": "This server requires authentication. Enter your User ID and API Key below, then scan again.",
+      "scanFailedUnreachable": "Could not reach this address. Check the URL and your connection, then try again.",
       "scanResult": "Detected. Search: ${search}, suggestion: ${suggestion}",
       "profile_name": "Profile name",
       "profile_name_hint": "e.g. Safebooru",
@@ -4259,6 +3725,10 @@
         "volume_keys_desc": "Volume up opens the next post, volume down the previous one"
       },
       "privacy": "Privacy",
+      "haptics": {
+        "title": "Haptic feedback",
+        "desc": "Tactile vibration for gestures, selections and actions"
+      },
       "feed_mode": {
         "title": "Feed mode",
         "desc": "How the timeline moves through the results",
@@ -4389,14 +3859,28 @@
       "welcome_desc": "Add a booru server to start discovering and collecting images",
       "add_first_server": "Add your first server",
       "browse_presets": "Browse presets",
-      "start_browsing": "Start browsing"
+      "start_browsing": "Start browsing",
+      "sfw": "SFW",
+      "mixed": "Mixed"
     },
     "batch": {
-      "downloading": "Downloading ${n} images...",
-      "downloaded": "Downloaded ${n} images to ${filename}",
-      "downloaded_files": "Downloaded ${n} images to Downloads",
+      "downloading": {
+        "one": "Downloading ${n} image...",
+        "other": "Downloading ${n} images..."
+      },
+      "downloaded": {
+        "one": "Downloaded ${n} image to ${filename}",
+        "other": "Downloaded ${n} images to ${filename}"
+      },
+      "downloaded_files": {
+        "one": "Downloaded ${n} image to Downloads",
+        "other": "Downloaded ${n} images to Downloads"
+      },
       "failed": "Batch download failed",
-      "favorited": "Added ${n} posts to favorites",
+      "favorited": {
+        "one": "Added ${n} post to favorites",
+        "other": "Added ${n} posts to favorites"
+      },
       "selected": "${n} selected",
       "download_files": "Download files"
     },
@@ -4412,6 +3896,7 @@
       "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
       "swipe_to_dismiss": "Swipe to Dismiss",
       "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
+      "unavailable_in_vertical_mode": "Unavailable in vertical swipe mode",
       "sensitivity": "Sensitivity",
       "swipe_down_threshold": "Swipe Down Threshold",
       "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
@@ -4487,7 +3972,9 @@
     "favorites_hint": "Long-press any post on the timeline, then pick Favorite from the menu to save it.",
     "downloads_hint": "Open any post and tap download to save it to your device.",
     "browse_feed": "Browse the feed",
-    "page_status_empty_hint": "Try different tags, or check the rating filter above.",
-    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it."
+    "page_status_empty_hint": "Try different tags, or check the rating filter below.",
+    "page_status_edit_search": "Edit search",
+    "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+    "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
   }
 }
