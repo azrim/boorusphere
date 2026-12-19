@@ -233,7 +233,12 @@ class _RatingButton extends ConsumerWidget {
     );
 
     return ActionChip(
-      avatar: const Icon(Icons.star_outline, size: DesignTokens.iconInline),
+      // The star means score on every tile; the rating filter takes the
+      // same filter glyph as the rating chip in the bar.
+      avatar: const Icon(
+        Icons.filter_alt_outlined,
+        size: DesignTokens.iconInline,
+      ),
       label: Text(_ratingLabel(context, rating)),
       onPressed: () async {
         final serverSetting = ref.read(serverSettingStateProvider.notifier);
