@@ -23,6 +23,17 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:separated_row/separated_row.dart';
 
+/// The saved file's name as a person reads it. Boards serve names
+/// percent-encoded (`Konachan.com%20-%20412015`), and that encoding is for the
+/// URL, not for the list. A name that does not decode cleanly is shown as is.
+String _readableFileName(String name) {
+  try {
+    return Uri.decodeComponent(name);
+  } on ArgumentError {
+    return name;
+  }
+}
+
 class DownloadEntryView extends HookConsumerWidget {
   const DownloadEntryView({
     super.key,
@@ -136,7 +147,7 @@ class DownloadEntryView extends HookConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
           Text(
-            entry.dest.fileName,
+            _readableFileName(entry.dest.fileName),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.theme.textTheme.bodySmall?.copyWith(
