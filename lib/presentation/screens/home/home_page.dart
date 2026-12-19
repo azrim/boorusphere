@@ -10,7 +10,7 @@ import 'package:boorusphere/presentation/provider/booru/suggestion_state.dart';
 import 'package:boorusphere/presentation/provider/post_selection_provider.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
-import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/routes/home_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/home_drawer.dart';
 import 'package:boorusphere/presentation/screens/home/home_content.dart';
 import 'package:boorusphere/presentation/screens/home/search/search_bar.dart';
@@ -133,9 +133,7 @@ class _Home extends HookConsumerWidget {
             ? lastActiveId
             : currentServers.first.id;
         unawaited(
-          context.router.replaceAll([
-            HomeRoute(session: SearchSession(serverId: fallbackId)),
-          ]),
+          context.router.resetToHome(SearchSession(serverId: fallbackId)),
         );
       });
       return null;

@@ -9,7 +9,7 @@ import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
-import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/routes/home_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_actions.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
@@ -431,9 +431,9 @@ class ServerAddPage extends HookConsumerWidget {
         // show. Opening its timeline here saves a manual switch through the
         // drawer, which is the state the page would otherwise stay in.
         if (!hadActiveServer) {
-          await context.router.replaceAll([
-            HomeRoute(session: SearchSession(serverId: server.value.id)),
-          ]);
+          await context.router.resetToHome(
+            SearchSession(serverId: server.value.id),
+          );
           return;
         }
 

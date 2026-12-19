@@ -148,7 +148,12 @@ void main() {
         final repo = _MemoryServerRepo(defaults: defaults);
         final router = _MockStackRouter();
         when(() => router.push(any())).thenAnswer((_) async => null);
-        when(() => router.replaceAll(any())).thenAnswer((_) async {});
+        when(
+          () => router.replaceAll(
+            any(),
+            updateExistingRoutes: any(named: 'updateExistingRoutes'),
+          ),
+        ).thenAnswer((_) async {});
 
         await tester.pumpWidget(
           ProviderScope(
@@ -192,7 +197,14 @@ void main() {
 
         expect(repo.servers, [sixth]);
         final replaced =
-            verify(() => router.replaceAll(captureAny())).captured.single
+            verify(
+                  () => router.replaceAll(
+                    captureAny(),
+                    // An updated home route keeps the page it opened on, which
+                    // resolves no server; the stack has to be rebuilt.
+                    updateExistingRoutes: false,
+                  ),
+                ).captured.single
                 as List<PageRouteInfo>;
         expect(replaced, [
           HomeRoute(session: SearchSession(serverId: sixth.id)),

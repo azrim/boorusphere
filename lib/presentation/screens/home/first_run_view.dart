@@ -6,6 +6,7 @@ import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/routes/home_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
@@ -121,9 +122,7 @@ class FirstRunView extends ConsumerWidget {
     // This page was built for the session it had before any server existed, so
     // its state would resolve no server at all. A fresh page opens the grid on
     // the one just picked.
-    await router.replaceAll([
-      HomeRoute(session: SearchSession(serverId: server.id)),
-    ]);
+    await router.resetToHome(SearchSession(serverId: server.id));
   }
 }
 

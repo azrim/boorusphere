@@ -7,6 +7,7 @@ import 'package:boorusphere/presentation/provider/booru/page_state.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
+import 'package:boorusphere/presentation/routes/home_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/drawer_navigation.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_section_header.dart';
 import 'package:boorusphere/presentation/screens/home/drawer/widgets/drawer_tile.dart';
@@ -122,11 +123,7 @@ Future<void> _removeServer(
       ? lastActiveId
       : remaining.first.id;
   Scaffold.maybeOf(context)?.closeDrawer();
-  unawaited(
-    context.router.replaceAll([
-      HomeRoute(session: SearchSession(serverId: fallbackId)),
-    ]),
-  );
+  unawaited(context.router.resetToHome(SearchSession(serverId: fallbackId)));
 }
 
 class _ManageServersButton extends StatelessWidget {
