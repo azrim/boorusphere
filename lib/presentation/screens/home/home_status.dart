@@ -190,6 +190,13 @@ class _ErrorStatus extends ConsumerWidget {
     // the only way out is a different server. Retrying or changing the rating
     // cannot make this one resolve.
     final missingServer = error == null;
+    // No response came back at all: the request never reached the board, so
+    // the query and the rating filter cannot be the cause and trying again is
+    // the repair.
+    final unreachable = switch (error) {
+      DioException(response: null) => true,
+      _ => false,
+    };
 
     void showAll() {
       final settings = ref.read(contentSettingStateProvider.notifier);
@@ -283,6 +290,11 @@ class _ErrorStatus extends ConsumerWidget {
                       onPressed: editSearch,
                       child: Text(context.t.pageStatusEditSearch),
                     )
+                  else if (unreachable)
+                    FilledButton(
+                      onPressed: ref.read(pageStateProvider.notifier).load,
+                      child: Text(context.t.retry),
+                    )
                   else if (canDisableSafeRating)
                     FilledButton(
                       onPressed: () => _disableRatingSafe(ref),
@@ -319,9 +331,11 @@ class _ErrorStatus extends ConsumerWidget {
                     ),
                   if (!missingServer &&
                       (canDisableSafeRating || empty) &&
+                      !unreachable &&
                       !filterAnswer)
                     // A rating filter cannot explain a page already reported as
-                    // hidden by the local filters, so the hint stays away.
+                    // hidden by the local filters, so the hint stays away. A
+                    // dropped connection already leads with Retry.
                     TextButton(
                       onPressed: ref.read(pageStateProvider.notifier).load,
                       child: Text(context.t.retry),

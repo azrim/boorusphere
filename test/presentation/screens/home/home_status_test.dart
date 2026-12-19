@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/provider/settings/entity/content_settin
 import 'package:boorusphere/presentation/screens/home/home_status.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/widgets/notice_card.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -132,6 +133,30 @@ void main() {
       findsOneWidget,
     );
     expect(find.widgetWithText(TextButton, t.retry), findsOneWidget);
+  });
+
+  testWidgets('a dropped connection leads with Retry', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        DioException(
+          requestOptions: RequestOptions(path: '/posts.json'),
+          type: DioExceptionType.connectionError,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.widgetWithText(FilledButton, t.retry),
+      findsOneWidget,
+      reason: 'the request never reached the board, so trying again is the fix',
+    );
+    expect(
+      find.widgetWithText(FilledButton, t.rating.disableRatingSafe),
+      findsNothing,
+      reason: 'the rating filter cannot explain a page that never came back',
+    );
+    expect(find.widgetWithText(TextButton, t.retry), findsNothing);
   });
 
   testWidgets('a filtered page leads with the filter that hid it', (
