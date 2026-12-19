@@ -202,7 +202,7 @@ Depth is a ladder with four rungs, not a mood. Every surface picks one of them, 
 | --- | --- | --- | --- |
 | Page | none | 0 | The field behind everything: `surface` |
 | Raised | `elevationRaised` | 1 | A block that groups rows: `SectionSurface`, cards, the app bar once content scrolls under it |
-| Floating | `elevationFloating` | 3 | Chrome that floats over the content: back to top, the selection bar, toasts, the favorites tab strip (shown only when favorites span two or more servers) |
+| Floating | `elevationFloating` | 3 | Chrome that floats over the content: the selection bar, toasts, the favorites tab strip (shown only when favorites span two or more servers) |
 | Overlay | `elevationOverlay` | 6 | Something that owns the screen until it is dismissed: menus, dropdowns, every bottom sheet |
 | Modal | `elevationModal` | 12 | A dialog that stops the screen |
 
@@ -298,7 +298,7 @@ Distances and scales (`AppMotion.*`):
 
 - **AppPageRoute**: the one page transition. An arriving page comes 36 dp from the direction of travel on `curveSpringSoft` while the page below recedes 18 dp and scales to 0.975 on `curveShift` and stays opaque. A root page (home) fades without travelling, because there is nowhere it came from. Every page shares this: a screen that invents its own slide is a second navigation language
 - **Predictive back**: the same transition, driven by the finger. While the gesture is in flight the page follows the raw route animation with no curve applied, so it tracks the finger exactly; committing pops, cancelling returns to rest. The app opts in with `android:enableOnBackInvokedCallback`
-- **ChromeVisibility**: the one entrance/exit for overlay chrome (the viewer's app bar and toolbox, the back-to-top button, the pagination pill, the long-press hint, the video controls). It slides and scales in on `curveSpringSoft` over `durationMedium`, with its opacity on `curveEnter`, and leaves on `curveExit` over `durationMicro`. Hidden chrome gates both pointers and semantics, so an invisible control cannot be tapped or read. Under reduced motion the travel and scale collapse and only a `durationFade` remains. Chrome made of glass (the viewer's bars, the page indicator) fades through `GlassOpacity` rather than an opacity layer, so the pane frosts in with the fade instead of after it
+- **ChromeVisibility**: the one entrance/exit for overlay chrome (the viewer's app bar and toolbox, the back-to-top button, the pagination pill, the long-press hint, the video controls). It slides and scales in on `curveSpringSoft` over `durationMedium`, with its opacity on `curveEnter`, and leaves on `curveExit` over `durationMicro`. Hidden chrome gates both pointers and semantics, so an invisible control cannot be tapped or read. Under reduced motion the travel and scale collapse and only a `durationFade` remains. Chrome made of glass (the viewer's bars, the page indicator, back to top) fades through `GlassOpacity` rather than an opacity layer, so the pane frosts in with the fade instead of after it
 - **showAppDialog**: the one modal dialog transition. The backdrop fades while the dialog scales from 0.92 and lifts the last `chromeTravel` on `curveSpringSoft`, and it leaves on `curveExit` over the same `durationMedium` window, because the dialog route carries one duration for both legs; reduced motion keeps the fade alone
 - **Hero**: the timeline thumbnail becomes the viewer artwork as a shared element, not a crossfade between two copies of the image. Both ends fly on `curveSpringSoft`, so the artwork and the page around it agree on the motion
 - **Staggered grid + shimmer**: the grid's varied layout is its own entrance; shimmer placeholders hold the shape until the first page lands, all on the one `durationShimmer` sweep
@@ -388,7 +388,7 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
 - **Loading**: Shimmer placeholders with desaturated surface color, drawn at the grid's own inset and column count, so the first page does not change shape when it lands
 - **States**: A spinner while a page is loading; an [empty state](#empty-states) for empty or failed results
 - **Pagination**: Page navigation (previous/next plus a page indicator) floats in a pill of `SurfaceGlass` above the grid, clearing the bottom search bar: the same glass as the bar, so the two read as one set of chrome, and like the bar it casts no shadow. While the list is moving the pill drops to 30% opacity, so it reads as a hint instead of asking for a decision mid-scroll
-- **Back to top**: a circular button appears at the trailing edge of the same band once the grid is 600 dp down, and leaves again at the top. It is the only control that changes with scroll position
+- **Back to top**: a circular button of `SurfaceGlass` appears at the trailing edge of the same band once the grid is 600 dp down, and leaves again at the top. It is the only control that changes with scroll position
 - **Long-press hint**: a one-shot pill above the bar teaches the gesture behind every post action. It disappears on dismiss or on entering selection mode and is never shown again
 
 ### Viewer Chrome

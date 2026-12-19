@@ -498,6 +498,7 @@ class HomeContent extends HookConsumerWidget {
                 direction: ChromeHidingDirection.toBottom,
                 scale: true,
                 travelFraction: 0.25,
+                glass: true,
                 child: child!,
               ),
             );
@@ -863,7 +864,8 @@ class _InfiniteFooter extends StatelessWidget {
 }
 
 /// Floating return to the top of the grid, shown only once the reader is deep
-/// enough that walking back is a chore.
+/// enough that walking back is a chore. It sits on the same glass as the page
+/// indicator beside it.
 class _BackToTopButton extends StatelessWidget {
   const _BackToTopButton({required this.onTap});
 
@@ -871,18 +873,21 @@ class _BackToTopButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: context.colorScheme.surfaceContainerHigh,
-      elevation: DesignTokens.elevationFloating,
-      shadowColor: DesignTokens.shadowColor(context.colorScheme),
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: IconButton(
-        onPressed: onTap,
-        tooltip: context.t.backToTop,
-        icon: const Icon(
-          Icons.arrow_upward_rounded,
-          size: DesignTokens.iconAction,
+    return SurfaceGlass(
+      borderRadius: const BorderRadius.all(
+        Radius.circular(DesignTokens.radiusFull),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: IconButton(
+          onPressed: onTap,
+          tooltip: context.t.backToTop,
+          icon: const Icon(
+            Icons.arrow_upward_rounded,
+            size: DesignTokens.iconAction,
+          ),
         ),
       ),
     );
