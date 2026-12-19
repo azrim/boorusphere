@@ -45,7 +45,7 @@
   "oss_license": "Open source license",
   "project_section": "Project",
   "github": "GitHub",
-  "open_settings": "Open Settings",
+  "open_settings": "Open settings",
   "copy_success": "Copied to clipboard",
   "show_password": "Show password",
   "hide_password": "Hide password",
@@ -272,7 +272,7 @@
     "placeholder": "Your saved content will appear here"
   },
   "tags_blocker": {
-    "title": "Tags Blocker",
+    "title": "Tags blocker",
     "desc": "Each entry is one expression. Space means AND, ~ means OR, and - excludes a tag. Example: foo bar hides posts with both; ~foo ~bar hides posts with either; -foo hides posts without foo.",
     "empty": "No blocked tags yet",
     "add": "Block a tag expression",
@@ -284,8 +284,8 @@
     "remove_last_error": "The last server cannot be removed",
     "remove_title": "Remove ${name}?",
     "remove_detail": "Its parser settings and credentials will be deleted.",
-    "preset": "From Preset",
-    "select": "Select Server",
+    "preset": "From preset",
+    "select": "Select server",
     "add": "Add server",
     "edit": "Edit ${name}",
     "alias": "Server name",
@@ -321,8 +321,8 @@
     "incompatible": "Cannot find compatible parser for ${addr}",
     "id": "ID",
     "parser_type": {
-      "search": "Search Parser",
-      "suggestion": "Tag Suggestion Parser"
+      "search": "Search parser",
+      "suggestion": "Tag suggestion parser"
     },
     "credentials": {
       "title": "API Credentials",
@@ -334,9 +334,9 @@
   },
   "server_query": {
     "title": "Query",
-    "search": "Search Query",
-    "suggestion": "Tag Suggestion Query",
-    "post": "Web Post Query"
+    "search": "Search query",
+    "suggestion": "Tag suggestion query",
+    "post": "Web post query"
   },
   "settings": {
     "title": "Settings",
@@ -362,7 +362,7 @@
       "auto": "Follow system language (if possible)"
     },
     "midnight_theme": {
-      "title": "Midnight Theme",
+      "title": "Midnight theme",
       "desc": "Pure black backgrounds in dark mode, so an OLED screen switches those pixels off"
     },
     "ui_blur": {
@@ -386,7 +386,7 @@
       "desc": "Explicit-rated content will not be blurred on view-mode"
     },
     "ime_incognito": {
-      "title": "Incognito Keyboard",
+      "title": "Incognito keyboard",
       "desc": "Enable incognito-mode for keyboard if supported."
     },
     "load_og": {
@@ -431,7 +431,7 @@
     }
   },
   "data_backup": {
-    "title": "Backup and Restore",
+    "title": "Backup and restore",
     "desc": "Copy your servers, favorites and settings to a file, or bring them back",
     "backup": {
       "title": "Backup data",
@@ -474,7 +474,7 @@
     "wrongPassphrase": "Wrong passphrase, or the file is damaged"
   },
   "periodicBackup": {
-    "title": "Periodic Backups",
+    "title": "Periodic backups",
     "enable": "Enable periodic backups",
     "turnOnForSchedule": "Turn on to choose how often it runs and where it goes",
     "frequency": "Backup frequency",
@@ -568,20 +568,20 @@
     "download_files": "Download files"
   },
   "settings_page": {
-    "color_palette": "Color Palette",
-    "gesture_settings": "Gesture Settings",
+    "color_palette": "Color palette",
+    "gesture_settings": "Gesture settings",
     "swipe_horizontal": "Horizontal swipe",
     "swipe_vertical": "Vertical swipe",
-    "swipe_mode": "Swipe Mode",
+    "swipe_mode": "Swipe mode",
     "swipe_mode_desc": "Choose how to navigate between posts",
-    "swipe_actions": "Swipe Actions",
-    "swipe_to_details": "Swipe to Details",
+    "swipe_actions": "Swipe actions",
+    "swipe_to_details": "Swipe to details",
     "swipe_to_details_desc": "Swipe up to open post details (horizontal mode)",
-    "swipe_to_dismiss": "Swipe to Dismiss",
+    "swipe_to_dismiss": "Swipe to dismiss",
     "swipe_to_dismiss_desc": "Swipe down to close viewer (horizontal mode)",
     "unavailable_in_vertical_mode": "Vertical swipes change posts, so the viewer's button does this instead",
     "sensitivity": "Sensitivity",
-    "swipe_down_threshold": "Swipe Down Threshold",
+    "swipe_down_threshold": "Swipe down threshold",
     "swipe_down_threshold_desc": "Distance required to trigger dismiss: ${threshold}px",
     "reset": "Reset",
     "reset_success": "Gesture settings reset to defaults",
