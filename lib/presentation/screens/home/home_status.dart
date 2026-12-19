@@ -330,12 +330,15 @@ class _ErrorStatus extends ConsumerWidget {
                       child: Text(context.t.rating.disableRatingSafe),
                     ),
                   if (!missingServer &&
-                      (canDisableSafeRating || empty) &&
+                      canDisableSafeRating &&
+                      !empty &&
                       !unreachable &&
                       !filterAnswer)
-                    // A rating filter cannot explain a page already reported as
-                    // hidden by the local filters, so the hint stays away. A
-                    // dropped connection already leads with Retry.
+                    // Retry sits beside the rating fix for an error the board
+                    // answered. An empty page would answer the same again
+                    // (pull to refresh still asks), a dropped connection
+                    // already leads with it, and a page the local filters hid
+                    // cannot be fetched back.
                     TextButton(
                       onPressed: ref.read(pageStateProvider.notifier).load,
                       child: Text(context.t.retry),

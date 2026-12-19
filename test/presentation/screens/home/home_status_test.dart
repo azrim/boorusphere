@@ -132,7 +132,11 @@ void main() {
       find.widgetWithText(TextButton, t.rating.disableRatingSafe),
       findsOneWidget,
     );
-    expect(find.widgetWithText(TextButton, t.retry), findsOneWidget);
+    expect(
+      find.text(t.retry),
+      findsNothing,
+      reason: 'the board answered; asking again returns the same empty page',
+    );
   });
 
   testWidgets('a dropped connection leads with Retry', (tester) async {
@@ -210,7 +214,7 @@ void main() {
       find.widgetWithText(FilledButton, t.pageStatusEditSearch),
       findsOneWidget,
     );
-    expect(find.widgetWithText(TextButton, t.retry), findsOneWidget);
+    expect(find.text(t.retry), findsNothing);
   });
 
   testWidgets('unsupported OR syntax shows syntax hint without rating prompt', (
