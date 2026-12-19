@@ -118,7 +118,6 @@
     "placeholder": "İndirilen dosyalarınız burada yer alacaktır",
     "ungroup": "Grupsuzlaştır",
     "group_by_server": "Sunucuya göre grupla",
-    "no_permission": "Bir dosya indirilemedi; eksik bildirim izni",
     "quality": "İndirme kalitesi",
     "status": {
       "empty": "Boş",

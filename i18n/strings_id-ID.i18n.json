@@ -249,7 +249,7 @@
     "no_match": "Tidak ada unduhan yang cocok dengan filter ini",
     "ungroup": "Batalkan grup",
     "group_by_server": "Pengelompokan server",
-    "no_permission": "Tidak dapat mengunduh file; izin notifikasi tidak tersedia",
+    "notify_refused": "Unduhan tetap tersimpan, tetapi progresnya tidak akan terlihat. Izinkan notifikasi di Pengaturan untuk menampilkannya.",
     "failed_to_start": "Unduhan tidak dapat dimulai",
     "quality": "Kualitas unduhan",
     "status": {

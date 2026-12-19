@@ -120,7 +120,6 @@
     "placeholder": "您下載的檔案將顯示於此",
     "ungroup": "取消分組",
     "group_by_server": "依伺服器分組",
-    "no_permission": "無法下載檔案；請開啟通知權限",
     "quality": "下載品質",
     "status": {
       "empty": "空",

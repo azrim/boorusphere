@@ -248,7 +248,6 @@
     "no_match": "Walang mga download na tumutugma sa filter na ito",
     "ungroup": "I-ungroup",
     "group_by_server": "I-group ayon sa server",
-    "no_permission": "Hindi madownload ang file; walang notification permission",
     "failed_to_start": "Hindi masimulan ang pag-download",
     "quality": "Kalidad ng pag-download",
     "status": {

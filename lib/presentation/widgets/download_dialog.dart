@@ -213,7 +213,7 @@ Future<bool> checkNotificationPermission(BuildContext context) async {
     await showSystemAppSettingsDialog(
       context: context,
       title: context.t.downloads.title,
-      reason: context.t.downloads.noPermission,
+      reason: context.t.downloads.notifyRefused,
     );
   }
   return false;

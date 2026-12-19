@@ -120,7 +120,6 @@
     "placeholder": "您已下载的文件显示于此",
     "ungroup": "取消分组",
     "group_by_server": "按站点分组",
-    "no_permission": "无法下载文件；请开启通知权限",
     "quality": "下载图片品质",
     "status": {
       "empty": "空",

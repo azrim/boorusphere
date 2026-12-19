@@ -249,7 +249,7 @@
     "no_match": "No downloads match this filter",
     "ungroup": "Ungroup",
     "group_by_server": "Group by server",
-    "no_permission": "Cannot download a file; missing notification permission",
+    "notify_refused": "Downloads still save, but you won't see their progress. Allow notifications in Settings to get it back.",
     "failed_to_start": "Download could not be started",
     "quality": "Download quality",
     "status": {

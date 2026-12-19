@@ -120,7 +120,6 @@
     "placeholder": "Ihre heruntergeladenen Dateien werden hier angezeigt",
     "ungroup": "Gruppierung aufheben",
     "group_by_server": "Nach Server gruppieren",
-    "no_permission": "Datei kann nicht heruntergeladen werden; fehlende Benachrichtigungsberechtigung",
     "quality": "Download-Qualität",
     "status": {
       "empty": "Leer",
