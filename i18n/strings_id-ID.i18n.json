@@ -574,7 +574,7 @@
     "swipe_to_details_desc": "Usap ke atas untuk membuka rincian pos (mode horizontal)",
     "swipe_to_dismiss": "Usap untuk Menutup",
     "swipe_to_dismiss_desc": "Usap ke bawah untuk menutup penampil (mode horizontal)",
-    "unavailable_in_vertical_mode": "Tidak tersedia di mode usap vertikal",
+    "unavailable_in_vertical_mode": "Usapan vertikal dipakai untuk ganti postingan, jadi pakai tombol di viewer",
     "sensitivity": "Sensitivitas",
     "swipe_down_threshold": "Ambang Usap ke Bawah",
     "swipe_down_threshold_desc": "Jarak yang diperlukan untuk menutup: ${threshold}px",
@@ -584,7 +584,7 @@
     "horizontal": "Horizontal",
     "horizontal_desc": "Usap kiri/kanan untuk berpindah antar postingan",
     "vertical": "Vertikal",
-    "vertical_desc": "Usap atas/bawah untuk berpindah antar postingan",
+    "vertical_desc": "Usap atas/bawah untuk berpindah antar postingan; tutup dan detail pindah ke tombol",
     "palette_system": "Sistem",
     "palette_material_you": "Material You"
   },
