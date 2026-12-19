@@ -557,6 +557,7 @@ class HomeContent extends HookConsumerWidget {
                 visible: showPagination,
                 direction: ChromeHidingDirection.toBottom,
                 travelFraction: 0.3,
+                glass: true,
                 child: Center(
                   child: ValueListenableBuilder<bool>(
                     valueListenable: isScrolling,

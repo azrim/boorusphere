@@ -866,6 +866,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
                                   listenable: chromeVisibleListenable,
                                   builder: (context, child) => ChromeVisibility(
                                     direction: ChromeHidingDirection.toTop,
+                                    glass: true,
                                     visible:
                                         surfaceLanded &&
                                         !isDraggingDismiss.value &&
@@ -906,6 +907,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
                                     listenable: chromeVisibleListenable,
                                     builder: (context, child) => ChromeVisibility(
                                       direction: ChromeHidingDirection.toBottom,
+                                      glass: true,
                                       visible:
                                           surfaceLanded &&
                                           !isDraggingDismiss.value &&
@@ -1182,15 +1184,22 @@ class _PostAppBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [chrome.scrim, chrome.scrim.withValues(alpha: 0)],
+        // The shade is the one part of the bar that is not glass, so it
+        // follows the glass fade by hand.
+        Builder(
+          builder: (context) => Opacity(
+            opacity: GlassOpacity.of(context),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [chrome.scrim, chrome.scrim.withValues(alpha: 0)],
+                ),
+              ),
+              child: SizedBox(height: viewPadding.top + DesignTokens.spacingXs),
             ),
           ),
-          child: SizedBox(height: viewPadding.top + DesignTokens.spacingXs),
         ),
         Padding(
           padding: EdgeInsets.only(

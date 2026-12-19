@@ -125,6 +125,24 @@ class SurfaceGlass extends ConsumerWidget {
   }
 }
 
+/// Fades every [GlassPane] below it, the way an [Opacity] fades anything
+/// else. Glass cannot fade under an opacity layer (see [GlassPane.opacity]),
+/// so a transition that moves glass fades it through this scope instead.
+/// Only glass panes read the scope: anything else beneath it does not fade.
+class GlassOpacity extends InheritedWidget {
+  const GlassOpacity({super.key, required this.opacity, required super.child});
+
+  final double opacity;
+
+  /// The opacity of the nearest scope, or 1 when there is none.
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassOpacity>()?.opacity ?? 1;
+
+  @override
+  bool updateShouldNotify(GlassOpacity oldWidget) =>
+      oldWidget.opacity != opacity;
+}
+
 /// The glass itself: a backdrop that blurs and saturates what is behind it,
 /// a [tint] over that, and a rim that catches light.
 ///
@@ -154,7 +172,8 @@ class GlassPane extends StatelessWidget {
   final Color sheen;
   final BorderRadius borderRadius;
 
-  /// How present the pane is, from 0 (gone) to 1. The pane fades by thinning
+  /// How present the pane is, from 0 (gone) to 1, multiplied by any
+  /// [GlassOpacity] above it. The pane fades by thinning
   /// its own blur, tint and rim while [child] fades on a layer of its own.
   /// Glass must never sit under an [Opacity]: a backdrop filter inside an
   /// opacity layer reads that empty layer instead of the screen, so the pane
@@ -163,7 +182,7 @@ class GlassPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final presence = opacity.clamp(0.0, 1.0);
+    final presence = (opacity * GlassOpacity.of(context)).clamp(0.0, 1.0);
     final full = presence == 1;
     Color fade(Color color) =>
         full ? color : color.withValues(alpha: color.a * presence);

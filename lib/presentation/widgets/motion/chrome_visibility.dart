@@ -1,5 +1,6 @@
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:flutter/widgets.dart';
 
 /// Direction a chrome element slides towards when hiding.
@@ -22,6 +23,7 @@ class ChromeVisibility extends StatefulWidget {
     this.travelFraction = 1.0,
     this.enterDuration = AppMotion.durationMedium,
     this.exitDuration = AppMotion.durationMicro,
+    this.glass = false,
   });
 
   final bool visible;
@@ -37,6 +39,12 @@ class ChromeVisibility extends StatefulWidget {
 
   final Duration enterDuration;
   final Duration exitDuration;
+
+  /// Whether everything [child] paints sits on glass panes. Glass fades
+  /// through a [GlassOpacity] scope, since an opacity layer would hide the
+  /// screen from its blur until the fade ended; anything painted outside a
+  /// pane would not fade.
+  final bool glass;
 
   @override
   State<ChromeVisibility> createState() => _ChromeVisibilityState();
@@ -148,7 +156,9 @@ class _ChromeVisibilityState extends State<ChromeVisibility>
             ignoring: !widget.visible || hidden,
             child: ExcludeSemantics(
               excluding: !widget.visible || hidden,
-              child: Opacity(opacity: opacity, child: content),
+              child: widget.glass
+                  ? GlassOpacity(opacity: opacity, child: content)
+                  : Opacity(opacity: opacity, child: content),
             ),
           );
         },
