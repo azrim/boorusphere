@@ -24,6 +24,7 @@ import 'package:boorusphere/presentation/widgets/download_dialog.dart';
 import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/tactile_press.dart';
 import 'package:boorusphere/presentation/widgets/timeline/post_context_menu.dart';
+import 'package:boorusphere/presentation/widgets/timeline/reflowing_masonry_grid.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/number_format.dart';
@@ -197,10 +198,10 @@ class Timeline extends ConsumerWidget {
         final overlayScale = _overlayScale(tileWidth);
         final cacheBaseWidth = (tileWidth * dpr).round();
 
-        return SliverMasonryGrid(
-          // No `key: ObjectKey(flexibleGrid)` here; the previous incarnation
-          // disposed every thumbnail when the grid count changed (e.g. on
-          // rotation), forcing a full re-decode of every visible image.
+        // Unkeyed, so a change in the column count (the grid button, a
+        // rotation) keeps the built thumbnails instead of re-decoding every
+        // one; the reflowing grid re-places them in the new columns.
+        return ReflowingSliverMasonryGrid(
           gridDelegate: SliverSimpleGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
           ),
