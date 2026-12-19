@@ -97,7 +97,7 @@
     "safe": "Aman",
     "sensitive": "Sensitif",
     "all": "Semua",
-    "disable_rating_safe": "Matikan penilaian aman"
+    "disable_rating_safe": "Tampilkan semua rating"
   },
   "help": {
     "title": "Gestur & tag",
@@ -652,6 +652,6 @@
   "browse_feed": "Jelajahi feed",
   "page_status_empty_hint": "Coba tag lain, atau periksa filter penilaian di bawah.",
   "page_status_edit_search": "Ubah pencarian",
-  "page_status_empty_hint_rating": "Filter penilaian mungkin menyembunyikan hasil. Coba matikan filter tersebut.",
+  "page_status_empty_hint_rating": "Periksa ejaan tag. Filter rating juga mungkin menyembunyikan hasil.",
   "page_status_empty_hint_or_syntax": "Server ini mungkin tidak mendukung sintaks ATAU (~). Coba cari satu tag setiap kali."
 }

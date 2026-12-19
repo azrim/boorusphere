@@ -97,7 +97,7 @@
     "safe": "Safe",
     "sensitive": "Sensitive",
     "all": "All",
-    "disable_rating_safe": "Disable rating:safe"
+    "disable_rating_safe": "Show all ratings"
   },
   "help": {
     "title": "Gestures & tags",
@@ -652,6 +652,6 @@
   "browse_feed": "Browse the feed",
   "page_status_empty_hint": "Try different tags, or check the rating filter below.",
   "page_status_edit_search": "Edit search",
-  "page_status_empty_hint_rating": "Your rating filter might be hiding results. Try disabling it.",
+  "page_status_empty_hint_rating": "Check the tags for typos. Your rating filter might also be hiding results.",
   "page_status_empty_hint_or_syntax": "This server may not support ~ OR syntax. Try searching one tag at a time."
 }

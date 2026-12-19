@@ -197,6 +197,10 @@ class _ErrorStatus extends ConsumerWidget {
       unawaited(settings.setHideDownloaded(false));
     }
 
+    final empty = error == BooruError.empty;
+
+    void editSearch() => ref.read(searchBarControllerProvider(session)).open();
+
     void manageBlocked() =>
         unawaited(context.router.push(const TagsBlockerRoute()));
 
@@ -223,15 +227,6 @@ class _ErrorStatus extends ConsumerWidget {
                         : context.t.pageStatusEmptyHint,
                     style: AppTextRoles.of(context).rowSupporting,
                   ),
-                ),
-              if (error == BooruError.empty)
-                // The zero-result card is where a query gets corrected, so
-                // the editor it belongs to is one tap away instead of behind
-                // the search bar the reader has to find first.
-                TextButton(
-                  onPressed: () =>
-                      ref.read(searchBarControllerProvider(session)).open(),
-                  child: Text(context.t.pageStatusEditSearch),
                 ),
               Wrap(
                 alignment: WrapAlignment.center,
@@ -279,6 +274,15 @@ class _ErrorStatus extends ConsumerWidget {
                       onPressed: manageBlocked,
                       child: Text(context.t.tagsBlocker.title),
                     )
+                  else if (empty)
+                    // A typo or a tag the board does not use explains an empty
+                    // page far more often than the rating does, and lifting the
+                    // rating is a content choice rather than a repair. The
+                    // query editor is the fix the card leads with.
+                    FilledButton(
+                      onPressed: editSearch,
+                      child: Text(context.t.pageStatusEditSearch),
+                    )
                   else if (canDisableSafeRating)
                     FilledButton(
                       onPressed: () => _disableRatingSafe(ref),
@@ -308,7 +312,14 @@ class _ErrorStatus extends ConsumerWidget {
                       onPressed: () => _disableRatingSafe(ref),
                       child: Text(context.t.rating.disableRatingSafe),
                     ),
-                  if (!missingServer && canDisableSafeRating && !filterAnswer)
+                  if (empty && canDisableSafeRating)
+                    TextButton(
+                      onPressed: () => _disableRatingSafe(ref),
+                      child: Text(context.t.rating.disableRatingSafe),
+                    ),
+                  if (!missingServer &&
+                      (canDisableSafeRating || empty) &&
+                      !filterAnswer)
                     // A rating filter cannot explain a page already reported as
                     // hidden by the local filters, so the hint stays away.
                     TextButton(

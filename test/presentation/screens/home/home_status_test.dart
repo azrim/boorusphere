@@ -113,20 +113,25 @@ void main() {
     );
   });
 
-  testWidgets('a plain failure with rating:safe still leads with the toggle', (
-    tester,
-  ) async {
+  testWidgets('an empty result leads with editing the search', (tester) async {
     await tester.pumpWidget(harness(BooruError.empty));
     await tester.pump();
 
     expect(
-      find.widgetWithText(FilledButton, t.rating.disableRatingSafe),
+      find.widgetWithText(FilledButton, t.pageStatusEditSearch),
       findsOneWidget,
+      reason: 'a typo explains an empty page more often than the rating',
     );
     expect(
-      find.widgetWithText(FilledButton, t.pageStatus.verify),
+      find.widgetWithText(FilledButton, t.rating.disableRatingSafe),
       findsNothing,
+      reason: 'lifting the rating is a content choice, not the repair',
     );
+    expect(
+      find.widgetWithText(TextButton, t.rating.disableRatingSafe),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(TextButton, t.retry), findsOneWidget);
   });
 
   testWidgets('a filtered page leads with the filter that hid it', (
@@ -175,11 +180,12 @@ void main() {
     );
     await tester.pump();
 
+    expect(find.text(t.rating.disableRatingSafe), findsNothing);
     expect(
-      find.widgetWithText(FilledButton, t.rating.disableRatingSafe),
-      findsNothing,
+      find.widgetWithText(FilledButton, t.pageStatusEditSearch),
+      findsOneWidget,
     );
-    expect(find.widgetWithText(FilledButton, t.retry), findsOneWidget);
+    expect(find.widgetWithText(TextButton, t.retry), findsOneWidget);
   });
 
   testWidgets('unsupported OR syntax shows syntax hint without rating prompt', (
