@@ -591,6 +591,27 @@ class ServerAddPage extends HookConsumerWidget {
                                 ),
                                 const SizedBox(height: DesignTokens.spacingSm),
                               ],
+                              // The homepage leads: it is the one field a scan
+                              // needs, and an empty name takes the site's
+                              // address, the order the editor uses too.
+                              TextFormField(
+                                controller: siteUrl,
+                                focusNode: siteUrlFocus,
+                                keyboardType: TextInputType.url,
+                                autocorrect: false,
+                                enableIMEPersonalizedLearning: !imeIncognito,
+                                decoration: flatFieldDecoration(
+                                  context,
+                                  label: context.t.servers.homepage,
+                                  hint: context.t.servers.homepageHint,
+                                ),
+                                validator: validateAddress,
+                                onChanged: (_) {
+                                  resetScan();
+                                  updateServer();
+                                },
+                              ),
+                              const SizedBox(height: DesignTokens.spacingSm),
                               TextFormField(
                                 controller: profileName,
                                 focusNode: profileNameFocus,
@@ -617,24 +638,6 @@ class ServerAddPage extends HookConsumerWidget {
                                       ),
                                 ),
                               ],
-                              const SizedBox(height: DesignTokens.spacingSm),
-                              TextFormField(
-                                controller: siteUrl,
-                                focusNode: siteUrlFocus,
-                                keyboardType: TextInputType.url,
-                                autocorrect: false,
-                                enableIMEPersonalizedLearning: !imeIncognito,
-                                decoration: flatFieldDecoration(
-                                  context,
-                                  label: context.t.servers.homepage,
-                                  hint: context.t.servers.homepageHint,
-                                ),
-                                validator: validateAddress,
-                                onChanged: (_) {
-                                  resetScan();
-                                  updateServer();
-                                },
-                              ),
                               const SizedBox(height: DesignTokens.spacingSm),
                               // The same opt-in as the editor's, in the one
                               // row shape: its tick now lines up with the field
