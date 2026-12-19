@@ -158,7 +158,7 @@
     "not_supported": "${server_name} did not support search suggestion",
     "suggested": "Suggested at ${server_name}",
     "desc": "at ${server_name}",
-    "empty": "No tags that matches '${query}'",
+    "empty": "No tags match '${query}'",
     "http_error": "Cannot get result for '${query}' on ${server_name}",
     "selected": "${count} selected",
     "add_selected": "Add selected",
