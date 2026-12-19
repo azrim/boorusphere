@@ -560,10 +560,11 @@ class ServerAddPage extends HookConsumerWidget {
                                   borderRadius: BorderRadius.circular(
                                     DesignTokens.radiusXl,
                                   ),
+                                  // A dropdown menu cannot draw an edge, so in Midnight it keeps the
+                                  // container tone instead of the page black: an open menu with
+                                  // neither an edge nor a tone merges with the page under it.
                                   dropdownColor:
-                                      AppSurfacePolicy.of(context).flat
-                                      ? context.colorScheme.surface
-                                      : context.colorScheme.surfaceContainer,
+                                      context.colorScheme.surfaceContainer,
                                   elevation: AppSurfacePolicy.of(context).flat
                                       ? 0
                                       : DesignTokens.elevationOverlay.toInt(),
