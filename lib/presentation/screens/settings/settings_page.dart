@@ -269,31 +269,51 @@ class _PaletteSwatch extends StatelessWidget {
     final accent = palette.accentColor;
 
     if (colors == null) {
-      return accent == null
-          ? const Icon(Icons.brightness_auto)
-          : Container(
-              width: DesignTokens.iconChipSize,
-              height: DesignTokens.iconChipSize,
-              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            );
+      if (accent == null) return const Icon(Icons.brightness_auto);
+      // A generated palette has no page colour of its own: it shows its seed
+      // on the current page, in the same ring as every named palette.
+      final scheme = Theme.of(context).colorScheme;
+      return _SwatchRing(
+        background: scheme.surface,
+        border: scheme.outlineVariant,
+        dot: accent,
+      );
     }
 
+    return _SwatchRing(
+      background: colors.background,
+      border: colors.border,
+      dot: colors.primary,
+    );
+  }
+}
+
+class _SwatchRing extends StatelessWidget {
+  const _SwatchRing({
+    required this.background,
+    required this.border,
+    required this.dot,
+  });
+
+  final Color background;
+  final Color border;
+  final Color dot;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: DesignTokens.iconChipSize,
       height: DesignTokens.iconChipSize,
       decoration: BoxDecoration(
-        color: colors.background,
+        color: background,
         shape: BoxShape.circle,
-        border: Border.all(color: colors.border),
+        border: Border.all(color: border),
       ),
       alignment: Alignment.center,
       child: Container(
         width: DesignTokens.iconChipSize / 2,
         height: DesignTokens.iconChipSize / 2,
-        decoration: BoxDecoration(
-          color: colors.primary,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
       ),
     );
   }
