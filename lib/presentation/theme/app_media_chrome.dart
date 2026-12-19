@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// The one alpha a scrim takes over artwork: enough of the picture is still
-/// visible through it, but a glyph on top of it never has to compete with the
-/// brightest pixel the booru serves.
-const double _kScrimAlpha = 0.54;
+/// The one alpha a scrim takes over artwork where text or a glyph sits on it.
+/// Over a pure white page the light foreground still clears 4.5:1 at this
+/// weight, so a title over the brightest art the booru serves stays readable.
+const double _kScrimAlpha = 0.72;
 
 /// The middle stop of the timeline's overlay gradient, where the band has to
 /// clear the artwork faster than a straight ramp would.
@@ -16,6 +16,18 @@ const double _kScrimSoftAlpha = 0.38;
 /// The plate an on-image label sits on: stronger than a scrim, since the label
 /// is small and has no gradient helping it.
 const double _kPlateAlpha = 0.70;
+
+/// The tint of a frosted glass pane over artwork. The blur softens the image
+/// behind it but cannot darken a white page, so the tint alone still has to
+/// hold a light label above 4.5:1 over pure white.
+const double _kGlassAlpha = 0.68;
+
+/// The lit rim along a glass pane's upper edge, and the sheen that falls from
+/// it. Both stay light enough that a label in the pane's middle keeps its
+/// contrast.
+const double _kGlassRimAlpha = 0.32;
+const double _kGlassRimLowAlpha = 0.06;
+const double _kGlassSheenAlpha = 0.08;
 
 /// The unfilled part of a progress track drawn over artwork.
 const double _kTrackAlpha = 0.24;
@@ -54,6 +66,10 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
     required this.scrimMid,
     required this.scrimSoft,
     required this.plate,
+    required this.glass,
+    required this.glassRim,
+    required this.glassRimLow,
+    required this.glassSheen,
     required this.track,
     required this.labelShadow,
     required this.labelShadowStrong,
@@ -79,6 +95,10 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
       scrimMid: dark.withValues(alpha: _kScrimMidAlpha),
       scrimSoft: dark.withValues(alpha: _kScrimSoftAlpha),
       plate: dark.withValues(alpha: _kPlateAlpha),
+      glass: dark.withValues(alpha: _kGlassAlpha),
+      glassRim: light.withValues(alpha: _kGlassRimAlpha),
+      glassRimLow: light.withValues(alpha: _kGlassRimLowAlpha),
+      glassSheen: light.withValues(alpha: _kGlassSheenAlpha),
       track: light.withValues(alpha: _kTrackAlpha),
       labelShadow: dark.withValues(alpha: _kLabelShadowAlpha),
       labelShadowStrong: dark.withValues(alpha: _kLabelShadowStrongAlpha),
@@ -109,6 +129,18 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
   /// The solid plate behind a small on-image label.
   final Color plate;
 
+  /// The tint of a frosted pane: the viewer's bars.
+  final Color glass;
+
+  /// The lit upper edge of a glass pane or plate.
+  final Color glassRim;
+
+  /// The same rim where it turns away from the light, at the lower edge.
+  final Color glassRimLow;
+
+  /// The soft light that falls from the rim across the pane's upper half.
+  final Color glassSheen;
+
   /// The unfilled remainder of a progress track drawn over artwork.
   final Color track;
 
@@ -134,6 +166,10 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
     Color? scrimMid,
     Color? scrimSoft,
     Color? plate,
+    Color? glass,
+    Color? glassRim,
+    Color? glassRimLow,
+    Color? glassSheen,
     Color? track,
     Color? labelShadow,
     Color? labelShadowStrong,
@@ -147,6 +183,10 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
       scrimMid: scrimMid ?? this.scrimMid,
       scrimSoft: scrimSoft ?? this.scrimSoft,
       plate: plate ?? this.plate,
+      glass: glass ?? this.glass,
+      glassRim: glassRim ?? this.glassRim,
+      glassRimLow: glassRimLow ?? this.glassRimLow,
+      glassSheen: glassSheen ?? this.glassSheen,
       track: track ?? this.track,
       labelShadow: labelShadow ?? this.labelShadow,
       labelShadowStrong: labelShadowStrong ?? this.labelShadowStrong,
@@ -169,6 +209,10 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
       scrimMid: Color.lerp(scrimMid, other.scrimMid, t)!,
       scrimSoft: Color.lerp(scrimSoft, other.scrimSoft, t)!,
       plate: Color.lerp(plate, other.plate, t)!,
+      glass: Color.lerp(glass, other.glass, t)!,
+      glassRim: Color.lerp(glassRim, other.glassRim, t)!,
+      glassRimLow: Color.lerp(glassRimLow, other.glassRimLow, t)!,
+      glassSheen: Color.lerp(glassSheen, other.glassSheen, t)!,
       track: Color.lerp(track, other.track, t)!,
       labelShadow: Color.lerp(labelShadow, other.labelShadow, t)!,
       labelShadowStrong: Color.lerp(
@@ -193,13 +237,17 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
         other.scrimMid == scrimMid &&
         other.scrimSoft == scrimSoft &&
         other.plate == plate &&
+        other.glass == glass &&
+        other.glassRim == glassRim &&
+        other.glassRimLow == glassRimLow &&
+        other.glassSheen == glassSheen &&
         other.track == track &&
         other.labelShadow == labelShadow &&
         other.labelShadowStrong == labelShadowStrong;
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     stage,
     foreground,
     foregroundMuted,
@@ -208,8 +256,12 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
     scrimMid,
     scrimSoft,
     plate,
+    glass,
+    glassRim,
+    glassRimLow,
+    glassSheen,
     track,
     labelShadow,
     labelShadowStrong,
-  );
+  ]);
 }

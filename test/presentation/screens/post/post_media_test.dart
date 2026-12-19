@@ -24,7 +24,9 @@ import 'package:boorusphere/presentation/routes/route_visibility.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
 import 'package:boorusphere/presentation/screens/post/post_media.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
+import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 // The cache manager exposes its own `DownloadProgress`; this test wants the
 // downloads entity of the same name.
@@ -986,12 +988,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    final appBarRect = tester.getRect(find.byType(AppBar));
-    final subtitleRect = tester.getRect(
-      find.text(taggedPost.tagsGeneral.join(' ')),
+    final subtitle = find.text(taggedPost.tagsGeneral.join(' '));
+    final capsuleRect = tester.getRect(
+      find.ancestor(of: subtitle, matching: find.byType(MediaGlass)).first,
     );
-    expect(appBarRect.height, greaterThan(kToolbarHeight));
-    expect(subtitleRect.bottom, lessThanOrEqualTo(appBarRect.bottom));
+    final subtitleRect = tester.getRect(subtitle);
+    // The capsule's floor is one control with its inset; two scaled text
+    // lines have to push it past that.
+    expect(
+      capsuleRect.height,
+      greaterThan(DesignTokens.controlHeightMin + DesignTokens.spacingXs * 2),
+    );
+    expect(subtitleRect.bottom, lessThanOrEqualTo(capsuleRect.bottom));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

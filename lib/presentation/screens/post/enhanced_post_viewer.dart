@@ -27,6 +27,7 @@ import 'package:boorusphere/presentation/utils/gestures/single_pointer_horizonta
 import 'package:boorusphere/presentation/utils/gestures/single_pointer_vertical_drag_recognizer.dart';
 import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
 import 'package:boorusphere/presentation/utils/slideshow.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/presentation/widgets/styled_overlay_region.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
@@ -827,108 +828,115 @@ class EnhancedPostViewer extends HookConsumerWidget {
                             ? postsList[currentPageIndex]
                             : Post.empty;
 
-                        return Stack(
-                          children: [
-                            // Single-finger paging for drags that start on
-                            // the artwork. It sits below the chrome so the
-                            // buttons keep their own gestures, and above the
-                            // media so it joins the gesture arena before the
-                            // image's scale recognizer: a fast flick crosses
-                            // both recognizers' slop inside one move event,
-                            // and the arena hands the gesture to whichever
-                            // joined first. A video page owns its controls,
-                            // so the layer stands down there.
-                            Positioned.fill(
-                              child: ValueListenableBuilder<bool>(
-                                valueListenable: controller.canSwipeListenable,
-                                builder: (context, canSwipe, _) =>
-                                    !canSwipe || post.content.isVideo
-                                    ? const SizedBox.shrink()
-                                    : _PageDragLayer(
-                                        pageController:
-                                            controller.pageController,
-                                        axis: isVerticalMode
-                                            ? Axis.vertical
-                                            : Axis.horizontal,
-                                      ),
-                              ),
-                            ),
-                            // Top app bar
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              child: ListenableBuilder(
-                                listenable: chromeVisibleListenable,
-                                builder: (context, child) => ChromeVisibility(
-                                  direction: ChromeHidingDirection.toTop,
-                                  visible:
-                                      surfaceLanded &&
-                                      !isDraggingDismiss.value &&
-                                      controller.overlayShownListenable.value &&
-                                      showAppbar.value,
-                                  child: _PostAppBar(
-                                    subtitle: post.describeTags,
-                                    title: context.t.postCounter(
-                                      index: currentPageIndex + 1,
-                                      total: postsList.length,
-                                    ),
-                                    swipeMode: activeSwipeMode.value,
-                                    slideshowPlaying: slideshowPlaying.value,
-                                    // Vertical paging owns the axis the
-                                    // dismiss drag would use, so that mode
-                                    // gets an explicit way out instead.
-                                    onClose: isVerticalMode
-                                        ? () => Navigator.of(context).maybePop()
-                                        : null,
-                                    onToggleSwipeMode: toggleSwipeMode,
-                                    onToggleSlideshow: post.content.isVideo
-                                        ? null
-                                        : toggleSlideshow,
-                                  ),
+                        // The chrome's glass panes share one backdrop read.
+                        return BackdropGroup(
+                          child: Stack(
+                            children: [
+                              // Single-finger paging for drags that start on
+                              // the artwork. It sits below the chrome so the
+                              // buttons keep their own gestures, and above the
+                              // media so it joins the gesture arena before the
+                              // image's scale recognizer: a fast flick crosses
+                              // both recognizers' slop inside one move event,
+                              // and the arena hands the gesture to whichever
+                              // joined first. A video page owns its controls,
+                              // so the layer stands down there.
+                              Positioned.fill(
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable:
+                                      controller.canSwipeListenable,
+                                  builder: (context, canSwipe, _) =>
+                                      !canSwipe || post.content.isVideo
+                                      ? const SizedBox.shrink()
+                                      : _PageDragLayer(
+                                          pageController:
+                                              controller.pageController,
+                                          axis: isVerticalMode
+                                              ? Axis.vertical
+                                              : Axis.horizontal,
+                                        ),
                                 ),
                               ),
-                            ),
-                            // Bottom toolbox
-                            if (!post.content.isVideo)
+                              // Top app bar
                               Positioned(
-                                bottom: 0,
+                                top: 0,
                                 left: 0,
                                 right: 0,
                                 child: ListenableBuilder(
                                   listenable: chromeVisibleListenable,
                                   builder: (context, child) => ChromeVisibility(
-                                    direction: ChromeHidingDirection.toBottom,
+                                    direction: ChromeHidingDirection.toTop,
                                     visible:
                                         surfaceLanded &&
                                         !isDraggingDismiss.value &&
                                         controller
                                             .overlayShownListenable
                                             .value &&
-                                        !fullscreen,
-                                    child: PostToolbox(
-                                      key: ValueKey(
-                                        'toolbox_${post.id}_${post.serverId}',
+                                        showAppbar.value,
+                                    child: _PostAppBar(
+                                      subtitle: post.describeTags,
+                                      title: context.t.postCounter(
+                                        index: currentPageIndex + 1,
+                                        total: postsList.length,
                                       ),
-                                      post,
-                                      onShowDetails: expandSheet,
-                                      session: post.serverId,
+                                      swipeMode: activeSwipeMode.value,
+                                      slideshowPlaying: slideshowPlaying.value,
+                                      // Vertical paging owns the axis the
+                                      // dismiss drag would use, so that mode
+                                      // gets an explicit way out instead.
+                                      onClose: isVerticalMode
+                                          ? () =>
+                                                Navigator.of(context).maybePop()
+                                          : null,
+                                      onToggleSwipeMode: toggleSwipeMode,
+                                      onToggleSlideshow: post.content.isVideo
+                                          ? null
+                                          : toggleSlideshow,
                                     ),
                                   ),
                                 ),
                               ),
-                            // Navigation buttons for desktop
-                            if (isLargeScreen && !isVerticalMode)
-                              ..._buildNavigationButtons(
-                                context,
-                                controller,
-                                isVerticalMode,
-                                navListenable: navListenable,
-                                surfaceLanded: surfaceLanded,
-                                isDraggingDismiss: isDraggingDismiss,
-                                fullscreen: fullscreen,
-                              ),
-                          ],
+                              // Bottom toolbox
+                              if (!post.content.isVideo)
+                                Positioned(
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: ListenableBuilder(
+                                    listenable: chromeVisibleListenable,
+                                    builder: (context, child) => ChromeVisibility(
+                                      direction: ChromeHidingDirection.toBottom,
+                                      visible:
+                                          surfaceLanded &&
+                                          !isDraggingDismiss.value &&
+                                          controller
+                                              .overlayShownListenable
+                                              .value &&
+                                          !fullscreen,
+                                      child: PostToolbox(
+                                        key: ValueKey(
+                                          'toolbox_${post.id}_${post.serverId}',
+                                        ),
+                                        post,
+                                        onShowDetails: expandSheet,
+                                        session: post.serverId,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              // Navigation buttons for desktop
+                              if (isLargeScreen && !isVerticalMode)
+                                ..._buildNavigationButtons(
+                                  context,
+                                  controller,
+                                  isVerticalMode,
+                                  navListenable: navListenable,
+                                  surfaceLanded: surfaceLanded,
+                                  isDraggingDismiss: isDraggingDismiss,
+                                  fullscreen: fullscreen,
+                                ),
+                            ],
+                          ),
                         );
                       },
                     ),
@@ -1141,110 +1149,145 @@ class _PostAppBar extends StatelessWidget {
     final chrome = AppMediaChrome.of(context);
     final textTheme = context.theme.textTheme;
     final textScaler = MediaQuery.textScalerOf(context);
-    final titleStyle =
-        context.theme.appBarTheme.titleTextStyle ?? textTheme.titleLarge;
-    final subtitleStyle = textTheme.labelSmall;
+    final titleStyle = textTheme.titleMedium?.copyWith(
+      // The lightest weight the bundle ships: Geist has no thin, and the
+      // counter has to stay quiet over the artwork.
+      fontWeight: AppTypography.regular,
+      color: chrome.foreground,
+    );
+    final subtitleStyle = textTheme.labelSmall?.copyWith(
+      color: chrome.foreground,
+    );
     final titleHeight =
-        textScaler.scale(titleStyle?.fontSize ?? 20) *
-        (titleStyle?.height ?? 1.4);
+        textScaler.scale(titleStyle?.fontSize ?? 16) *
+        (titleStyle?.height ?? 1.5);
     final subtitleHeight =
         textScaler.scale(subtitleStyle?.fontSize ?? 11) *
         (subtitleStyle?.height ?? 1.45);
-    // Size the toolbar from the scaled title and subtitle lines so non-linear
-    // Android 14+ text scalers (which clamp kToolbarHeight to 1x) still give
-    // both lines room without clipping.
-    final toolbarHeight = max(
-      kToolbarHeight,
-      (titleHeight +
-              subtitleHeight +
-              DesignTokens.spacingSm +
-              DesignTokens.spacingXs +
-              DesignTokens.spacingSm)
+    // Every capsule takes the height of the tallest one: a control with its
+    // inset, or the two text lines with theirs, measured from the scaled type
+    // so a large font grows the bar instead of clipping it.
+    final barHeight = max(
+      DesignTokens.controlHeightMin + DesignTokens.spacingXs * 2,
+      (titleHeight + subtitleHeight + DesignTokens.spacingSm * 2)
           .ceilToDouble(),
     );
-    final labelShadows = [Shadow(color: chrome.labelShadow, blurRadius: 4)];
+    final capsule = BorderRadius.all(Radius.circular(barHeight / 2));
+    final viewPadding = MediaQuery.viewPaddingOf(context);
 
-    return Container(
-      padding: const EdgeInsets.only(bottom: DesignTokens.spacingSm),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0.0, 0.72, 1.0],
-          colors: [chrome.scrim, chrome.scrimMid, Colors.transparent],
-        ),
-      ),
-      child: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: chrome.foreground,
-        toolbarHeight: toolbarHeight,
-        // The last action keeps a gap from the screen edge, so its touch
-        // target does not run into the display's curve or the back gesture.
-        actionsPadding: const EdgeInsetsDirectional.only(
-          end: DesignTokens.spacingXs,
-        ),
-        actions: [
-          if (onClose != null)
-            IconButton(
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-              onPressed: onClose,
-              icon: const Icon(Icons.close),
-            ),
-          IconButton(
-            tooltip: swipeMode == SwipeMode.vertical
-                ? context.t.viewer.swipeModeVertical
-                : context.t.viewer.swipeModeHorizontal,
-            onPressed: onToggleSwipeMode,
-            icon: Icon(
-              swipeMode == SwipeMode.vertical
-                  ? Icons.swap_vert
-                  : Icons.swap_horiz,
+    // Each part of the bar is its own capsule of glass, so the artwork shows
+    // between them instead of under one slab. The status bar keeps a short
+    // shade of its own, so the system icons stay legible over bright art.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [chrome.scrim, chrome.scrim.withValues(alpha: 0)],
             ),
           ),
-          if (onToggleSlideshow != null)
-            IconButton(
-              tooltip: slideshowPlaying
-                  ? context.t.viewer.stopSlideshow
-                  : context.t.viewer.startSlideshow,
-              onPressed: onToggleSlideshow,
-              icon: Icon(
-                slideshowPlaying
-                    ? Icons.pause_circle_outline
-                    : Icons.play_circle_outline,
-              ),
-            ),
-        ],
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(
-                top: DesignTokens.spacingSm,
-                bottom: DesignTokens.spacingXs,
-              ),
-              child: Text(
-                title,
-                // The lightest weight the bundle ships: Geist has no thin,
-                // and the query line has to stay quiet under the artwork's
-                // own edges.
-                style: TextStyle(
-                  fontWeight: AppTypography.regular,
-                  shadows: labelShadows,
-                ),
-              ),
-            ),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: subtitleStyle?.copyWith(
-                color: chrome.foreground,
-                shadows: labelShadows,
-              ),
-            ),
-          ],
+          child: SizedBox(height: viewPadding.top + DesignTokens.spacingXs),
         ),
-      ),
+        Padding(
+          padding: EdgeInsets.only(
+            left: viewPadding.left + DesignTokens.spacingSm,
+            right: viewPadding.right + DesignTokens.spacingSm,
+          ),
+          child: IconTheme.merge(
+            data: IconThemeData(color: chrome.foreground),
+            child: Row(
+              children: [
+                MediaGlass(
+                  borderRadius: capsule,
+                  child: SizedBox.square(
+                    dimension: barHeight,
+                    child: Center(child: BackButton(color: chrome.foreground)),
+                  ),
+                ),
+                const SizedBox(width: DesignTokens.spacingSm),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: MediaGlass(
+                      borderRadius: capsule,
+                      child: Container(
+                        height: barHeight,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: DesignTokens.spacingMd,
+                        ),
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, maxLines: 1, style: titleStyle),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: subtitleStyle,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: DesignTokens.spacingSm),
+                MediaGlass(
+                  borderRadius: capsule,
+                  child: Container(
+                    height: barHeight,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: DesignTokens.spacingXs,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (onClose != null)
+                          IconButton(
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).closeButtonTooltip,
+                            onPressed: onClose,
+                            icon: const Icon(Icons.close),
+                          ),
+                        IconButton(
+                          tooltip: swipeMode == SwipeMode.vertical
+                              ? context.t.viewer.swipeModeVertical
+                              : context.t.viewer.swipeModeHorizontal,
+                          onPressed: onToggleSwipeMode,
+                          icon: Icon(
+                            swipeMode == SwipeMode.vertical
+                                ? Icons.swap_vert
+                                : Icons.swap_horiz,
+                          ),
+                        ),
+                        if (onToggleSlideshow != null)
+                          IconButton(
+                            tooltip: slideshowPlaying
+                                ? context.t.viewer.stopSlideshow
+                                : context.t.viewer.startSlideshow,
+                            onPressed: onToggleSlideshow,
+                            icon: Icon(
+                              slideshowPlaying
+                                  ? Icons.pause_circle_outline
+                                  : Icons.play_circle_outline,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

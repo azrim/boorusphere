@@ -14,6 +14,7 @@ import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/utils/extensions/number.dart';
 import 'package:boorusphere/utils/url_validator.dart';
 import 'package:flutter/material.dart';
@@ -61,12 +62,6 @@ class PostRelatedButton extends StatelessWidget {
   }
 }
 
-/// The height of the scrim band the controls sit in: one control row (56 dp, a
-/// 24 dp glyph plus the 16 dp padding each button asks for) with room above it
-/// for the gradient to fade through. The bar grows past this floor when the
-/// row has to wrap, which is what a fixed height used to clip instead.
-const double _kToolboxBandHeight = 86.0;
-
 class PostToolbox extends HookConsumerWidget {
   const PostToolbox(this.post, {super.key, this.onShowDetails, this.session});
 
@@ -96,18 +91,9 @@ class PostToolbox extends HookConsumerWidget {
       return null;
     }, [viewPadding.bottom]);
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [AppMediaChrome.of(context).scrim, Colors.transparent],
-        ),
-      ),
-      constraints: BoxConstraints(
-        minHeight: safePaddingBottom.value + _kToolboxBandHeight,
-      ),
-      alignment: Alignment.bottomRight,
+    // The controls float as one pill of glass at the trailing edge, where the
+    // thumb already finds them; the artwork around it stays uncovered.
+    return Padding(
       // Left/right insets matter in landscape, where a cutout can sit under
       // the trailing button.
       padding: EdgeInsets.only(
@@ -115,24 +101,34 @@ class PostToolbox extends HookConsumerWidget {
         right: viewPadding.right + DesignTokens.spacingSm,
         bottom: safePaddingBottom.value + DesignTokens.spacingSm,
       ),
-      // A wrap, not a row: five controls do not always fit one run in
-      // landscape, and a second run costs nothing in portrait.
-      child: Wrap(
-        alignment: WrapAlignment.end,
-        children: [
-          if (onShowDetails != null)
-            PostDetailsButton(onPressed: onShowDetails!),
-          PostFavoriteButton(
-            key: ValueKey('fav_${post.id}_${post.serverId}'),
-            post: post,
+      child: Align(
+        alignment: Alignment.bottomRight,
+        heightFactor: 1,
+        child: MediaGlass(
+          borderRadius: const BorderRadius.all(
+            Radius.circular(DesignTokens.radiusFull),
           ),
-          PostDownloadButton(
-            key: ValueKey('dl_${post.id}_${post.serverId}'),
-            post: post,
+          // A wrap, not a row: five controls do not always fit one run in
+          // landscape, and a second run costs nothing in portrait.
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              if (onShowDetails != null)
+                PostDetailsButton(onPressed: onShowDetails!),
+              PostFavoriteButton(
+                key: ValueKey('fav_${post.id}_${post.serverId}'),
+                post: post,
+              ),
+              PostDownloadButton(
+                key: ValueKey('dl_${post.id}_${post.serverId}'),
+                post: post,
+              ),
+              if (session != null)
+                PostRelatedButton(post: post, session: session!),
+              PostOpenLinkButton(post: post),
+            ],
           ),
-          if (session != null) PostRelatedButton(post: post, session: session!),
-          PostOpenLinkButton(post: post),
-        ],
+        ),
       ),
     );
   }
