@@ -464,7 +464,11 @@ class HomeContent extends HookConsumerWidget {
                     ),
                   )
                 else
-                  const SliverFillRemaining(child: HomeStatus()),
+                  // A new search has no grid yet; its placeholder keeps the
+                  // grid's own top inset, below the status bar.
+                  const SliverFillRemaining(
+                    child: SafeArea(bottom: false, child: HomeStatus()),
+                  ),
               ],
             ),
           ),

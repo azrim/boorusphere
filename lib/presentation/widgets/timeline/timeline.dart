@@ -915,24 +915,32 @@ class _ThumbnailImage extends ConsumerWidget {
 /// The first page of a search shows this instead of a spinner: the grid is the
 /// answer the reader is waiting for, so the empty screen is filled with its
 /// outline rather than a progress circle floating in the middle of nothing.
+/// Given a bounded height it fills it, so the outline reaches the search bar
+/// instead of stopping halfway down the screen.
 class TimelineSkeleton extends ConsumerWidget {
   const TimelineSkeleton({super.key, this.rows = 3});
 
-  /// How many tile heights of skeleton to draw.
+  /// How many tile heights of skeleton to draw when the height is unbounded.
   final int rows;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final grid = ref.watch(uiSettingStateProvider.select((ui) => ui.grid));
     final scheme = context.colorScheme;
-    final base = context.isLightThemed
-        ? scheme.surfaceContainerHighest
-        : scheme.surfaceContainerHigh;
-    final highlight = context.isLightThemed
-        ? scheme.surfaceContainerLow
-        : scheme.surfaceContainer;
+    // A faint step of the page's own foreground over the page: quiet on every
+    // palette, Midnight's black included, where a block tone would read as a
+    // wall of slabs.
+    final base = Color.alphaBlend(
+      scheme.onSurface.withValues(alpha: 0.06),
+      scheme.surface,
+    );
+    final highlight = Color.alphaBlend(
+      scheme.onSurface.withValues(alpha: 0.12),
+      scheme.surface,
+    );
     const ratios = [0.72, 1.0, 1.35, 0.85, 1.15, 0.95];
     const inset = DesignTokens.spacingMd;
+    const gutter = DesignTokens.spacingSm;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -942,29 +950,40 @@ class TimelineSkeleton extends ConsumerWidget {
         // the whole first screen on load.
         final width = constraints.maxWidth - inset * 2;
         final columns = ((width / 200).round() + grid).clamp(1, 100).toInt();
+        final tileWidth = (width - gutter * (columns - 1)) / columns;
+        // Enough tiles that the shortest column still runs past the bottom
+        // edge; the grid is clipped there rather than ending in mid-air.
+        final perColumn = constraints.hasBoundedHeight
+            ? (constraints.maxHeight / (tileWidth / 1.35 + gutter)).ceil() + 1
+            : rows;
 
-        return MasonryGridView.count(
-          crossAxisCount: columns,
-          mainAxisSpacing: DesignTokens.spacingSm,
-          crossAxisSpacing: DesignTokens.spacingSm,
-          padding: const EdgeInsets.all(inset),
-          physics: const NeverScrollableScrollPhysics(),
-          shrinkWrap: true,
-          itemCount: columns * rows,
-          itemBuilder: (context, index) => AspectRatio(
-            aspectRatio: ratios[index % ratios.length],
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-              child: Shimmer.fromColors(
-                baseColor: base,
-                highlightColor: highlight,
-                period: AppMotion.durationShimmer,
-                enabled: !context.reducedMotion,
-                // The child is only the surface the gradient is painted onto,
-                // so it takes the shimmer's own base tone. A black here would
-                // show through as solid slabs whenever reduced motion switches
-                // the shimmer off.
-                child: ColoredBox(color: base),
+        // One sweep across the whole grid rather than one per tile, so the
+        // light travels over the page the way it would over a single surface.
+        return ClipRect(
+          child: Shimmer.fromColors(
+            baseColor: base,
+            highlightColor: highlight,
+            period: AppMotion.durationShimmer,
+            enabled: !context.reducedMotion,
+            child: MasonryGridView.count(
+              crossAxisCount: columns,
+              mainAxisSpacing: gutter,
+              crossAxisSpacing: gutter,
+              padding: const EdgeInsets.all(inset),
+              physics: const NeverScrollableScrollPhysics(),
+              shrinkWrap: !constraints.hasBoundedHeight,
+              itemCount: columns * perColumn,
+              itemBuilder: (context, index) => AspectRatio(
+                aspectRatio: ratios[index % ratios.length],
+                // The tile only gives the sweep its shape, so it paints the
+                // sweep's own base tone: with reduced motion the sweep is off
+                // and this is what stays on screen.
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: base,
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                  ),
+                ),
               ),
             ),
           ),
