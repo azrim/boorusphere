@@ -380,6 +380,18 @@ class _ThumbnailCard extends HookConsumerWidget {
                               ),
                             ),
                           ),
+                          // Top-right corner: the score, across the tile from
+                          // the rating tab.
+                          Positioned(
+                            top: DesignTokens.spacingXs,
+                            right: DesignTokens.spacingXs,
+                            child: IgnorePointer(
+                              child: _ScorePlacard(
+                                post: post,
+                                scale: overlayScale,
+                              ),
+                            ),
+                          ),
                           // Bottom: the top tag pinned left when the tile has
                           // room for it, the facts placard pinned right.
                           Positioned(
@@ -682,10 +694,41 @@ class _RatingTab extends StatelessWidget {
   }
 }
 
-/// Bottom-right: the post's facts on one placard, in the order they are
-/// asked about: the score when the board reports one, the file format (led by
-/// a play glyph when the post moves), and the original size when the tile is
-/// wide enough to hold it. Hidden when none is known.
+/// Top-right corner: the score on a placard of its own. A board that reports
+/// no score leaves the corner empty rather than showing a zero, and the file
+/// facts below never move to fill it.
+class _ScorePlacard extends StatelessWidget {
+  const _ScorePlacard({required this.post, required this.scale});
+
+  final Post post;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    if (post.score == 0) return const SizedBox.shrink();
+    return _Placard(
+      scale: scale,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded),
+          SizedBox(width: 2 * scale),
+          Text(
+            compactCount(post.score),
+            textScaler: TextScaler.noScaling,
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom-right: the file's facts on one placard: the format (led by a play
+/// glyph when the post moves), and the original size when the tile is wide
+/// enough to hold it. Hidden when neither is known.
 class _FactsPlacard extends StatelessWidget {
   const _FactsPlacard({
     required this.post,
@@ -702,10 +745,8 @@ class _FactsPlacard extends StatelessWidget {
     final ext = post.originalFile.fileExt.toUpperCase();
     final content = post.originalFile.asContent();
     final moves = content.isVideo || content.isGif;
-    final hasScore = post.score != 0;
     final hasSize = withSize && post.width > 0 && post.height > 0;
 
-    final score = hasScore ? compactCount(post.score) : null;
     final size = hasSize ? '${post.width}×${post.height}' : null;
     const separator = ' · ';
     final style = _overlayLabelStyle(context, scale).copyWith(
@@ -714,9 +755,8 @@ class _FactsPlacard extends StatelessWidget {
     );
 
     // A fact that cannot fit whole is left out rather than cut: a "1280×…"
-    // tells nothing. The size goes first, being asked about last, then the
-    // score; the format stays, and only it is ever ellipsised, on a tile too
-    // narrow for anything else.
+    // tells nothing. The size goes first; the format stays, and only it is
+    // ever ellipsised, on a tile too narrow for anything else.
     return LayoutBuilder(
       builder: (context, constraints) {
         final glyph = 14 * scale;
@@ -733,42 +773,23 @@ class _FactsPlacard extends StatelessWidget {
         }
 
         final format = ext.isEmpty ? null : ext;
-        bool fits(String? score, String? size) {
-          final shown = [?score, ?format, ?size];
+        bool fits(String? size) {
+          final shown = [?format, ?size];
           if (shown.isEmpty) return true;
           final needed =
               widthOf(shown.join(separator)) +
-              (score != null ? glyph : 0) +
               (moves && format != null ? glyph : 0) +
               14 * scale;
           return needed <= constraints.maxWidth;
         }
 
-        final (String?, String?) shown;
-        if (fits(score, size)) {
-          shown = (score, size);
-        } else if (fits(score, null)) {
-          shown = (score, null);
-        } else if (format != null) {
-          shown = (null, null);
-        } else {
-          shown = (score, null);
-        }
-        final (scoreShown, sizeShown) = shown;
-        if (scoreShown == null && format == null && sizeShown == null) {
+        final sizeShown = fits(size) ? size : null;
+        if (format == null && sizeShown == null) {
           return const SizedBox.shrink();
         }
 
         final gap = SizedBox(width: 2 * scale);
         final facts = <List<Widget>>[
-          if (scoreShown != null)
-            [
-              const Icon(Icons.star_rounded),
-              gap,
-              Flexible(
-                child: Text(scoreShown, textScaler: TextScaler.noScaling),
-              ),
-            ],
           if (format != null)
             [
               if (moves) ...[const Icon(Icons.play_arrow_rounded), gap],
