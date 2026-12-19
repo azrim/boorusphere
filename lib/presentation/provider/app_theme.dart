@@ -246,6 +246,25 @@ ThemeData _createThemeData(
         borderRadius: BorderRadius.circular(DesignTokens.radiusXl),
       ),
     ),
+    // A switch takes roles that hold contrast in every palette. Off, its
+    // outline and thumb take the muted text tone: a palette's emphasis rule
+    // can be the very tone of the track, and then the switch draws nothing.
+    // On, the thumb takes the page tone, a dark of the theme's own, rather
+    // than the pure black a light accent's label falls back to. The colours
+    // are maps rather than callbacks, so two builds of one palette compare
+    // equal and an unrelated rebuild does not restart the theme cross-fade.
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty<Color?>.fromMap({
+        WidgetState.disabled: null,
+        WidgetState.selected: colorScheme.surface,
+        WidgetState.any: colorScheme.onSurfaceVariant,
+      }),
+      trackOutlineColor: WidgetStateProperty<Color?>.fromMap({
+        WidgetState.disabled: null,
+        WidgetState.selected: null,
+        WidgetState.any: colorScheme.onSurfaceVariant,
+      }),
+    ),
     // One type scale for every row: a 16 sp title over a 12 sp muted
     // description, so settings, server lists and drawers read the same.
     listTileTheme: origin.listTileTheme.copyWith(
