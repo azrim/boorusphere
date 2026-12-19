@@ -211,7 +211,7 @@
     "download": "Download ${version}",
     "available": "Update available: ${version}",
     "preparing": "Preparing for update...",
-    "on_latest": "You're on latest version",
+    "on_latest": "You're on the latest version",
     "on_new_version": "New version is available",
     "install": "Install update",
     "progress": "Downloading: ${progress}%"

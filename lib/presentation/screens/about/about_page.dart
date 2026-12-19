@@ -82,21 +82,31 @@ class AboutPage extends ConsumerWidget {
               ),
               // A manual re-check has to look like one: keep the button in
               // its loading state instead of holding the previous answer.
+              // Being current is a status, so it reads as quiet text that
+              // still re-checks on tap; only an available update or a failed
+              // check asks for action with a filled button.
               appVersions.when(
                 skipLoadingOnRefresh: false,
                 data: (data) {
                   return data.latest.isNewerThan(data.current)
                       ? _Updater(data.latest)
-                      : FilledButton.icon(
+                      : TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                context.colorScheme.onSurfaceVariant,
+                          ),
                           onPressed: () {
                             ref.invalidate(appVersionsStateProvider);
                           },
-                          icon: const Icon(Icons.done),
+                          icon: const Icon(
+                            Icons.done,
+                            size: DesignTokens.iconInline,
+                          ),
                           label: Text(context.t.updater.onLatest),
                         );
                 },
                 loading: () {
-                  return FilledButton.icon(
+                  return TextButton.icon(
                     onPressed: null,
                     icon: const SizedBox.square(
                       dimension: DesignTokens.iconAction,
