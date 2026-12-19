@@ -34,16 +34,10 @@ List<double> _saturation(double s) {
 
 /// A pane of frosted glass laid over artwork: the post viewer's bars.
 ///
-/// The pane blurs and saturates what is behind it, takes the
-/// [AppMediaChrome.glass] tint, and catches light along its rim. With blur
-/// turned off in the settings it falls back to the solid scrim tint, so a
-/// label keeps the same contrast either way.
-///
-/// The glass is a layer of its own beneath [child], so the backdrop filter
-/// never carries the controls' own layers. Panes under one [BackdropGroup]
-/// share a single read of the screen behind them: one copy of the backdrop
-/// per frame instead of one per pane, and no pane reads a copy another pane is
-/// still writing, which some GPU drivers render as seams and specks.
+/// The pane takes the [AppMediaChrome.glass] tint, dark in every theme, since
+/// what sits on it is the chrome's light foreground. With blur turned off in
+/// the settings it falls back to the solid scrim tint, so a label keeps the
+/// same contrast either way.
 class MediaGlass extends ConsumerWidget {
   const MediaGlass({
     super.key,
@@ -60,38 +54,146 @@ class MediaGlass extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final chrome = AppMediaChrome.of(context);
     final blur = ref.watch(uiSettingStateProvider.select((ui) => ui.blur));
+    return GlassPane(
+      blur: blur,
+      tint: blur ? chrome.glass : chrome.scrim,
+      rim: chrome.glassRim,
+      rimLow: chrome.glassRimLow,
+      sheen: chrome.glassSheen,
+      borderRadius: borderRadius,
+      child: child,
+    );
+  }
+}
 
+/// How much of the page tone a [SurfaceGlass] keeps: enough that the theme's
+/// own text reads at 6:1 or better over white or black artwork, light enough
+/// that the colour behind still shows through.
+const double _kSurfaceGlassAlpha = 0.76;
+
+/// A pane of frosted glass in the page's own tone: the app's chrome that
+/// floats over the grid (the search bar, the post menu).
+///
+/// The tint is [ColorScheme.surface], so the theme's text and icons sit on it
+/// as they do on the page. The rim follows [ColorScheme.onSurface]: a light
+/// edge on a dark page, a faint dark edge on a light one. With blur turned
+/// off the pane is the solid page tone.
+class SurfaceGlass extends ConsumerWidget {
+  const SurfaceGlass({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(
+      Radius.circular(DesignTokens.radiusXl),
+    ),
+  });
+
+  final Widget child;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final blur = ref.watch(uiSettingStateProvider.select((ui) => ui.blur));
+    return GlassPane(
+      blur: blur,
+      tint: blur
+          ? scheme.surface.withValues(alpha: _kSurfaceGlassAlpha)
+          : scheme.surface,
+      rim: scheme.onSurface.withValues(alpha: dark ? 0.24 : 0.14),
+      rimLow: scheme.onSurface.withValues(alpha: dark ? 0.06 : 0.08),
+      sheen: dark
+          ? scheme.onSurface.withValues(alpha: 0.06)
+          : scheme.surface.withValues(alpha: 0.5),
+      borderRadius: borderRadius,
+      child: child,
+    );
+  }
+}
+
+/// The glass itself: a backdrop that blurs and saturates what is behind it,
+/// a [tint] over that, and a rim that catches light.
+///
+/// The glass is a layer of its own beneath [child], so the backdrop filter
+/// never carries the controls' own layers. Panes under one [BackdropGroup]
+/// share a single read of the screen behind them: one copy of the backdrop
+/// per frame instead of one per pane, and no pane reads a copy another pane is
+/// still writing, which some GPU drivers render as seams and specks.
+class GlassPane extends StatelessWidget {
+  const GlassPane({
+    super.key,
+    required this.child,
+    required this.blur,
+    required this.tint,
+    required this.rim,
+    required this.rimLow,
+    required this.sheen,
+    required this.borderRadius,
+  });
+
+  final Widget child;
+  final bool blur;
+  final Color tint;
+  final Color rim;
+  final Color rimLow;
+  final Color sheen;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
     final pane = CustomPaint(
       foregroundPainter: MediaGlassRim(
         borderRadius: borderRadius,
-        rim: chrome.glassRim,
-        rimLow: chrome.glassRimLow,
-        sheen: chrome.glassSheen,
+        rim: rim,
+        rimLow: rimLow,
+        sheen: sheen,
       ),
-      child: ColoredBox(color: blur ? chrome.glass : chrome.scrim),
+      child: ColoredBox(color: tint),
     );
 
-    return Stack(
+    final grouped = BackdropGroup.of(context) != null;
+    final Widget backdrop = switch ((blur, grouped)) {
+      (false, _) => pane,
+      (true, true) => BackdropFilter.grouped(
+        filter: _kGlassFilter,
+        child: pane,
+      ),
+      // A pane alone forms its own group and gives it a second, hidden
+      // member: a one-pixel read under the tint at the pane's centre. A group
+      // of one takes a per-pane blur path that the same drivers render with
+      // diagonal seams; a group of two blurs the shared backdrop once.
+      (true, false) => Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: SizedBox.square(
+              dimension: 1,
+              child: ClipRect(
+                child: BackdropFilter.grouped(
+                  filter: _kGlassFilter,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+          BackdropFilter.grouped(filter: _kGlassFilter, child: pane),
+        ],
+      ),
+    };
+
+    final glass = Stack(
       children: [
         Positioned.fill(
           child: ClipRRect(
             clipper: _GlassClipper(borderRadius),
-            child: switch ((blur, BackdropGroup.of(context) != null)) {
-              (false, _) => pane,
-              (true, true) => BackdropFilter.grouped(
-                filter: _kGlassFilter,
-                child: pane,
-              ),
-              (true, false) => BackdropFilter(
-                filter: _kGlassFilter,
-                child: pane,
-              ),
-            },
+            child: backdrop,
           ),
         ),
         child,
       ],
     );
+    if (!blur || grouped) return glass;
+    return BackdropGroup(child: glass);
   }
 }
 

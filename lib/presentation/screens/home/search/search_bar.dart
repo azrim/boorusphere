@@ -7,21 +7,21 @@ import 'package:boorusphere/presentation/screens/home/search/search_bar_controll
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
-import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/booru_rating.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
-import 'package:boorusphere/presentation/widgets/blur_backdrop.dart';
 import 'package:boorusphere/presentation/widgets/favicon.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/settings_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-/// Backdrop blur radius of the bar. The grid scrolls under it, so the bar
-/// is a glass surface: strong enough to settle the field against art, light
-/// enough that the art still reads through.
-const double _kBarBlur = 20;
+/// Height of the bar's capsule: a step taller than its 48 dp controls, so the
+/// capsule reads as a surface the controls sit in rather than a strip around
+/// them.
+const double _kBarHeight =
+    DesignTokens.controlHeightMin + DesignTokens.spacingSm;
 
 class HomeSearchBar extends HookConsumerWidget {
   const HomeSearchBar({super.key});
@@ -41,72 +41,48 @@ class HomeSearchBar extends HookConsumerWidget {
     final rating = ref.watch(
       serverSettingStateProvider.select((it) => it.searchRating),
     );
-    // Same switch that gates the details sheet blur: with it off the bar
-    // stays opaque, which is also the cheaper path on slow devices.
-    final enableBlur = ref.watch(
-      uiSettingStateProvider.select((ui) => ui.blur),
-    );
-    final scheme = context.colorScheme;
-    final flat = AppSurfacePolicy.of(context).flat;
-
     return RepaintBoundary(
       child: _MeasureSize(
         onChange: (size) => height.value = size.height,
-        child: BlurBackdrop(
-          blur: enableBlur,
-          sigmaX: _kBarBlur,
-          sigmaY: _kBarBlur,
-          child: Container(
-            // The bar closes on its own tone and blur; a line along the top
-            // edge drew a seam across the artwork for no structural gain.
-            color: enableBlur
-                ? context.colorScheme.surface.withValues(alpha: 0.72)
-                : context.theme.scaffoldBackgroundColor,
-            // No maintained bottom padding: when the IME is up the bar should
-            // sit on the keyboard instead of keeping the nav-bar gap above it.
-            // The transparent Material is what controls painted straight on the
-            // bar draw their ink on: the bar paints its own background above
-            // the scaffold's Material, so without it those taps would be silent.
-            child: SafeArea(
-              top: false,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedSize(
-                      duration: context.motionDuration(AppMotion.durationMicro),
-                      curve: AppMotion.curveEnter,
-                      alignment: Alignment.bottomCenter,
-                      child: searchBar.isOpen
-                          ? const _OptionBar()
-                          : const SizedBox(width: double.infinity),
+        // The grid runs to the screen's edge and the field floats on it as a
+        // capsule of glass, the same material as the viewer's chrome. No
+        // maintained bottom padding: when the IME is up the bar sits on the
+        // keyboard instead of keeping the nav-bar gap. The transparent
+        // Material is what the option row's controls draw their ink on.
+        child: SafeArea(
+          top: false,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: context.motionDuration(AppMotion.durationMicro),
+                  curve: AppMotion.curveEnter,
+                  alignment: Alignment.bottomCenter,
+                  child: searchBar.isOpen
+                      ? const _OptionBar()
+                      : const SizedBox(width: double.infinity),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(DesignTokens.spacingSm),
+                  child: SurfaceGlass(
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(DesignTokens.radiusFull),
                     ),
-                    // The fill belongs to a Material rather than a painted
-                    // Container: a decoration above the ink surface would hide
-                    // every ripple in the row.
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(
-                        DesignTokens.spacingMd,
-                        DesignTokens.spacingMd - DesignTokens.spacingXs,
-                        DesignTokens.spacingMd,
-                        DesignTokens.spacingMd - DesignTokens.spacingXs,
-                      ),
-                      child: Material(
-                        // Midnight keeps the bar on the page tone; a hairline
-                        // is the boundary instead of a grey slab.
-                        color: flat
-                            ? scheme.surface
-                            : scheme.surfaceContainerHighest,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            DesignTokens.radiusLg,
-                          ),
-                          side: flat
-                              ? BorderSide(color: scheme.outlineVariant)
-                              : BorderSide.none,
+                    // The ink surface is transparent and clipped to the
+                    // capsule, so the row's ripples stay inside the glass.
+                    child: Material(
+                      type: MaterialType.transparency,
+                      shape: const StadiumBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: _kBarHeight,
                         ),
-                        clipBehavior: Clip.antiAlias,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: DesignTokens.spacingXs,
+                        ),
                         child: Row(
                           children: [
                             const _LeadingButton(),
@@ -130,9 +106,9 @@ class HomeSearchBar extends HookConsumerWidget {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
