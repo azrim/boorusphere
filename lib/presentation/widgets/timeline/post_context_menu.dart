@@ -1,10 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:boorusphere/presentation/theme/app_motion.dart';
-import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:flutter/material.dart';
 
 /// Actions offered by the long-press context menu on a timeline card.
@@ -30,10 +29,9 @@ class PostContextMenuEntry {
 const double _kCardRadius = DesignTokens.radiusXl;
 const double _kCardMaxWidth = 232;
 const double _kIconSize = 20;
-const double _kBackdropBlur = 11;
 const double _kBackdropOpacity = 0.16;
 
-/// Shows the post context menu as a floating card over a blurred,
+/// Shows the post context menu as a floating card of glass over a dimmed,
 /// tap-to-dismiss backdrop, resolving to the tapped action (or `null` when
 /// dismissed).
 Future<PostContextMenuAction?> showPostContextMenu(
@@ -114,6 +112,7 @@ class _ContextMenuRoute extends PopupRoute<PostContextMenuAction> {
     return themes.wrap(
       _ContextMenuView(
         animation: animation,
+        fade: _fade,
         groups: groups,
         position: position,
       ),
@@ -127,12 +126,10 @@ class _ContextMenuRoute extends PopupRoute<PostContextMenuAction> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    return AnimatedBuilder(
-      animation: _fade,
-      builder: (context, inner) =>
-          Opacity(opacity: _fade.value.clamp(0.0, 1.0), child: inner),
-      child: child,
-    );
+    // The view fades its own parts with [_fade]: an opacity layer over the
+    // whole route would hide the screen from the card's glass until the
+    // fade ended.
+    return child;
   }
 }
 
@@ -141,11 +138,16 @@ double _clamp01(double value) => value < 0 ? 0 : (value > 1 ? 1 : value);
 class _ContextMenuView extends StatefulWidget {
   const _ContextMenuView({
     required this.animation,
+    required this.fade,
     required this.groups,
     this.position,
   });
 
   final Animation<double> animation;
+
+  /// The route's fade, shared by the dim behind the card and the card's
+  /// glass.
+  final Animation<double> fade;
   final List<List<PostContextMenuEntry>> groups;
   final Offset? position;
 
@@ -206,7 +208,10 @@ class _ContextMenuViewState extends State<_ContextMenuView> {
     return Stack(
       children: [
         Positioned.fill(
-          child: _MenuBackdrop(onTap: () => Navigator.of(context).pop()),
+          child: _MenuBackdrop(
+            fade: widget.fade,
+            onTap: () => Navigator.of(context).pop(),
+          ),
         ),
         Positioned.fill(
           child: CustomSingleChildLayout(
@@ -230,6 +235,7 @@ class _ContextMenuViewState extends State<_ContextMenuView> {
               },
               child: _MenuCard(
                 animation: widget.animation,
+                fade: widget.fade,
                 groups: widget.groups,
               ),
             ),
@@ -241,8 +247,9 @@ class _ContextMenuViewState extends State<_ContextMenuView> {
 }
 
 class _MenuBackdrop extends StatelessWidget {
-  const _MenuBackdrop({required this.onTap});
+  const _MenuBackdrop({required this.fade, required this.onTap});
 
+  final Animation<double> fade;
   final VoidCallback onTap;
 
   @override
@@ -251,11 +258,11 @@ class _MenuBackdrop extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: _kBackdropBlur,
-          sigmaY: _kBackdropBlur,
-        ),
+      // The page stays sharp behind a light dim: the card's own glass is what
+      // sets it apart, and a second, screen-wide blur would leave the glass
+      // nothing to show through.
+      child: FadeTransition(
+        opacity: fade,
         child: ColoredBox(color: scrim.withValues(alpha: _kBackdropOpacity)),
       ),
     );
@@ -304,9 +311,14 @@ class _MenuLayout extends SingleChildLayoutDelegate {
 }
 
 class _MenuCard extends StatefulWidget {
-  const _MenuCard({required this.animation, required this.groups});
+  const _MenuCard({
+    required this.animation,
+    required this.fade,
+    required this.groups,
+  });
 
   final Animation<double> animation;
+  final Animation<double> fade;
   final List<List<PostContextMenuEntry>> groups;
 
   @override
@@ -343,7 +355,6 @@ class _MenuCardState extends State<_MenuCard> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final flat = AppSurfacePolicy.of(context).flat;
     final width = math.min(
       context.mqSize.width - DesignTokens.spacingXl,
       _kCardMaxWidth,
@@ -379,39 +390,21 @@ class _MenuCardState extends State<_MenuCard> {
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
+      // The card is glass in the page's tone: its rim, not a drop shadow,
+      // lifts it off the grid, since a shadow under a translucent card would
+      // show through it as a smudge.
+      child: AnimatedBuilder(
+        animation: widget.fade,
+        builder: (context, content) => SurfaceGlass(
           borderRadius: BorderRadius.circular(_kCardRadius),
-          boxShadow: [
-            BoxShadow(
-              color: DesignTokens.shadowColor(scheme),
-              blurRadius: 40,
-              offset: const Offset(0, 20),
-            ),
-          ],
+          opacity: widget.fade.value,
+          child: content!,
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(_kCardRadius),
-          child: Container(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(_kCardRadius),
-              border: flat
-                  ? Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.4),
-                    )
-                  : null,
-            ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Padding(
-                padding: const EdgeInsets.all(DesignTokens.spacingXs),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: children,
-                ),
-              ),
-            ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.all(DesignTokens.spacingXs),
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
           ),
         ),
       ),

@@ -1,7 +1,10 @@
+import 'package:boorusphere/data/repository/setting/user_setting_repo.dart';
+import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/widgets/timeline/post_context_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 const _groups = [
   [
@@ -31,17 +34,24 @@ const _groups = [
 ];
 
 Widget _host({bool reducedMotion = false, Offset? position}) {
-  return MaterialApp(
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
-      child: child!,
-    ),
-    home: Center(
-      child: Builder(
-        builder: (context) => TextButton(
-          onPressed: () =>
-              showPostContextMenu(context, groups: _groups, position: position),
-          child: const Text('open'),
+  // The card's glass reads the blur setting.
+  return ProviderScope(
+    overrides: [settingsRepoProvider.overrideWithValue(UserSettingsRepo(null))],
+    child: MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
+        child: child!,
+      ),
+      home: Center(
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showPostContextMenu(
+              context,
+              groups: _groups,
+              position: position,
+            ),
+            child: const Text('open'),
+          ),
         ),
       ),
     ),

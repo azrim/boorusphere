@@ -16,10 +16,19 @@ const double _kGlassSaturation = 1.4;
 
 /// One filter for every pane: saturate, then blur. Built once so the engine
 /// can reuse it rather than allocate a filter per frame of a chrome transition.
-final ImageFilter _kGlassFilter = ImageFilter.compose(
-  outer: ImageFilter.blur(sigmaX: _kGlassBlur, sigmaY: _kGlassBlur),
-  inner: ColorFilter.matrix(_saturation(_kGlassSaturation)),
-);
+final ImageFilter _kGlassFilter = _glassFilter(1);
+
+/// The glass filter at [strength], from 0 (clear) to 1 (full frost), so a
+/// pane that fades thins its blur along with its tint.
+ImageFilter _glassFilter(double strength) {
+  final sigma = _kGlassBlur * strength;
+  return ImageFilter.compose(
+    outer: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+    inner: ColorFilter.matrix(
+      _saturation(1 + (_kGlassSaturation - 1) * strength),
+    ),
+  );
+}
 
 List<double> _saturation(double s) {
   const r = 0.2126, g = 0.7152, b = 0.0722;
@@ -85,10 +94,14 @@ class SurfaceGlass extends ConsumerWidget {
     this.borderRadius = const BorderRadius.all(
       Radius.circular(DesignTokens.radiusXl),
     ),
+    this.opacity = 1,
   });
 
   final Widget child;
   final BorderRadius borderRadius;
+
+  /// See [GlassPane.opacity].
+  final double opacity;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,6 +119,7 @@ class SurfaceGlass extends ConsumerWidget {
           ? scheme.onSurface.withValues(alpha: 0.06)
           : scheme.surface.withValues(alpha: 0.5),
       borderRadius: borderRadius,
+      opacity: opacity,
       child: child,
     );
   }
@@ -129,6 +143,7 @@ class GlassPane extends StatelessWidget {
     required this.rimLow,
     required this.sheen,
     required this.borderRadius,
+    this.opacity = 1,
   });
 
   final Widget child;
@@ -139,25 +154,36 @@ class GlassPane extends StatelessWidget {
   final Color sheen;
   final BorderRadius borderRadius;
 
+  /// How present the pane is, from 0 (gone) to 1. The pane fades by thinning
+  /// its own blur, tint and rim while [child] fades on a layer of its own.
+  /// Glass must never sit under an [Opacity]: a backdrop filter inside an
+  /// opacity layer reads that empty layer instead of the screen, so the pane
+  /// shows as bare tint until the fade ends and then frosts all at once.
+  final double opacity;
+
   @override
   Widget build(BuildContext context) {
+    final presence = opacity.clamp(0.0, 1.0);
+    final full = presence == 1;
+    Color fade(Color color) =>
+        full ? color : color.withValues(alpha: color.a * presence);
+
     final pane = CustomPaint(
       foregroundPainter: MediaGlassRim(
         borderRadius: borderRadius,
-        rim: rim,
-        rimLow: rimLow,
-        sheen: sheen,
+        rim: fade(rim),
+        rimLow: fade(rimLow),
+        sheen: fade(sheen),
       ),
-      child: ColoredBox(color: tint),
+      child: ColoredBox(color: fade(tint)),
     );
 
+    final frosted = blur && presence > 0;
+    final filter = full ? _kGlassFilter : _glassFilter(presence);
     final grouped = BackdropGroup.of(context) != null;
-    final Widget backdrop = switch ((blur, grouped)) {
+    final Widget backdrop = switch ((frosted, grouped)) {
       (false, _) => pane,
-      (true, true) => BackdropFilter.grouped(
-        filter: _kGlassFilter,
-        child: pane,
-      ),
+      (true, true) => BackdropFilter.grouped(filter: filter, child: pane),
       // A pane alone forms its own group and gives it a second, hidden
       // member: a one-pixel read under the tint at the pane's centre. A group
       // of one takes a per-pane blur path that the same drivers render with
@@ -170,13 +196,13 @@ class GlassPane extends StatelessWidget {
               dimension: 1,
               child: ClipRect(
                 child: BackdropFilter.grouped(
-                  filter: _kGlassFilter,
+                  filter: filter,
                   child: const SizedBox.expand(),
                 ),
               ),
             ),
           ),
-          BackdropFilter.grouped(filter: _kGlassFilter, child: pane),
+          BackdropFilter.grouped(filter: filter, child: pane),
         ],
       ),
     };
@@ -189,10 +215,10 @@ class GlassPane extends StatelessWidget {
             child: backdrop,
           ),
         ),
-        child,
+        if (full) child else Opacity(opacity: presence, child: child),
       ],
     );
-    if (!blur || grouped) return glass;
+    if (!frosted || grouped) return glass;
     return BackdropGroup(child: glass);
   }
 }
