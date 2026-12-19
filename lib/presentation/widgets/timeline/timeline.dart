@@ -399,36 +399,10 @@ class _ThumbnailCard extends HookConsumerWidget {
                             right: DesignTokens.spacingXs,
                             bottom: DesignTokens.spacingXs,
                             child: IgnorePointer(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.bottomLeft,
-                                      child: showBottomOverlays
-                                          ? _TagChip(
-                                              post: post,
-                                              scale: overlayScale,
-                                            )
-                                          : const SizedBox.shrink(),
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width:
-                                        DesignTokens.spacingXs * overlayScale,
-                                  ),
-                                  Flexible(
-                                    flex: 2,
-                                    child: Align(
-                                      alignment: Alignment.bottomRight,
-                                      child: _FactsPlacard(
-                                        post: post,
-                                        scale: overlayScale,
-                                        withSize: showBottomOverlays,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              child: _BottomPlacards(
+                                post: post,
+                                scale: overlayScale,
+                                roomy: showBottomOverlays,
                               ),
                             ),
                           ),
@@ -726,41 +700,43 @@ class _ScorePlacard extends StatelessWidget {
   }
 }
 
-/// Bottom-right: the file's facts on one placard: the format (led by a play
-/// glyph when the post moves), and the original size when the tile is wide
-/// enough to hold it. Hidden when neither is known.
-class _FactsPlacard extends StatelessWidget {
-  const _FactsPlacard({
+/// Bottom edge: the top tag pinned left and the file's facts pinned right,
+/// measured together so each is shown whole or not at all: a "fushi…" or a
+/// "1280×…" tells nothing. The format always stays; when the row runs short
+/// the size goes first, being asked about last, and then the tag.
+class _BottomPlacards extends StatelessWidget {
+  const _BottomPlacards({
     required this.post,
     required this.scale,
-    required this.withSize,
+    required this.roomy,
   });
 
   final Post post;
   final double scale;
-  final bool withSize;
+
+  /// Whether the tile is large enough to offer the tag and the size at all.
+  final bool roomy;
+
+  static const _separator = ' · ';
 
   @override
   Widget build(BuildContext context) {
     final ext = post.originalFile.fileExt.toUpperCase();
+    final format = ext.isEmpty ? null : ext;
     final content = post.originalFile.asContent();
-    final moves = content.isVideo || content.isGif;
-    final hasSize = withSize && post.width > 0 && post.height > 0;
-
-    final size = hasSize ? '${post.width}×${post.height}' : null;
-    const separator = ' · ';
+    final moves = format != null && (content.isVideo || content.isGif);
+    final tag = roomy ? _topTagOf(post) : null;
+    final size = roomy && post.width > 0 && post.height > 0
+        ? '${post.width}×${post.height}'
+        : null;
     final style = _overlayLabelStyle(context, scale).copyWith(
       fontWeight: FontWeight.w600,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
-    // A fact that cannot fit whole is left out rather than cut: a "1280×…"
-    // tells nothing. The size goes first; the format stays, and only it is
-    // ever ellipsised, on a tile too narrow for anything else.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final glyph = 14 * scale;
-        double widthOf(String text) {
+        double textWidth(String text) {
           final painter = TextPainter(
             text: TextSpan(text: text, style: style),
             textDirection: TextDirection.ltr,
@@ -772,72 +748,90 @@ class _FactsPlacard extends StatelessWidget {
           return width;
         }
 
-        final format = ext.isEmpty ? null : ext;
-        bool fits(String? size) {
-          final shown = [?format, ?size];
-          if (shown.isEmpty) return true;
+        // A placard is its label plus 7 dp of padding a side; the play glyph
+        // and its gap add 14 dp more.
+        final padding = 14 * scale;
+        final gap = DesignTokens.spacingXs * scale;
+        double factsWidth(bool withSize) {
+          final shown = [?format, if (withSize) ?size];
+          if (shown.isEmpty) return 0;
+          return textWidth(shown.join(_separator)) +
+              (moves ? 14 * scale : 0) +
+              padding;
+        }
+
+        final tagWidth = tag == null ? 0.0 : textWidth(tag) + padding;
+        bool fits(bool withTag, bool withSize) {
+          final facts = factsWidth(withSize);
+          final both = withTag && facts > 0;
           final needed =
-              widthOf(shown.join(separator)) +
-              (moves && format != null ? glyph : 0) +
-              14 * scale;
+              (withTag ? tagWidth : 0) + facts + (both ? gap : 0) + 1;
           return needed <= constraints.maxWidth;
         }
 
-        final sizeShown = fits(size) ? size : null;
-        if (format == null && sizeShown == null) {
+        final hasTag = tag != null;
+        final hasSize = size != null;
+        final (showTag, showSize) = switch (null) {
+          _ when fits(hasTag, hasSize) => (hasTag, hasSize),
+          _ when hasTag && fits(true, false) => (true, false),
+          _ when hasSize && fits(false, true) => (false, true),
+          _ => (false, false),
+        };
+        if (!showTag && format == null && !showSize) {
           return const SizedBox.shrink();
         }
 
-        final gap = SizedBox(width: 2 * scale);
+        final gapBox = SizedBox(width: 2 * scale);
         final facts = <List<Widget>>[
           if (format != null)
             [
-              if (moves) ...[const Icon(Icons.play_arrow_rounded), gap],
+              if (moves) ...[const Icon(Icons.play_arrow_rounded), gapBox],
               Flexible(child: Text(format, textScaler: TextScaler.noScaling)),
             ],
-          if (sizeShown != null)
-            [Text(sizeShown, textScaler: TextScaler.noScaling)],
+          if (showSize) [Text(size!, textScaler: TextScaler.noScaling)],
         ];
 
-        return _Placard(
-          scale: scale,
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, fact) in facts.indexed) ...[
-                  if (i > 0)
-                    const Text(separator, textScaler: TextScaler.noScaling),
-                  ...fact,
-                ],
-              ],
-            ),
-          ),
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (showTag)
+              _Placard(
+                scale: scale,
+                child: Text(tag!, textScaler: TextScaler.noScaling),
+              ),
+            if (facts.isNotEmpty)
+              // The facts take every pixel the tag leaves, so the format,
+              // the one label that is ever cut, only shrinks on a tile too
+              // narrow for it alone.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomRight,
+                  child: _Placard(
+                    scale: scale,
+                    child: DefaultTextStyle.merge(
+                      style: const TextStyle(
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final (i, fact) in facts.indexed) ...[
+                            if (i > 0)
+                              const Text(
+                                _separator,
+                                textScaler: TextScaler.noScaling,
+                              ),
+                            ...fact,
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
-    );
-  }
-}
-
-/// Bottom-left overlay: the most identifying tag name (e.g. `niten`). Hidden
-/// when the post has no tags.
-class _TagChip extends StatelessWidget {
-  const _TagChip({required this.post, required this.scale});
-
-  final Post post;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    final tag = _topTagOf(post);
-    if (tag == null) return const SizedBox.shrink();
-
-    return _Placard(
-      scale: scale,
-      child: Text(tag, textScaler: TextScaler.noScaling),
     );
   }
 }
