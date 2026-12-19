@@ -29,7 +29,7 @@ class PostContextMenuEntry {
 
 const double _kCardRadius = DesignTokens.radiusXl;
 const double _kCardMaxWidth = 232;
-const double _kChipSize = 24;
+const double _kIconSize = 20;
 const double _kBackdropBlur = 11;
 const double _kBackdropOpacity = 0.16;
 
@@ -456,11 +456,10 @@ class _MenuRowTile extends StatelessWidget {
     final labelColor = enabled
         ? scheme.onSurface
         : scheme.onSurface.withValues(alpha: 0.38);
-    final iconBackground = enabled
-        ? scheme.secondaryContainer
-        : scheme.onSurface.withValues(alpha: 0.08);
+    // The glyph is a label's companion, not a second accent: it takes the
+    // supporting tone with no tile behind it.
     final iconColor = enabled
-        ? scheme.onSecondaryContainer
+        ? scheme.onSurfaceVariant
         : scheme.onSurface.withValues(alpha: 0.38);
 
     final reduced = context.reducedMotion;
@@ -507,17 +506,9 @@ class _MenuRowTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const SizedBox(width: DesignTokens.spacingSm),
-                Container(
-                  width: _kChipSize,
-                  height: _kChipSize,
-                  decoration: BoxDecoration(
-                    color: iconBackground,
-                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-                  ),
-                  child: Icon(entry.icon, size: 16, color: iconColor),
-                ),
-                const SizedBox(width: DesignTokens.spacingSm),
+                const SizedBox(width: DesignTokens.spacingCardInset),
+                Icon(entry.icon, size: _kIconSize, color: iconColor),
+                const SizedBox(width: DesignTokens.spacingCardInset),
                 Expanded(
                   child: Text(
                     entry.label,
