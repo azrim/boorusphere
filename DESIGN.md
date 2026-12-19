@@ -83,6 +83,22 @@ Boorusphere is a content-first mobile image browser. The design philosophy is ra
 - Tactile micro-interactions: shimmer loading, staggered grid, parallax transitions
 - Section blocks: every chrome list (drawer, settings, server pages) groups its rows into one rounded surface under a small-caps label, so structure comes from a few quiet blocks instead of many cards
 
+### Design dials
+
+Each dial runs 1 (still) to 5 (loud). They are set once for the whole app; a screen does not get its own.
+
+- **ENERGY 2.** The artwork is the loud part of every screen, so the chrome stays low: one accent at a time, neutral plates, no gradients for their own sake.
+- **RHYTHM 2.** A collection reads best when the frame repeats: one row height, one block shape and one label style per role, with the staggered grid supplying the variety.
+- **MOTION 3.** Motion confirms what a finger did (a pick, a dismiss, a page step) and stops there; it is felt, never watched.
+
+### Motif: the placard
+
+Anything printed over the artwork sits on a **placard**: a pill of dark glass (`AppMediaChrome.plate` at 70%, with the glass rim and sheen drawn on it) holding semibold `labelSmall` text in the media foreground, the way a gallery prints a label beside a frame rather than on the canvas. Facts share one placard per corner instead of stacking into a column of badges. The one coloured mark is the rating, set as a tab flush into the tile's corner in its role colour, so the rating reads as part of the print rather than a sticker on it. The viewer bars are the same material at page scale: capsules of frosted glass.
+
+### Accent dose
+
+`primary` marks the one thing a screen is about to do or has just done: the filled action, a selected state, a selection ring, the active server. It is not used to decorate a status, an icon tile or a resting badge; a status that is already fine reads in `onSurfaceVariant`.
+
 ## 2. Colors
 
 A scheme is produced one of two ways. The **System** palette takes the wallpaper scheme on Android 12+ and harmonizes it; **Material You** generates a scheme from the brand seed. The ten named palettes (Dracula, Catppuccin, Nord, Solarized, Gruvbox, One Dark, Monokai, GitHub, Tokyo Night, Ayu) are curated: each owns its page, cards, text, hairlines and accents the way a code editor theme does, so picking one recolours the whole app instead of only shifting the accent hue.
@@ -122,9 +138,15 @@ Four themes ship one polarity only: **Nord** and **Monokai** never had a light v
 
 **The Palette Rule.** A curated palette is never harmonized and its surfaces are never re-shaded; the theme is shown as designed, down to its own page color.
 
+**The Solid Scrim Rule.** Text or a glyph on the artwork sits on a backing that is solid for its whole height: a glass capsule, a placard, or a scrim held at its full `AppMediaChrome.scrim` alpha (72%) that only fades out past the text. A gradient that is already thinning where the title sits leaves a bright image under the words, and measured contrast drops below 3:1.
+
+**The Glass Rule.** The viewer's chrome is frosted glass: each control group is its own capsule (`MediaGlass`) that blurs (sigma 24) and saturates (1.4×) the artwork behind it under the `AppMediaChrome.glass` tint (68%), with a top-lit rim (32% fading to 6%) and a sheen over its upper half. The tint, not the blur, carries the contrast: a blur cannot darken a white page, so a label on the glass still clears 4.5:1 over pure white (measured 6.8–7.1:1 for the title and tag line, 5.8–5.9:1 for the toolbox). Panes on one screen share a `BackdropGroup`, so the backdrop is read once per frame. With Interface → Blur off, the capsules keep their shape on the solid scrim tint. Glass is for chrome over the viewer's artwork; a grid placard draws the rim and sheen but never blurs, since a backdrop filter per tile would cost the grid its scroll.
+
+**The Placard Rule.** On a thumbnail, facts sit on placards (see the motif in the Overview) and the rating on its corner tab, and nothing else is drawn on the image: no tile-wide gradients, no category-tinted pills, no translucent fill the picture shows through. A plate is what keeps a 10 sp label legible on any post. A fact that cannot fit whole is left out, never cut to an ellipsis.
+
 **The Flat-First Rule.** Day and night separate boxes by tone and shadow: blocks, cards, menus, sheets, toasts and chips carry no outline. A hairline is kept for rules (dividers, field underlines) and for state marks, not as a box. An outline around a surface that already had a raised tone was a second edge doing the same job, and on a curated palette it was often the brightest line on screen.
 
-**The Midnight Rule.** Midnight mode is the one theme that stays flat: the page is pure black (#000), a block keeps the page tone and a hairline separates it, and menus, sheets, toasts, cards and dialogs are black with no elevation, so they keep the `outlineVariant` hairline every other theme drops. Curated accents survive. `AppSurfacePolicy.flat` carries this so a widget asks the theme instead of guessing from brightness.
+**The Midnight Rule.** Midnight mode is the one theme that stays flat: the page is pure black (#000), a block keeps the page tone and a hairline separates it, and menus, sheets, toasts, cards and dialogs are black with no elevation, so they keep the `outlineVariant` hairline every other theme drops. Curated accents survive. `AppSurfacePolicy.flat` carries this so a widget asks the theme instead of guessing from brightness. A form-field dropdown is the one exception: its open list draws from `surfaceContainer` in every theme, because a black list over a black field has no edge the eye can find.
 
 ## 3. Typography
 
@@ -196,7 +218,7 @@ A step up the ladder does two things at once, never one of them:
 - **Toasts**: a card floating over the page, inset from the edges, 16 px radius on every corner, `surfaceContainerHigh` fill and floating elevation. Midnight keeps it black with the hairline and no shadow.
 - **Bottom sheets**: every sheet uses the [Sheet Shell](#sheet-shell): `surfaceContainer` with a 16px top radius, at overlay elevation. Midnight adds the `outlineVariant` hairline along the top edge. The post details sheet is opaque too: its rows are read against a known surface, and a glass sheet could not hold the muted label's contrast over artwork.
 - **Popup menus and dropdowns**: `surfaceContainer` fill, 16px radius, overlay elevation. A menu is a card that floats on its shadow; in Midnight a hairline `outlineVariant` keeps its edge.
-- **Dialogs**: `surfaceContainer`, 16px radius, modal elevation; in Midnight it is black, flat, and a hairline `outlineVariant` keeps its edge. A confirm that destroys something takes the error colour as a text button, never a filled primary one: the destructive verb is not the most attractive control in the dialog, and every screen asks with the same dialog so the answer reads the same from the drawer, a page, or a sheet.
+- **Dialogs**: `surfaceContainer`, 16px radius, modal elevation; in Midnight it is black, flat, and a hairline `outlineVariant` keeps its edge. A confirm that destroys something takes the error colour as a text button, never a filled primary one: the destructive verb is not the most attractive control in the dialog, and every screen asks with the same dialog so the answer reads the same from the drawer, a page, or a sheet. The title is `titleLarge` and asks the question ("Remove safebooru.org?"), and the body says what follows; a one-word verb title over a sentence that holds the real question makes the dialog shout the wrong line.
 - **Grid items**: no shadow, no border, no elevation. Content is flat; depth comes from the staggered layout itself.
 - **Bottom search bar**: a glass surface rather than an elevated one (`surface` at 72% over a 20 px backdrop blur, no shadow and no edge line). It is the one place blur is structural: the bar floats over moving art and has to stay legible without hiding it.
 
@@ -354,13 +376,11 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
 ### Timeline Grid
 - **Layout**: Staggered grid (flutter_staggered_grid_view): a device-dependent default (≈2–3 columns depending on width), user-adjustable from the bar. The column count and the thumbnail decode size both come from the extent the grid is actually laid out in, so the page insets are counted once
 - **Items**: Full-bleed image thumbnails with rounded corners (8px), no borders
-- **Overlays**: Compact labels sit directly on the image, kept legible by a neutral top/bottom scrim plus a drop shadow on the tag, both read from `AppMediaChrome` (see the Adaptive Rule). The tag-category accents are the one non-scheme color left, since those hues are a booru convention rather than a palette decision:
-  - **Top-left**: score (`★ 1.4k`, hidden at 0) + rating badge. Hands its corner to the selection check while the post is selected: both stay mounted and cross-fade, so the corner changes occupant instead of cutting
-  - **Rating badge**: one-letter chip, S / Q / E / SN, colored from the scheme only: safe → primary, questionable → tertiary, sensitive → secondary, explicit → error; skipped for unrated posts
-  - **Top-right**: media type as the file extension (`PNG`, `JPG`, `GIF`, `MP4`, …), hidden when unknown
-  - **Bottom-left**: the most identifying tag name (`niten`, no category prefix) in a translucent pill tinted by category: artist orange, copyright purple, character green, general blue. The fill is the category color at low opacity with a hairline matching border, so the image shows through; falls back artist → copyright → character → general; hidden when the post has no tags
-  - **Bottom-right**: original dimensions (`3840×2160`, hidden when unknown)
-  - **Sizing**: the overlay label type, icons and scrim heights scale with the tile width (full size at 130px, floored at 0.7×) so a denser grid shrinks the overlays instead of clipping the labels away. They ignore the system font scale: the tile is the unit, so a 2× font setting must not push the labels past the image
+- **Overlays**: Compact facts sit on [placards](#motif-the-placard) read from `AppMediaChrome`; no scrim, gradient or tint is painted across the tile (the Placard Rule). Text is semibold `labelSmall`, figures are tabular:
+  - **Top-left corner**: the rating letter (S / Q / SN / E) on a tab in its role colour (primary, tertiary, secondary, error) with the matching on-colour label, set flush into the corner with only its inner corner rounded. Every rated post carries one, so the corner is never blank whether or not the board reports a score; an unrated post has none. Hands its corner to the selection check while the post is selected: both stay mounted and cross-fade, so the corner changes occupant instead of cutting
+  - **Bottom-right**: one placard of facts in the order they are asked about: the score (`★ 1.4k`, left out at 0, since not every board reports one), the format (`JPEG`, `PNG`, a play glyph before `GIF` or a video extension), and the original size (`3840×2160`, tabular figures) when the placard can hold it whole
+  - **Bottom-left**: on tiles 140 px and wider, the most identifying tag name (`niten`, no category prefix) on a neutral placard; falls back artist → copyright → character → general; hidden when the post has no tags
+  - **Sizing**: the overlay label type, icons and placard padding scale with the tile width (full size at 130px, floored at 0.7×) so a denser grid shrinks the overlays instead of clipping the labels away. They ignore the system font scale: the tile is the unit, so a 2× font setting must not push the labels past the image
 - **Quick actions**: not on the card; a long-press opens the [Context Menu](#context-menu-post-actions)
 - **Selection**: tap a card to toggle while any selection is active; selection starts from the context menu, never from the long-press itself
 - **Selection feedback**: the picked tile settles to `pickScale` on `curveSpringPop` inside its own slot and a 3 dp `primary` ring cross-fades in on its edge. The reader is taking hold of an object, not sticking a badge on a picture, so the tile shrinks rather than growing a frame. It is a transform, so the grid never re-lays out around a selection and no neighbour moves a pixel. The ring is painted outside the thumbnail's rounded clip: inside it, the corner would eat half the stroke. Under reduced motion the settle is instant and the ring still fades
@@ -371,15 +391,19 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
 - **Back to top**: a circular button appears at the trailing edge of the same band once the grid is 600 dp down, and leaves again at the top. It is the only control that changes with scroll position
 - **Long-press hint**: a one-shot pill above the bar teaches the gesture behind every post action. It disappears on dismiss or on entering selection mode and is never shown again
 
+### Viewer Chrome
+- **Top bar**: three capsules of [glass](#named-rules) in a row below a short status-bar shade: Back alone in a circle, the counter (`titleMedium`, regular weight) over the tag line (`labelSmall`, one line, ellipsised) in a capsule that grows with its text, and the bar's actions (close in vertical mode, swipe mode, slideshow) in a capsule at the trailing edge. The artwork shows between them. Every capsule takes the height of the tallest one, measured from the scaled type, so a large font grows the bar instead of clipping it
+- **Toolbox**: one glass pill at the bottom trailing corner holding details, favorite, download, related and open link. It wraps to a second run when the controls do not fit one, and keeps clear of the system inset even in immersive mode
+
 ### Context Menu (Post Actions)
 - **Trigger**: long-press a timeline card (medium haptic), never a plain tap
 - **Placement**: the card opens beside the point the finger went down, the way a desktop menu opens at the cursor, not centred on the screen. It prefers the lower right of that point and flips above or to the left when the preferred corner would push it past the margin. A screen-reader long-press carries no point, so that path centres it
-- **Size**: 232 dp at most, 48 dp rows, 14 sp semibold labels and 24 dp icon chips. A context menu is a list of verbs, not a panel: it stays narrow enough to sit beside the finger and short enough that the grid behind it is still the thing being looked at
+- **Size**: 232 dp at most, 48 dp rows, 14 sp semibold labels and 20 dp glyphs. A context menu is a list of verbs, not a panel: it stays narrow enough to sit beside the finger and short enough that the grid behind it is still the thing being looked at
 - **Presentation**: a floating card over a blurred backdrop, `surfaceContainerHigh` fill, 16 px radius, tinted shadow; the `outlineVariant` hairline edge returns only in Midnight
 - **Backdrop**: the whole screen is blurred, thinly (sigma 11) under a 16% veil, so the menu reads as a layer above the app while the grid stays recognisable. Both are painted at full strength from the first frame; the route fades the page, and animating the blur as well multiplied two fades into one late blur. Tap anywhere or press back to dismiss
-- **Rows**: each a tinted icon chip (`secondaryContainer` / `onSecondaryContainer`) plus a label; grouped by intent (select / favorite · download / share / open source) with hairline dividers; disabled rows dim to 38%
+- **Rows**: each a bare 20 dp glyph in `onSurfaceVariant` plus a label, 12 dp either side of the glyph; a tinted tile behind every glyph is a second accent with no meaning. Grouped by intent (select / favorite · download / share / open source) with hairline dividers; disabled rows dim to 38%
 - **Motion**: the card scales from the tap anchor corner (`0.94 -> 1.0`) and lifts the last `chromeTravel` on `curveSpringSoft`; a menu that appears where the finger already is has no room for a long entrance. Rows fade on `curveEnter` and slide by `0.6 × chromeTravel` on `curveSpringSoft` with shrinking stagger intervals; on dismiss, all rows exit simultaneously with the card over `durationMicro` / `curveExit` without reverse-staggering. Under reduced motion the stagger, travel and scale are gone (every row is in place at once) and the route keeps a `durationFade` fade so the menu still reads as arriving
-- **Colors**: scheme-only; icon chips and labels come from `ColorScheme`, with no per-action accent colors
+- **Colors**: scheme-only; glyphs and labels come from `ColorScheme`, with no per-action accent colors
 ### Navigation (Home Drawer)
 - **Style**: Navigation drawer, opened by the leading server chip in the search bar or by a swipe anywhere on the grid (a narrow edge zone loses the gesture race to the system back gesture on gesture-nav phones, so the drag zone is the full width while the search bar is closed); rounded right edge, width capped to the viewport
 - **Search bar**: the leading chip opens the drawer (and cancels the search while it is open); the trailing button only cycles grid density, so a control never changes meaning mid-scroll. An active non-default rating shows as a tinted chip with a filter icon beside the field, so a filtered feed is a visible state. The bar is a glass surface (`surface` at 72% over a 20 px backdrop blur) because the grid scrolls beneath it; the Interface → Blur setting switches it back to an opaque surface, which is also the cheaper path on slow devices
@@ -511,7 +535,7 @@ Server management reuses the same block language as the drawer and settings: a s
 
 ### Do:
 - **Do** use `ColorScheme` tokens for all colors; never hard-code hex values
-- **Do** keep thumbnails edge-to-edge within their card; the compact on-image overlays (see Timeline Grid) are the only chrome allowed on the image, and they read their scrim and label colors from `AppMediaChrome`; the tag-category accents are the only non-scheme colors left
+- **Do** keep thumbnails edge-to-edge within their card; the placards (see Timeline Grid) are the only chrome allowed on the image, and they read their plate and label colors from `AppMediaChrome`
 - **Do** use shimmer loading for thumbnails; it communicates "loading" without blank space
 - **Do** let the staggered grid handle visual interest; varied aspect ratios are the texture
 - **Do** use the midnight AMOLED mode as the hero viewing mode for image-heavy sessions
@@ -522,13 +546,15 @@ Server management reuses the same block language as the drawer and settings: a s
 - **Do** keep a short `durationFade` fade when reduced motion takes a movement away, so the change is still announced
 - **Do** jump instead of animating when reduced motion collapses a duration to zero on a scroll API (`jumpTo`, `jumpToPage`, or a `null` snap duration)
 - **Do** group related chrome rows into a section block with a small-caps label instead of scattering them as standalone cards
+- **Do** write row titles, page titles and buttons in sentence case ("Gesture settings", "Open settings"); a proper name such as Material You keeps its capitals
+- **Do** give one glyph one meaning across the app: the star is score, the filter is the rating filter
 - **Do** pick one of the four elevation rungs for anything that sits above the page, and take the tone step and the shadow together
 
 ### Don't:
 - **Don't** add shadows, borders, or elevation to image thumbnails; they are the content, not cards
 - **Don't** use generic Material defaults without considering the content-first philosophy; every chrome element must earn its pixels
-- **Don't** hard-code colors outside of `ColorScheme`; the adaptive palette is the identity. Chrome over the artwork reads `AppMediaChrome`, not `Colors.white` or `Colors.black`, and the tag-category accents are the only documented exception left (per the Adaptive Rule)
-- **Don't** put anything on an image beyond the defined compact overlays (score, rating, media type, one tag, dimensions); deeper detail lives in the details sheet
+- **Don't** hard-code colors outside of `ColorScheme`; the adaptive palette is the identity. Chrome over the artwork reads `AppMediaChrome`, not `Colors.white` or `Colors.black`, and the tag-category accents (used where a tag list marks its category, never on the artwork) are the only documented exception left (per the Adaptive Rule)
+- **Don't** put anything on an image beyond the rating tab and the defined placards (score, format, size, one tag); deeper detail lives in the details sheet
 - **Don't** add unnecessary onboarding screens; the interface is self-explanatory; empty states teach by doing
 - **Don't** use decorative animations; motion serves feedback (loading, transitions), not delight for its own sake
 - **Don't** animate a property that re-lays out the grid, or add a blur/backdrop to a transition; a move, a fade or a tint is the whole budget
@@ -541,4 +567,5 @@ Server management reuses the same block language as the drawer and settings: a s
 - **Don't** let a slideshow or other repeating motion keep running under a covering route; a non-opaque route does not mute tickers, so stop on cover and resume on a deliberate tap
 - **Don't** nest a filled, elevated, or bordered card inside a section block; the block owns the only surface, and rows stay flat inside it
 - **Don't** invent a second label or row style per screen; the section label, row title, and supporting text come from the shared scale
+- **Don't** shape a status like an action: a filled or tonal pill says "tap me"; a state that is already fine is quiet text
 - **Don't** give a block a shadow or a shadowed surface a second tone step; one rung per surface
