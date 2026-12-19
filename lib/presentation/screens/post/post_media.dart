@@ -24,6 +24,7 @@ import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/utils/gestures/single_pointer_vertical_drag_recognizer.dart';
 import 'package:boorusphere/presentation/utils/hooks/markmayneedrebuild.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/url_validator.dart';
@@ -1547,6 +1548,7 @@ class _PostVideoContent extends HookConsumerWidget {
                       visible: chromeVisible && !isPlaying.value,
                       direction: ChromeHidingDirection.none,
                       scale: true,
+                      glass: true,
                       enterDuration: AppMotion.durationMicro,
                       exitDuration: AppMotion.durationMicro,
                       child: _PlayPauseOverlay(
@@ -1557,6 +1559,7 @@ class _PostVideoContent extends HookConsumerWidget {
                     ChromeVisibility(
                       visible: chromeVisible,
                       direction: ChromeHidingDirection.toBottom,
+                      glass: true,
                       child: _ToolboxOverlay(
                         isPlaying: isPlaying.value,
                         controller: controller,
@@ -1690,85 +1693,106 @@ class _ToolboxOverlay extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final viewPadding = context.mqViewPadding;
     final chrome = AppMediaChrome.of(context);
+    const pill = BorderRadius.all(Radius.circular(DesignTokens.radiusFull));
+    final onPlayToggle = this.onPlayToggle;
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [chrome.scrim, Colors.transparent],
+    // Two capsules of the viewer's glass: the post's own actions at the
+    // trailing edge, where the image viewer keeps them, and the player's
+    // transport along the bottom. The glass carries the contrast, so the
+    // frame between them is left uncovered rather than darkened.
+    return BackdropGroup(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: viewPadding.left + DesignTokens.spacingSm,
+          right: viewPadding.right + DesignTokens.spacingSm,
+          bottom: viewPadding.bottom + DesignTokens.spacingSm,
         ),
-      ),
-      padding: EdgeInsets.only(
-        left: viewPadding.left + DesignTokens.spacingSm,
-        right: viewPadding.right + DesignTokens.spacingSm,
-        bottom: viewPadding.bottom + DesignTokens.spacingMd,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Row(
-            children: [
-              // The centre play button owns playback while it is on screen,
-              // which is exactly while the video is paused: a second play
-              // control in the row reads as a duplicate to a screen reader.
-              if (onPlayToggle != null && isPlaying)
-                IconButton(
-                  padding: const EdgeInsets.all(DesignTokens.spacingMd),
-                  color: chrome.foreground,
-                  tooltip: isPlaying
-                      ? context.t.viewer.pause
-                      : context.t.viewer.play,
-                  onPressed: onPlayToggle,
-                  icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
-                ),
-              const Spacer(),
-              if (onShowDetails != null)
-                PostDetailsButton(onPressed: onShowDetails!),
-              PostFavoriteButton(
-                key: ValueKey('fav_${post.id}_${post.serverId}'),
-                post: post,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            MediaGlass(
+              borderRadius: pill,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onShowDetails != null)
+                    PostDetailsButton(onPressed: onShowDetails!),
+                  PostFavoriteButton(
+                    key: ValueKey('fav_${post.id}_${post.serverId}'),
+                    post: post,
+                  ),
+                  PostDownloadButton(
+                    key: ValueKey('dl_${post.id}_${post.serverId}'),
+                    post: post,
+                  ),
+                ],
               ),
-              PostDownloadButton(
-                key: ValueKey('dl_${post.id}_${post.serverId}'),
-                post: post,
+            ),
+            const SizedBox(height: DesignTokens.spacingSm),
+            MediaGlass(
+              borderRadius: pill,
+              child: Row(
+                children: [
+                  if (onPlayToggle != null)
+                    IconButton(
+                      padding: const EdgeInsets.all(DesignTokens.spacingMd),
+                      color: chrome.foreground,
+                      tooltip: isPlaying
+                          ? context.t.viewer.pause
+                          : context.t.viewer.play,
+                      onPressed: onPlayToggle,
+                      icon: Icon(
+                        isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                    ),
+                  Expanded(
+                    child: showProgress && !hasError
+                        ? _Progress(controller: controller)
+                        : const SizedBox.shrink(),
+                  ),
+                  IconButton(
+                    padding: const EdgeInsets.all(DesignTokens.spacingMd),
+                    color: chrome.foreground,
+                    tooltip: isMuted
+                        ? context.t.viewer.unmute
+                        : context.t.viewer.mute,
+                    onPressed: () async {
+                      final mute = await ref
+                          .read(contentSettingStateProvider.notifier)
+                          .toggleVideoPlayerMute();
+                      await controller?.setVolume(mute ? 0 : 1);
+                    },
+                    icon: Icon(
+                      isMuted
+                          ? Icons.volume_off_rounded
+                          : Icons.volume_up_rounded,
+                    ),
+                  ),
+                  IconButton(
+                    padding: const EdgeInsets.all(DesignTokens.spacingMd),
+                    color: chrome.foreground,
+                    tooltip: isFullscreen
+                        ? context.t.viewer.exitFullscreen
+                        : context.t.viewer.fullscreen,
+                    icon: Icon(
+                      isFullscreen
+                          ? Icons.fullscreen_exit_rounded
+                          : Icons.fullscreen_rounded,
+                    ),
+                    onPressed: () {
+                      ref
+                          .read(fullscreenStateProvider.notifier)
+                          .toggle(shouldLandscape: post.width > post.height);
+                    },
+                  ),
+                ],
               ),
-              IconButton(
-                padding: const EdgeInsets.all(DesignTokens.spacingMd),
-                color: chrome.foreground,
-                tooltip: isMuted
-                    ? context.t.viewer.unmute
-                    : context.t.viewer.mute,
-                onPressed: () async {
-                  final mute = await ref
-                      .read(contentSettingStateProvider.notifier)
-                      .toggleVideoPlayerMute();
-                  await controller?.setVolume(mute ? 0 : 1);
-                },
-                icon: Icon(isMuted ? Icons.volume_mute : Icons.volume_up),
-              ),
-              IconButton(
-                color: chrome.foreground,
-                tooltip: isFullscreen
-                    ? context.t.viewer.exitFullscreen
-                    : context.t.viewer.fullscreen,
-                icon: Icon(
-                  isFullscreen
-                      ? Icons.fullscreen_exit
-                      : Icons.fullscreen_outlined,
-                ),
-                padding: const EdgeInsets.all(DesignTokens.spacingMd),
-                onPressed: () {
-                  ref
-                      .read(fullscreenStateProvider.notifier)
-                      .toggle(shouldLandscape: post.width > post.height);
-                },
-              ),
-            ],
-          ),
-          if (showProgress && !hasError) _Progress(controller: controller),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1891,28 +1915,32 @@ class _PlayPauseOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chrome = AppMediaChrome.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: chrome.scrimSoft,
-        shape: BoxShape.circle,
-      ),
-      child: IconButton(
-        padding: const EdgeInsets.all(8.0),
-        color: chrome.foreground,
-        iconSize: 72,
-        tooltip: isPlaying ? context.t.viewer.pause : context.t.viewer.play,
-        icon: Icon(isPlaying ? Icons.pause_outlined : Icons.play_arrow),
-        onPressed: onPressed,
+    // The large target a thumb finds over a paused frame. A screen reader
+    // meets the transport's own play control instead, which is always there,
+    // so this one is not announced a second time.
+    return ExcludeSemantics(
+      child: MediaGlass(
+        borderRadius: const BorderRadius.all(
+          Radius.circular(DesignTokens.radiusFull),
+        ),
+        child: IconButton(
+          padding: const EdgeInsets.all(DesignTokens.spacingLg),
+          color: chrome.foreground,
+          iconSize: DesignTokens.brandMarkSize,
+          icon: Icon(
+            isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+          ),
+          onPressed: onPressed,
+        ),
       ),
     );
   }
 }
 
+/// The transport's middle: the playhead clock, the scrub track and the
+/// length, or a load bar while the player has nothing to report yet.
 class _Progress extends StatelessWidget {
   const _Progress({required this.controller});
-
-  /// How far a screen-reader adjust step moves the playhead.
-  static const _seekStep = Duration(seconds: 5);
 
   /// The player to read progress from, or null while the source has not
   /// produced one yet. Both cases are drawn as a load in progress.
@@ -1921,27 +1949,73 @@ class _Progress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = this.controller;
-    final colorScheme = Theme.of(context).colorScheme;
     final chrome = AppMediaChrome.of(context);
 
     if (controller == null || !controller.value.isInitialized) {
-      // The bar is the only thing saying anything is happening, and a ring
+      // The bar is the only thing saying anything is happening, and a bar
       // with no label says nothing to a screen reader at all.
       return Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 16),
+        padding: const EdgeInsets.symmetric(horizontal: DesignTokens.spacingSm),
         child: Semantics(
           label: context.t.loadingMedia,
-          child: LinearProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
-            backgroundColor: chrome.track,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.all(
+              Radius.circular(DesignTokens.radiusFull),
+            ),
+            child: LinearProgressIndicator(
+              minHeight: _Scrubber.trackHeight,
+              valueColor: AlwaysStoppedAnimation<Color>(chrome.foreground),
+              backgroundColor: chrome.track,
+            ),
           ),
         ),
       );
     }
 
-    final value = controller.value;
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, _) =>
+          _Scrubber(controller: controller, value: value),
+    );
+  }
+}
+
+class _Scrubber extends HookWidget {
+  const _Scrubber({required this.controller, required this.value});
+
+  /// The resting thickness of the track; it thickens while it is held.
+  static const trackHeight = 4.0;
+
+  /// How far a screen-reader adjust step moves the playhead.
+  static const _seekStep = Duration(seconds: 5);
+
+  final VideoPlayerController controller;
+  final VideoPlayerValue value;
+
+  @override
+  Widget build(BuildContext context) {
+    final chrome = AppMediaChrome.of(context);
+    final scheme = context.colorScheme;
+    // The fraction under the finger while the track is held: the playhead and
+    // the clock follow the finger rather than the player's last report.
+    final held = useState<double?>(null);
+    final resume = useRef(false);
+
     final duration = value.duration;
-    final position = value.position;
+    final total = duration.inMilliseconds;
+    final played = total <= 0
+        ? 0.0
+        : (value.position.inMilliseconds / total).clamp(0.0, 1.0);
+    final loaded = total <= 0
+        ? 0.0
+        : (value.buffered.fold<int>(
+                    0,
+                    (end, range) => max(end, range.end.inMilliseconds),
+                  ) /
+                  total)
+              .clamp(0.0, 1.0);
+    final fraction = held.value ?? played;
+    final position = held.value == null ? value.position : duration * fraction;
 
     String clock(Duration time) {
       final seconds = time.inSeconds.remainder(60).toString().padLeft(2, '0');
@@ -1956,68 +2030,158 @@ class _Progress extends StatelessWidget {
 
     void seek(Duration time) {
       if (duration <= Duration.zero) return;
-      controller.seekTo(clamp(time));
+      unawaited(controller.seekTo(clamp(time)));
     }
 
-    // The bar is a thin drag target. A slider node gives TalkBack and switch
-    // access a way to read the playhead and move it without aiming at it.
-    //
-    // The visible times sit above the bar for sighted readers: the slider
-    // carries no labels of its own, and the semantics value is not on
-    // screen. The padding below is the scrub target itself, sized to the
-    // 48dp floor and clear of the screen edge so a scrub cannot start a
-    // system gesture.
-    return Semantics(
-      slider: true,
-      label: context.t.videoPosition,
-      value: '${clock(position)} / ${clock(duration)}',
-      increasedValue: clock(clamp(position + _seekStep)),
-      decreasedValue: clock(clamp(position - _seekStep)),
-      onIncrease: duration > Duration.zero
-          ? () => seek(position + _seekStep)
-          : null,
-      onDecrease: duration > Duration.zero
-          ? () => seek(position - _seekStep)
-          : null,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ExcludeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: DesignTokens.spacingXs),
-              child: Row(
-                children: [
-                  Text(
-                    clock(position),
-                    style: context.theme.textTheme.labelSmall?.copyWith(
-                      color: chrome.foreground,
+    void release({required bool commit}) {
+      final at = held.value;
+      held.value = null;
+      if (commit && at != null) seek(duration * at);
+      if (resume.value) unawaited(controller.play());
+      resume.value = false;
+    }
+
+    final clockStyle = context.theme.textTheme.labelSmall?.copyWith(
+      color: chrome.foreground,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
+    // The track is a thin drag target. A slider node gives TalkBack and
+    // switch access a way to read the playhead and move it without aiming at
+    // it; the clocks either side say the same to a sighted reader.
+    return Row(
+      children: [
+        ExcludeSemantics(child: Text(clock(position), style: clockStyle)),
+        Expanded(
+          child: Semantics(
+            slider: true,
+            label: context.t.videoPosition,
+            value: '${clock(position)} / ${clock(duration)}',
+            increasedValue: clock(clamp(position + _seekStep)),
+            decreasedValue: clock(clamp(position - _seekStep)),
+            onIncrease: total > 0 ? () => seek(position + _seekStep) : null,
+            onDecrease: total > 0 ? () => seek(position - _seekStep) : null,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                double at(Offset local) =>
+                    _ScrubberPainter.fractionAt(local.dx, width);
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) =>
+                      seek(duration * at(details.localPosition)),
+                  onHorizontalDragStart: (details) {
+                    // The player holds still under the finger and picks up
+                    // again where it is let go.
+                    resume.value = value.isPlaying;
+                    if (resume.value) unawaited(controller.pause());
+                    held.value = at(details.localPosition);
+                  },
+                  onHorizontalDragUpdate: (details) {
+                    held.value = at(details.localPosition);
+                    seek(duration * held.value!);
+                  },
+                  onHorizontalDragEnd: (_) => release(commit: true),
+                  onHorizontalDragCancel: () => release(commit: false),
+                  // The full height of the capsule is the target, at the 48 dp
+                  // floor, so a scrub need not land on the hairline itself.
+                  child: SizedBox(
+                    height: DesignTokens.controlHeightMin,
+                    child: CustomPaint(
+                      painter: _ScrubberPainter(
+                        played: fraction,
+                        loaded: loaded,
+                        held: held.value != null,
+                        track: chrome.track,
+                        loadedColor: chrome.foregroundMuted,
+                        playedColor: scheme.primary,
+                        thumb: chrome.foreground,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    clock(duration),
-                    style: context.theme.textTheme.labelSmall?.copyWith(
-                      color: chrome.foreground,
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
-          VideoProgressIndicator(
-            controller,
-            colors: VideoProgressColors(
-              playedColor: colorScheme.primary,
-              backgroundColor: chrome.track,
-            ),
-            allowScrubbing: true,
-            padding: const EdgeInsets.only(top: 22, bottom: 22),
-          ),
-        ],
-      ),
+        ),
+        ExcludeSemantics(child: Text(clock(duration), style: clockStyle)),
+      ],
     );
   }
+}
+
+/// A rounded track in three lengths (the whole video, what is loaded, what
+/// has played) and a round thumb at the playhead. The track is inset by the
+/// thumb's radius, so the thumb never runs past either end.
+class _ScrubberPainter extends CustomPainter {
+  const _ScrubberPainter({
+    required this.played,
+    required this.loaded,
+    required this.held,
+    required this.track,
+    required this.loadedColor,
+    required this.playedColor,
+    required this.thumb,
+  });
+
+  static const _inset = DesignTokens.spacingMd;
+
+  /// The playhead fraction for a point [dx] along a track [width] wide.
+  static double fractionAt(double dx, double width) {
+    final span = width - _inset * 2;
+    if (span <= 0) return 0;
+    return ((dx - _inset) / span).clamp(0.0, 1.0);
+  }
+
+  final double played;
+  final double loaded;
+  final bool held;
+  final Color track;
+  final Color loadedColor;
+  final Color playedColor;
+  final Color thumb;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final height = held ? _Scrubber.trackHeight * 1.5 : _Scrubber.trackHeight;
+    final span = size.width - _inset * 2;
+    if (span <= 0) return;
+    final top = (size.height - height) / 2;
+    final radius = Radius.circular(height / 2);
+
+    void bar(double fraction, Color color) {
+      if (fraction <= 0) return;
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          _inset,
+          top,
+          _inset + span * fraction,
+          top + height,
+          radius,
+        ),
+        Paint()..color = color,
+      );
+    }
+
+    bar(1, track);
+    bar(loaded, loadedColor);
+    bar(played, playedColor);
+    canvas.drawCircle(
+      Offset(_inset + span * played, size.height / 2),
+      held ? 8 : 6,
+      Paint()..color = thumb,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ScrubberPainter old) =>
+      old.played != played ||
+      old.loaded != loaded ||
+      old.held != held ||
+      old.track != track ||
+      old.loadedColor != loadedColor ||
+      old.playedColor != playedColor ||
+      old.thumb != thumb;
 }
 
 class _PostUnknown extends ConsumerWidget {
