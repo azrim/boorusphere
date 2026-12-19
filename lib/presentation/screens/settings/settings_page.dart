@@ -269,14 +269,22 @@ class _PaletteSwatch extends StatelessWidget {
     final accent = palette.accentColor;
 
     if (colors == null) {
-      if (accent == null) return const Icon(Icons.brightness_auto);
       // A generated palette has no page colour of its own: it shows its seed
-      // on the current page, in the same ring as every named palette.
+      // on the current page, in the same ring as every named palette. The
+      // system palette has no seed either, so its ring holds the mark for
+      // following the device instead, and its label lines up with the rest.
       final scheme = Theme.of(context).colorScheme;
       return _SwatchRing(
         background: scheme.surface,
         border: scheme.outlineVariant,
         dot: accent,
+        child: accent == null
+            ? Icon(
+                Icons.brightness_auto_outlined,
+                size: DesignTokens.iconChipSize / 2,
+                color: scheme.onSurfaceVariant,
+              )
+            : null,
       );
     }
 
@@ -292,12 +300,16 @@ class _SwatchRing extends StatelessWidget {
   const _SwatchRing({
     required this.background,
     required this.border,
-    required this.dot,
+    this.dot,
+    this.child,
   });
 
   final Color background;
   final Color border;
-  final Color dot;
+  final Color? dot;
+
+  /// Drawn in place of [dot] when set.
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -310,11 +322,13 @@ class _SwatchRing extends StatelessWidget {
         border: Border.all(color: border),
       ),
       alignment: Alignment.center,
-      child: Container(
-        width: DesignTokens.iconChipSize / 2,
-        height: DesignTokens.iconChipSize / 2,
-        decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-      ),
+      child:
+          child ??
+          Container(
+            width: DesignTokens.iconChipSize / 2,
+            height: DesignTokens.iconChipSize / 2,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
     );
   }
 }

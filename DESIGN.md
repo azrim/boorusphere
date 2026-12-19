@@ -440,7 +440,7 @@ One container for every bottom sheet in the app: post details, settings pickers,
 
 ### Sheet Rows
 - **Fact row**: small-caps label on the leading edge, value on the trailing edge in `bodyMedium` with tabular figures, so scores and dimensions line up down the panel
-- **Option row**: 16 sp title, an optional 12 sp supporting line, an optional leading swatch, and a `primary` check on the trailing edge; the current option takes a `surfaceContainerHighest` tint
+- **Option row**: 16 sp title, an optional 12 sp supporting line, an optional leading swatch, and a `primary` check on the trailing edge; the current option takes a `surfaceContainerHighest` tint. An option without colours of its own (the System palette) still gets the swatch ring, holding its glyph, so every title in the list starts on the same line
 - **Link row**: small-caps label, an optional readout, the address in `primary` at the supporting size, and a copy control
 - **Targets**: every row is at least 48 dp tall
 
