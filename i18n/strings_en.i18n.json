@@ -301,7 +301,7 @@
       "scan": "Scan",
       "manual": "Manual"
     },
-    "scanHint": "Fill in the profile name and homepage above, then scan to detect the engine automatically.",
+    "scanHint": "Paste the homepage above, then scan to detect the engine automatically. An empty name takes the site's address.",
     "scanning": "Scanning...",
     "scanFailed": "No supported engine was detected. Switch to Manual mode to pick one yourself.",
     "scanFailedChallenge": "This site is protected by a browser check. Switch to Manual mode to add it, then verify from the feed.",

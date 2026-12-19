@@ -266,6 +266,40 @@ void main() {
       },
     );
 
+    testWidgets('names an unnamed server after the host it scans', (
+      tester,
+    ) async {
+      final recording = _ScanAdapter(
+        (request) =>
+            request.uri.path == '/posts.json' ? _json(_danbooruOnePost) : _gone,
+      );
+      final capture = await _mountScanPage(tester, recording);
+
+      await tester.enterText(_field(t.servers.profileName), '');
+      await tester.enterText(_field(t.servers.homepage), 'bare.test');
+      await tester.pump();
+      await tester.tap(_scanButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.servers.nameError), findsNothing);
+      expect(
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: _field(t.servers.profileName),
+                matching: find.byType(TextField),
+              ),
+            )
+            .controller
+            ?.text,
+        'bare.test',
+      );
+
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+      expect(capture.submitted?.id, 'bare.test');
+    });
+
     testWidgets('scans bare hosts and collapses duplicate https:// prefixes', (
       tester,
     ) async {

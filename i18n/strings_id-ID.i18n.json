@@ -301,7 +301,7 @@
       "scan": "Pindai",
       "manual": "Manual"
     },
-    "scanHint": "Isi nama profil dan beranda di atas, lalu pindai untuk mendeteksi mesin secara otomatis.",
+    "scanHint": "Tempel beranda di atas, lalu pindai untuk mendeteksi mesin secara otomatis. Nama yang kosong memakai alamat situs.",
     "scanning": "Memindai...",
     "scanFailed": "Tidak ada mesin yang didukung terdeteksi. Beralih ke mode Manual untuk memilihnya sendiri.",
     "scanFailedChallenge": "Situs ini dilindungi pemeriksaan browser. Beralih ke mode Manual untuk menambahkannya, lalu verifikasi dari feed.",

@@ -287,6 +287,9 @@ class ServerAddPage extends HookConsumerWidget {
         validateServerAddress(context, value);
 
     String? validateName(String? value) {
+      // Scan mode names an unnamed server after its host, so a reader who only
+      // has an address can paste it and scan.
+      if (mode.value == _AddMode.scan) return null;
       if (value == null || value.trim().isEmpty) {
         return context.t.servers.nameError;
       }
@@ -352,8 +355,13 @@ class ServerAddPage extends HookConsumerWidget {
       // reader has already changed — and publishing it would attach the
       // account typed now to the host the scan asked about, then send that key
       // there with the first request.
-      final name = profileName.text.trim();
       final url = normalizeServerAddress(siteUrl.text);
+      // The default is written into the field so the reader sees, and can
+      // rename, the name the server will be saved under.
+      if (profileName.text.trim().isEmpty) {
+        profileName.text = Uri.tryParse(url)?.host ?? '';
+      }
+      final name = profileName.text.trim();
       final base = Server(
         id: name,
         homepage: url,
