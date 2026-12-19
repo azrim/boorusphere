@@ -186,6 +186,11 @@ ThemeData _createThemeData(
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: colorScheme.surfaceContainer,
+      // A dialog names its question at the page-title step, not the 24 sp
+      // headline Material hands it: the question is read, not announced.
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        color: colorScheme.onSurface,
+      ),
       elevation: DesignTokens.elevationModal,
       shadowColor: shadowColor,
       shape: RoundedRectangleBorder(

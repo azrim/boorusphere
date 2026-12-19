@@ -10,12 +10,13 @@ Future<void>? showSystemAppSettingsDialog({
   required BuildContext context,
   required String title,
   required String reason,
+  IconData icon = Icons.security,
 }) {
   return showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
-      icon: const Icon(Icons.security),
+      icon: Icon(icon),
       content: Text(reason),
       actions: [
         TextButton(

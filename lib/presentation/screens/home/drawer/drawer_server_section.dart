@@ -100,8 +100,8 @@ Future<void> _removeServer(
 }) async {
   final confirmed = await confirmDestructive(
     context,
-    title: context.t.remove,
-    message: context.t.servers.removeWarning(name: server.name),
+    title: context.t.servers.removeTitle(name: server.name),
+    message: context.t.servers.removeDetail,
     confirmLabel: context.t.remove,
   );
   if (!confirmed || !context.mounted) return;

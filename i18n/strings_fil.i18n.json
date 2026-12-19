@@ -279,7 +279,6 @@
     "title": "Server",
     "reset_warning": "Sigurado ka bang gusto mong i-reset ang listahan ng server sa default ?\n\nBuburahin nito ang lahat ng iyong idinagdag na server",
     "remove_last_error": "Hindi matanggal ang pinakahuling server",
-    "remove_warning": "Tanggalin ang ${name}? Mabubura ang mga setting ng parser at kredensyal nito.",
     "preset": "Galing sa Preset",
     "select": "Pumili ng Server",
     "add": "Magdagdag ng bagong server",

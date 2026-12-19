@@ -120,10 +120,10 @@ class _Content extends ConsumerWidget {
                             // page is the same action and answers the same way.
                             final confirmed = await confirmDestructive(
                               context,
-                              title: context.t.remove,
-                              message: context.t.servers.removeWarning(
+                              title: context.t.servers.removeTitle(
                                 name: it.name,
                               ),
+                              message: context.t.servers.removeDetail,
                               confirmLabel: context.t.remove,
                             );
                             if (!confirmed) break;
