@@ -121,55 +121,61 @@ class _Pager extends StatelessWidget {
               _Content(server: tab.server, posts: tab.posts),
           ],
         ),
-        bottomNavigationBar: Material(
-          // The strip floats over the grid in the lifted themes, but Midnight
-          // keeps every surface on the page: black, no elevation, a hairline
-          // for the edge. Asking the policy is what keeps it off black as a
-          // grey slab with a shadow.
-          color: flat
-              ? context.colorScheme.surface
-              : context.colorScheme.surfaceContainer,
-          surfaceTintColor: context.colorScheme.surfaceTint,
-          elevation: flat ? 0 : DesignTokens.elevationFloating,
-          shadowColor: flat
-              ? Colors.transparent
-              : DesignTokens.shadowColor(context.colorScheme),
-          child: SafeArea(
-            child: TabBar(
-              dividerColor: Colors.transparent,
-              labelStyle: context.theme.textTheme.labelMedium,
-              // The indicator is a primaryContainer fill, so the selected tab
-              // takes that fill's label role instead of the page's accent.
-              labelColor: context.colorScheme.onPrimaryContainer,
-              padding: const EdgeInsets.all(DesignTokens.spacingSm),
-              isScrollable: true,
-              labelPadding: const EdgeInsets.symmetric(
-                horizontal: DesignTokens.spacingSm,
-              ),
-              splashFactory: InkSparkle.splashFactory,
-              tabs: [
-                for (final tab in tabs)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
+        // One server's favorites need no switcher: a strip holding a single
+        // tab only takes room from the grid.
+        bottomNavigationBar: tabs.length < 2
+            ? null
+            : Material(
+                // The strip floats over the grid in the lifted themes, but Midnight
+                // keeps every surface on the page: black, no elevation, a hairline
+                // for the edge. Asking the policy is what keeps it off black as a
+                // grey slab with a shadow.
+                color: flat
+                    ? context.colorScheme.surface
+                    : context.colorScheme.surfaceContainer,
+                surfaceTintColor: context.colorScheme.surfaceTint,
+                elevation: flat ? 0 : DesignTokens.elevationFloating,
+                shadowColor: flat
+                    ? Colors.transparent
+                    : DesignTokens.shadowColor(context.colorScheme),
+                child: SafeArea(
+                  child: TabBar(
+                    dividerColor: Colors.transparent,
+                    labelStyle: context.theme.textTheme.labelMedium,
+                    // The indicator is a primaryContainer fill, so the selected tab
+                    // takes that fill's label role instead of the page's accent.
+                    labelColor: context.colorScheme.onPrimaryContainer,
+                    padding: const EdgeInsets.all(DesignTokens.spacingSm),
+                    isScrollable: true,
+                    labelPadding: const EdgeInsets.symmetric(
                       horizontal: DesignTokens.spacingSm,
                     ),
-                    child: Tab(
-                      text: tab.server.name,
-                      icon: Favicon(
-                        url: tab.server.homepage,
-                        size: 16,
-                        shape: BoxShape.rectangle,
+                    splashFactory: InkSparkle.splashFactory,
+                    tabs: [
+                      for (final tab in tabs)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: DesignTokens.spacingSm,
+                          ),
+                          child: Tab(
+                            text: tab.server.name,
+                            icon: Favicon(
+                              url: tab.server.homepage,
+                              size: 16,
+                              shape: BoxShape.rectangle,
+                            ),
+                          ),
+                        ),
+                    ],
+                    indicator: BoxDecoration(
+                      color: context.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(
+                        DesignTokens.radiusLg,
                       ),
                     ),
                   ),
-              ],
-              indicator: BoxDecoration(
-                color: context.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }

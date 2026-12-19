@@ -202,7 +202,7 @@ Depth is a ladder with four rungs, not a mood. Every surface picks one of them, 
 | --- | --- | --- | --- |
 | Page | none | 0 | The field behind everything: `surface` |
 | Raised | `elevationRaised` | 1 | A block that groups rows: `SectionSurface`, cards, the app bar once content scrolls under it |
-| Floating | `elevationFloating` | 3 | Chrome that floats over the content: the pagination pill, back to top, the selection bar, toasts, the favorites tab strip |
+| Floating | `elevationFloating` | 3 | Chrome that floats over the content: the pagination pill, back to top, the selection bar, toasts, the favorites tab strip (shown only when favorites span two or more servers) |
 | Overlay | `elevationOverlay` | 6 | Something that owns the screen until it is dismissed: menus, dropdowns, every bottom sheet |
 | Modal | `elevationModal` | 12 | A dialog that stops the screen |
 
