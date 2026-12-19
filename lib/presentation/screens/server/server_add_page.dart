@@ -23,6 +23,7 @@ import 'package:boorusphere/presentation/widgets/field_decoration.dart';
 import 'package:boorusphere/presentation/widgets/section_label.dart';
 import 'package:boorusphere/presentation/widgets/section_surface.dart';
 import 'package:boorusphere/utils/logger.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -128,6 +129,24 @@ String _describeParser(String parserId, BuildContext context) {
     }
   }
   return parserId.replaceFirst(RegExp(r'\.(json|xml|autocomplete)$'), '');
+}
+
+/// The engine a scanned site speaks, named the way the Manual list names it.
+///
+/// The query the site answered is its dialect; the parser that read the answer
+/// can be another engine's (a Gelbooru board answering in a shape the Moebooru
+/// reader parses), so naming the reader would call the site something it is
+/// not. Engines that share a query are told apart by their reader.
+String _describeScannedEngine(Server server, BuildContext context) {
+  final speaking = booruEngines.where(
+    (it) => it.searchQuery == server.searchUrl,
+  );
+  final engine =
+      speaking.firstWhereOrNull(
+        (it) => it.searchParserId == server.searchParserId,
+      ) ??
+      speaking.firstOrNull;
+  return engine?.name ?? _describeParser(server.searchParserId, context);
 }
 
 String _scanFailureMessage(ScanFailureReason reason, BuildContext context) {
@@ -707,12 +726,14 @@ class ServerAddPage extends HookConsumerWidget {
                                       const SizedBox(
                                         height: DesignTokens.spacingMd,
                                       ),
-                                      _ScanNotice(
-                                        icon: Icons.check_circle_outline,
-                                        color: AppActionRoles.of(
-                                          context,
-                                        ).primary,
-                                        message: context.t.servers.scanResult(
+                                      _ScanFoundNotice(
+                                        message: context.t.servers.scanReady(
+                                          engine: _describeScannedEngine(
+                                            result,
+                                            context,
+                                          ),
+                                        ),
+                                        details: context.t.servers.scanDetails(
                                           search: _describeParser(
                                             result.searchParserId,
                                             context,
@@ -893,6 +914,62 @@ class _ScanNotice extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A successful scan, told in the reader's terms first.
+///
+/// Which parser reads search and which reads suggestions is only useful to
+/// someone debugging a board, so it waits behind a toggle instead of being
+/// the first thing a newcomer reads after a scan.
+class _ScanFoundNotice extends HookWidget {
+  const _ScanFoundNotice({required this.message, required this.details});
+
+  final String message;
+  final String details;
+
+  @override
+  Widget build(BuildContext context) {
+    final expanded = useState(false);
+    // Lines the toggle and the details up with the notice text, past its icon.
+    const textInset =
+        DesignTokens.spacingCardInset +
+        DesignTokens.iconInline +
+        DesignTokens.spacingSm;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ScanNotice(
+          icon: Icons.check_circle_outline,
+          color: AppActionRoles.of(context).primary,
+          message: message,
+        ),
+        if (expanded.value)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              textInset,
+              0,
+              DesignTokens.spacingCardInset,
+              DesignTokens.spacingXs,
+            ),
+            child: Text(details, style: AppTextRoles.of(context).rowSupporting),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(
+            left: textInset - DesignTokens.spacingSm,
+          ),
+          child: TextButton(
+            onPressed: () => expanded.value = !expanded.value,
+            child: Text(
+              expanded.value
+                  ? context.t.servers.scanHideDetails
+                  : context.t.servers.scanShowDetails,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

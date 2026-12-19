@@ -305,7 +305,6 @@
     "scanFailedChallenge": "Pinoprotektahan ng pagsusuri ng browser ang site na ito. Lumipat sa Manwal na mode upang idagdag ito, pagkatapos ay mag-verify mula sa feed.",
     "scanFailedAuth": "Nangangailangan ng pagpapatunay ang server na ito. Ilagay ang iyong User ID at API Key sa ibaba, pagkatapos ay mag-scan muli.",
     "scanFailedUnreachable": "Hindi maabot ang address na ito. Suriin ang URL at ang iyong koneksyon, pagkatapos ay subukang muli.",
-    "scanResult": "Natukoy. Paghahanap: ${search}, suhestiyon: ${suggestion}",
     "profile_name": "Pangalan ng server",
     "profile_name_hint": "hal. Safebooru",
     "name_error": "Mangyaring maglagay ng pangalan",

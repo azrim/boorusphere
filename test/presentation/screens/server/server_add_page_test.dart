@@ -300,6 +300,33 @@ void main() {
       expect(capture.submitted?.id, 'bare.test');
     });
 
+    testWidgets('reports the engine plainly and keeps parsers behind details', (
+      tester,
+    ) async {
+      final recording = _ScanAdapter(
+        (request) =>
+            request.uri.path == '/posts.json' ? _json(_danbooruOnePost) : _gone,
+      );
+      await _mountScanPage(tester, recording);
+
+      await tester.tap(_scanButton);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(t.servers.scanReady(engine: 'Danbooru')),
+        findsOneWidget,
+      );
+      final details = find.textContaining(
+        t.servers.scanDetails(search: 'Danbooru', suggestion: t.auto),
+      );
+      expect(details, findsNothing);
+
+      await tester.tap(find.text(t.servers.scanShowDetails));
+      await tester.pumpAndSettle();
+      expect(details, findsOneWidget);
+      expect(find.text(t.servers.scanHideDetails), findsOneWidget);
+    });
+
     testWidgets('scans bare hosts and collapses duplicate https:// prefixes', (
       tester,
     ) async {
