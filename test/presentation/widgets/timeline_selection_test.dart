@@ -124,20 +124,22 @@ void main() {
     expect(tile(tester, 1), neighbour);
   });
 
-  testWidgets('the corner check hands over from the score, not over it', (
+  testWidgets('the corner check hands over from the rating tab, not over it', (
     tester,
   ) async {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    expect(opacityOver(tester, find.byIcon(Icons.star_rounded)), 1.0);
+    // `g` parses as questionable, so the corner tab reads Q.
+    final ratingTab = find.text('Q');
+    expect(opacityOver(tester, ratingTab.first), 1.0);
     expect(opacityOver(tester, find.byIcon(Icons.check).first), 0.0);
     expect(opacityOver(tester, ring.first), 0.0);
 
     await selectFirst(tester);
     await tester.pump(AppMotion.durationMicro);
 
-    expect(opacityOver(tester, find.byIcon(Icons.star_rounded).first), 0.0);
+    expect(opacityOver(tester, ratingTab.first), 0.0);
     expect(opacityOver(tester, find.byIcon(Icons.check).first), 1.0);
     expect(opacityOver(tester, ring.first), 1.0);
   });

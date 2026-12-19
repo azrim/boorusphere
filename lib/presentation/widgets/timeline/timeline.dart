@@ -15,13 +15,13 @@ import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
-import 'package:boorusphere/presentation/theme/tag_category_accents.dart';
 import 'package:boorusphere/presentation/utils/entity/content.dart';
 import 'package:boorusphere/presentation/utils/extensions/booru_rating.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/tactile_press.dart';
 import 'package:boorusphere/presentation/widgets/timeline/post_context_menu.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
@@ -42,16 +42,6 @@ const double _kSelectionBorderWidth = 3.0;
 /// The on-image overlays paint over arbitrary artwork, so their scrim, plate
 /// and label shadows come from [AppMediaChrome]: the theme's media role set,
 /// built from the palette's neutral pair rather than from a per-widget literal.
-
-/// Tag category accents for the on-image chip follow the booru convention
-/// (artist orange, copyright purple, character green, general blue). The chip
-/// is drawn straight on an arbitrary image, so those fixed hues live in
-/// tag_category_accents.dart instead of the scheme.
-
-/// Opacity of the tag pill's category tint and its matching hairline border,
-/// so the pill reads as a soft capsule without hiding the image behind it.
-const double _kTagPillFill = 0.20;
-const double _kTagPillBorder = 0.45;
 
 /// Tile width at which the on-image overlays render at full size, and the floor
 /// they shrink to however dense the grid gets.
@@ -117,24 +107,15 @@ String? _sourceLinkOf(Post post) {
   return null;
 }
 
-/// The most identifying tag for the card chip: artist first, then the
-/// copyright (manga/anime/game), character and finally general tag, paired
-/// with the category accent that tints it.
-({String label, Color color})? _topTagOf(Post post) {
-  if (post.tagsArtist.isNotEmpty) {
-    return (label: post.tagsArtist.first, color: kTagArtistAccent);
-  }
-  if (post.tagsCopyright.isNotEmpty) {
-    return (label: post.tagsCopyright.first, color: kTagCopyrightAccent);
-  }
-  if (post.tagsCharacter.isNotEmpty) {
-    return (label: post.tagsCharacter.first, color: kTagCharacterAccent);
-  }
-  if (post.tagsGeneral.isNotEmpty) {
-    return (label: post.tagsGeneral.first, color: kTagGeneralAccent);
-  }
+/// The most identifying tag for the card placard: artist first, then the
+/// copyright (manga/anime/game), character and finally general tag.
+String? _topTagOf(Post post) {
+  if (post.tagsArtist.isNotEmpty) return post.tagsArtist.first;
+  if (post.tagsCopyright.isNotEmpty) return post.tagsCopyright.first;
+  if (post.tagsCharacter.isNotEmpty) return post.tagsCharacter.first;
+  if (post.tagsGeneral.isNotEmpty) return post.tagsGeneral.first;
   if (post.tags.isNotEmpty && post.tags.first.isNotEmpty) {
-    return (label: post.tags.first, color: kTagGeneralAccent);
+    return post.tags.first;
   }
   return null;
 }
@@ -155,7 +136,7 @@ String _cardSemanticsLabel(BuildContext context, Post post) {
   // of the semantics tree. A post with no tag, rating or score still needs a
   // name, hence the id fallback.
   final parts = [
-    if (tag != null) tag.label,
+    if (tag != null) tag,
     if (rating.isNotEmpty) rating,
     if (post.score != 0) '${context.t.score} ${post.score}',
     if (ext.isNotEmpty) ext,
@@ -382,85 +363,63 @@ class _ThumbnailCard extends HookConsumerWidget {
                               cacheBaseWidth: cacheBaseWidth,
                             ),
                           ),
-                          // Neutral gradients keep the overlay labels legible on
-                          // any image.
+                          // Top-left corner: the rating tab, handing its
+                          // corner to the selection check below.
                           Positioned(
                             top: 0,
                             left: 0,
-                            right: 0,
-                            height: 44 * overlayScale,
-                            child: const IgnorePointer(
-                              child: _OverlayScrim(top: true),
-                            ),
-                          ),
-                          if (showBottomOverlays)
-                            Positioned(
-                              bottom: 0,
-                              left: 0,
-                              right: 0,
-                              height: 64 * overlayScale,
-                              child: const IgnorePointer(
-                                child: _OverlayScrim(top: false),
-                              ),
-                            ),
-                          // Top-left: score + rating badge, handing its corner
-                          // to the selection check below.
-                          Positioned(
-                            top: DesignTokens.spacingXs,
-                            left: DesignTokens.spacingXs,
-                            right: DesignTokens.spacingXs,
                             child: IgnorePointer(
                               child: AnimatedOpacity(
                                 duration: overlayFade,
                                 curve: AppMotion.curveEnter,
                                 opacity: isSelected ? 0 : 1,
-                                child: _ScoreRatingOverlay(
+                                child: _RatingTab(
                                   post: post,
                                   scale: overlayScale,
                                 ),
                               ),
                             ),
                           ),
-                          // Top-right: media file type (PNG / JPG / GIF / MP4 /
-                          // WEBP).
+                          // Bottom: the top tag pinned left when the tile has
+                          // room for it, the facts placard pinned right.
                           Positioned(
-                            top: DesignTokens.spacingXs,
+                            left: DesignTokens.spacingXs,
                             right: DesignTokens.spacingXs,
+                            bottom: DesignTokens.spacingXs,
                             child: IgnorePointer(
-                              child: _MediaTypeLabel(
-                                post: post,
-                                scale: overlayScale,
-                              ),
-                            ),
-                          ),
-                          // Bottom: tag chip pinned left, dimensions pinned right.
-                          if (showBottomOverlays)
-                            Positioned(
-                              left: DesignTokens.spacingXs,
-                              right: DesignTokens.spacingXs,
-                              bottom: DesignTokens.spacingXs,
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Expanded(
                                     child: Align(
                                       alignment: Alignment.bottomLeft,
-                                      child: _TagChip(
-                                        post: post,
-                                        scale: overlayScale,
-                                      ),
+                                      child: showBottomOverlays
+                                          ? _TagChip(
+                                              post: post,
+                                              scale: overlayScale,
+                                            )
+                                          : const SizedBox.shrink(),
                                     ),
                                   ),
-                                  const SizedBox(width: DesignTokens.spacingSm),
+                                  SizedBox(
+                                    width:
+                                        DesignTokens.spacingXs * overlayScale,
+                                  ),
                                   Flexible(
-                                    child: _DimensionsLabel(
-                                      post: post,
-                                      scale: overlayScale,
+                                    flex: 2,
+                                    child: Align(
+                                      alignment: Alignment.bottomRight,
+                                      child: _FactsPlacard(
+                                        post: post,
+                                        scale: overlayScale,
+                                        withSize: showBottomOverlays,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
+                          ),
                           // Selection check. It takes the same corner inset as
                           // the score it replaces, so the card does not shift
                           // when the selection starts, and it stays mounted so
@@ -638,35 +597,59 @@ class _ThumbnailCard extends HookConsumerWidget {
   }
 }
 
-/// Fades a neutral scrim into the top or bottom edge of a thumbnail so the
-/// overlay labels stay readable regardless of the underlying image.
-class _OverlayScrim extends StatelessWidget {
-  const _OverlayScrim({required this.top});
+/// The placard: the one shape a fact takes when it is set on the artwork. A
+/// pill of dark glass (a solid neutral plate with a lit rim and a soft sheen)
+/// rather than a gradient across the tile, because a plate is the only backing
+/// that keeps a small label above 4.5:1 over the brightest page a booru serves.
+/// The glass is drawn, not blurred: a backdrop filter per label would cost the
+/// grid its scroll.
+class _Placard extends StatelessWidget {
+  const _Placard({required this.scale, required this.child});
 
-  final bool top;
+  final double scale;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final chrome = AppMediaChrome.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: top ? Alignment.topCenter : Alignment.bottomCenter,
-          end: top ? Alignment.bottomCenter : Alignment.topCenter,
-          // A mid stop clears the band faster than a straight ramp, so the
-          // label keeps its footing without a grey bar across the artwork.
-          colors: [chrome.scrim, chrome.scrimMid, Colors.transparent],
-          stops: const [0, 0.45, 1],
+    const radius = BorderRadius.all(Radius.circular(DesignTokens.radiusFull));
+    return CustomPaint(
+      foregroundPainter: MediaGlassRim(
+        borderRadius: radius,
+        rim: chrome.glassRim,
+        rimLow: chrome.glassRimLow,
+        sheen: chrome.glassSheen,
+        strokeWidth: scale,
+      ),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 7 * scale,
+          vertical: 2 * scale,
+        ),
+        decoration: BoxDecoration(color: chrome.plate, borderRadius: radius),
+        child: DefaultTextStyle.merge(
+          style: _overlayLabelStyle(
+            context,
+            scale,
+          ).copyWith(color: chrome.foreground, fontWeight: FontWeight.w600),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          child: IconTheme.merge(
+            data: IconThemeData(size: 12 * scale, color: chrome.foreground),
+            child: child,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Top-left overlay: score (with a star) and the rating badge. Hidden for
-/// unrated posts with no score.
-class _ScoreRatingOverlay extends StatelessWidget {
-  const _ScoreRatingOverlay({required this.post, required this.scale});
+/// Top-left corner: the rating as a tab in the rating's own colour, set flush
+/// into the tile's corner so it reads as part of the print rather than a
+/// sticker on it. Every rated post carries one, so the corner is never blank;
+/// an unrated post has none.
+class _RatingTab extends StatelessWidget {
+  const _RatingTab({required this.post, required this.scale});
 
   final Post post;
   final double scale;
@@ -674,92 +657,152 @@ class _ScoreRatingOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = ratingBadgeOf(post.rating, context.colorScheme);
-    if (badge == null && post.score == 0) return const SizedBox.shrink();
-    final foreground = AppMediaChrome.of(context).foreground;
+    if (badge == null) return const SizedBox.shrink();
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (post.score != 0) ...[
-          Icon(Icons.star_rounded, size: 13 * scale, color: foreground),
-          const SizedBox(width: 2),
-          Flexible(
-            child: Text(
-              compactCount(post.score),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textScaler: TextScaler.noScaling,
-              style: _overlayLabelStyle(
-                context,
-                scale,
-              ).copyWith(color: foreground, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-        if (badge != null && post.score != 0)
-          const SizedBox(width: DesignTokens.spacingXs),
-        if (badge != null)
-          _RatingBadge(
-            label: badge.label,
-            color: badge.color,
-            semanticLabel: post.rating.describe(context),
-            scale: scale,
-          ),
-      ],
+    return Container(
+      constraints: BoxConstraints(minWidth: 20 * scale),
+      padding: EdgeInsets.symmetric(horizontal: 6 * scale, vertical: 2 * scale),
+      decoration: BoxDecoration(
+        color: badge.color,
+        borderRadius: const BorderRadius.only(
+          bottomRight: Radius.circular(DesignTokens.radiusMd),
+        ),
+      ),
+      child: Text(
+        badge.label,
+        semanticsLabel: post.rating.describe(context),
+        textAlign: TextAlign.center,
+        textScaler: TextScaler.noScaling,
+        style: _overlayLabelStyle(
+          context,
+          scale,
+        ).copyWith(color: badge.onColor, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
 
-/// Top-right overlay: the media file type (`PNG`, `JPG`, `GIF`, `MP4`, ...),
-/// derived from the original file extension. Hidden when unknown.
-class _MediaTypeLabel extends StatelessWidget {
-  const _MediaTypeLabel({required this.post, required this.scale});
+/// Bottom-right: the post's facts on one placard, in the order they are
+/// asked about: the score when the board reports one, the file format (led by
+/// a play glyph when the post moves), and the original size when the tile is
+/// wide enough to hold it. Hidden when none is known.
+class _FactsPlacard extends StatelessWidget {
+  const _FactsPlacard({
+    required this.post,
+    required this.scale,
+    required this.withSize,
+  });
 
   final Post post;
   final double scale;
+  final bool withSize;
 
   @override
   Widget build(BuildContext context) {
     final ext = post.originalFile.fileExt.toUpperCase();
-    if (ext.isEmpty) return const SizedBox.shrink();
+    final content = post.originalFile.asContent();
+    final moves = content.isVideo || content.isGif;
+    final hasScore = post.score != 0;
+    final hasSize = withSize && post.width > 0 && post.height > 0;
 
-    final isVideo = post.originalFile.asContent().isVideo;
-    final chrome = AppMediaChrome.of(context);
+    final score = hasScore ? compactCount(post.score) : null;
+    final size = hasSize ? '${post.width}×${post.height}' : null;
+    const separator = ' · ';
+    final style = _overlayLabelStyle(context, scale).copyWith(
+      fontWeight: FontWeight.w600,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6 * scale, vertical: 3 * scale),
-      decoration: BoxDecoration(
-        color: chrome.plate,
-        borderRadius: const BorderRadius.all(
-          Radius.circular(DesignTokens.radiusSm),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (isVideo) ...[
-            Icon(Icons.play_arrow, size: 12 * scale, color: chrome.foreground),
-            const SizedBox(width: 2),
-          ],
-          Text(
-            ext,
-            maxLines: 1,
+    // A fact that cannot fit whole is left out rather than cut: a "1280×…"
+    // tells nothing. The size goes first, being asked about last, then the
+    // score; the format stays, and only it is ever ellipsised, on a tile too
+    // narrow for anything else.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final glyph = 14 * scale;
+        double widthOf(String text) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: TextDirection.ltr,
             textScaler: TextScaler.noScaling,
-            style: _overlayLabelStyle(context, scale).copyWith(
-              color: chrome.foreground,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        }
+
+        final format = ext.isEmpty ? null : ext;
+        bool fits(String? score, String? size) {
+          final shown = [?score, ?format, ?size];
+          if (shown.isEmpty) return true;
+          final needed =
+              widthOf(shown.join(separator)) +
+              (score != null ? glyph : 0) +
+              (moves && format != null ? glyph : 0) +
+              14 * scale;
+          return needed <= constraints.maxWidth;
+        }
+
+        final (String?, String?) shown;
+        if (fits(score, size)) {
+          shown = (score, size);
+        } else if (fits(score, null)) {
+          shown = (score, null);
+        } else if (format != null) {
+          shown = (null, null);
+        } else {
+          shown = (score, null);
+        }
+        final (scoreShown, sizeShown) = shown;
+        if (scoreShown == null && format == null && sizeShown == null) {
+          return const SizedBox.shrink();
+        }
+
+        final gap = SizedBox(width: 2 * scale);
+        final facts = <List<Widget>>[
+          if (scoreShown != null)
+            [
+              const Icon(Icons.star_rounded),
+              gap,
+              Flexible(
+                child: Text(scoreShown, textScaler: TextScaler.noScaling),
+              ),
+            ],
+          if (format != null)
+            [
+              if (moves) ...[const Icon(Icons.play_arrow_rounded), gap],
+              Flexible(child: Text(format, textScaler: TextScaler.noScaling)),
+            ],
+          if (sizeShown != null)
+            [Text(sizeShown, textScaler: TextScaler.noScaling)],
+        ];
+
+        return _Placard(
+          scale: scale,
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, fact) in facts.indexed) ...[
+                  if (i > 0)
+                    const Text(separator, textScaler: TextScaler.noScaling),
+                  ...fact,
+                ],
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-/// Bottom-left overlay: the most identifying tag name (e.g. `niten`) in a
-/// translucent pill tinted by its category, so the image stays visible behind
-/// it. Hidden when the post has no tags.
+/// Bottom-left overlay: the most identifying tag name (e.g. `niten`). Hidden
+/// when the post has no tags.
 class _TagChip extends StatelessWidget {
   const _TagChip({required this.post, required this.scale});
 
@@ -770,106 +813,10 @@ class _TagChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tag = _topTagOf(post);
     if (tag == null) return const SizedBox.shrink();
-    final chrome = AppMediaChrome.of(context);
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: DesignTokens.spacingSm * scale,
-        vertical: 2 * scale,
-      ),
-      decoration: BoxDecoration(
-        color: tag.color.withValues(alpha: _kTagPillFill),
-        borderRadius: BorderRadius.circular(DesignTokens.radiusFull),
-        border: Border.all(color: tag.color.withValues(alpha: _kTagPillBorder)),
-      ),
-      child: Text(
-        tag.label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textScaler: TextScaler.noScaling,
-        style: _overlayLabelStyle(context, scale).copyWith(
-          color: tag.color,
-          fontWeight: FontWeight.w700,
-          // Coloured text is weaker than the plain light labels, so it carries
-          // a slightly stronger shadow to stay readable over bright images.
-          shadows: [Shadow(blurRadius: 3, color: chrome.labelShadowStrong)],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bottom-right overlay: the original dimensions (`3840×2160`). Hidden when
-/// the booru didn't report a size.
-class _DimensionsLabel extends StatelessWidget {
-  const _DimensionsLabel({required this.post, required this.scale});
-
-  final Post post;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    if (post.width <= 0 || post.height <= 0) return const SizedBox.shrink();
-    final chrome = AppMediaChrome.of(context);
-
-    return Text(
-      '${post.width}×${post.height}',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.end,
-      textScaler: TextScaler.noScaling,
-      style: _overlayLabelStyle(context, scale).copyWith(
-        color: chrome.foreground,
-        fontWeight: FontWeight.w600,
-        shadows: [Shadow(blurRadius: 2, color: chrome.labelShadow)],
-      ),
-    );
-  }
-}
-
-/// Tiny letter chip for the post rating.
-class _RatingBadge extends StatelessWidget {
-  const _RatingBadge({
-    required this.label,
-    required this.color,
-    required this.semanticLabel,
-    required this.scale,
-  });
-
-  final String label;
-  final Color color;
-  final String semanticLabel;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    // This is the smallest text on the tile, and a scheme accent at full
-    // strength has no guaranteed contrast over arbitrary art. The letter takes
-    // the neutral plate every other overlay uses; the rating colour moves to
-    // the plate's edge and a faint tint, so S/Q/E/SN stay colour-coded without
-    // asking an 8 px glyph to carry the contrast on its own.
-    final chrome = AppMediaChrome.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: DesignTokens.spacingXs * scale,
-        vertical: scale,
-      ),
-      decoration: BoxDecoration(
-        color: Color.lerp(chrome.plate, color, 0.2),
-        border: Border.all(color: color, width: scale),
-        borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-      ),
-      child: Text(
-        label,
-        semanticsLabel: semanticLabel,
-        maxLines: 1,
-        textScaler: TextScaler.noScaling,
-        style: _overlayLabelStyle(context, scale).copyWith(
-          color: chrome.foreground,
-          fontWeight: FontWeight.w700,
-          shadows: [Shadow(blurRadius: 2, color: chrome.labelShadow)],
-        ),
-      ),
+    return _Placard(
+      scale: scale,
+      child: Text(tag, textScaler: TextScaler.noScaling),
     );
   }
 }

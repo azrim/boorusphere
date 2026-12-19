@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 /// Tag category accents following the booru convention (artist orange,
 /// copyright purple, character green, general blue).
 ///
-/// These are fixed hues rather than scheme tokens because the same accents are
-/// painted straight on arbitrary post images by the timeline chip; the one
-/// documented exception to the adaptive-palette rule. Kept here so the timeline
-/// and the suggestion list cannot drift apart.
+/// These are fixed hues rather than scheme tokens because they are a booru
+/// convention a reader recognises across sites, not a palette decision; the one
+/// documented exception to the adaptive-palette rule. Every surface that marks
+/// a tag's category reads them from here, so the marks cannot drift apart.
 const Color kTagArtistAccent = Color(0xFFFFB74D);
 const Color kTagCopyrightAccent = Color(0xFFBA68C8);
 const Color kTagCharacterAccent = Color(0xFF81C784);
