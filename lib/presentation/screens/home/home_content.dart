@@ -34,6 +34,7 @@ import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/presentation/widgets/notice_card.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline.dart';
@@ -559,26 +560,27 @@ class HomeContent extends HookConsumerWidget {
                 child: Center(
                   child: ValueListenableBuilder<bool>(
                     valueListenable: isScrolling,
-                    builder: (context, scrolling, child) => AnimatedOpacity(
-                      opacity: scrolling ? 0.3 : 1,
-                      duration: context.motionFadeDuration(
-                        AppMotion.durationMicro,
-                      ),
-                      curve: AppMotion.curveEnter,
-                      child: child,
-                    ),
-                    child: _PaginationPill(
-                      pageIndex: data.pageIndex,
-                      hasPrev: data.hasPrev,
-                      hasNext: data.hasNext,
-                      loading: isLoading,
-                      onPrev: () => unawaited(
-                        ref.read(pageStateProvider.notifier).prevPage(),
-                      ),
-                      onNext: () => unawaited(
-                        ref.read(pageStateProvider.notifier).nextPage(),
-                      ),
-                    ),
+                    builder: (context, scrolling, _) =>
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(end: scrolling ? 0.3 : 1),
+                          duration: context.motionFadeDuration(
+                            AppMotion.durationMicro,
+                          ),
+                          curve: AppMotion.curveEnter,
+                          builder: (context, opacity, _) => _PaginationPill(
+                            opacity: opacity,
+                            pageIndex: data.pageIndex,
+                            hasPrev: data.hasPrev,
+                            hasNext: data.hasNext,
+                            loading: isLoading,
+                            onPrev: () => unawaited(
+                              ref.read(pageStateProvider.notifier).prevPage(),
+                            ),
+                            onNext: () => unawaited(
+                              ref.read(pageStateProvider.notifier).nextPage(),
+                            ),
+                          ),
+                        ),
                   ),
                 ),
               ),
@@ -1029,9 +1031,11 @@ class _EdgeShadow extends StatelessWidget {
 }
 
 /// Compact floating pagination control: previous arrow, page indicator and
-/// next arrow. Displayed above the bottom search bar.
+/// next arrow. Displayed above the bottom search bar, on the same glass, so
+/// the two read as one set of chrome floating over the grid.
 class _PaginationPill extends StatelessWidget {
   const _PaginationPill({
+    required this.opacity,
     required this.pageIndex,
     required this.hasPrev,
     required this.hasNext,
@@ -1040,6 +1044,8 @@ class _PaginationPill extends StatelessWidget {
     required this.onNext,
   });
 
+  /// Thins while the grid scrolls, so the pill stays out of the way.
+  final double opacity;
   final int pageIndex;
   final bool hasPrev;
   final bool hasNext;
@@ -1049,44 +1055,50 @@ class _PaginationPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: context.colorScheme.surfaceContainerHigh,
-      elevation: DesignTokens.elevationFloating,
-      shadowColor: DesignTokens.shadowColor(context.colorScheme),
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: DesignTokens.spacingXs),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              onPressed: hasPrev && !loading ? onPrev : null,
-              tooltip: context.t.pagination.previous,
-              iconSize: DesignTokens.iconAction,
-              icon: const Icon(Icons.chevron_left),
-            ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 64),
-              child: Center(
-                child: loading
-                    ? const SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        context.t.pagination.page(page: pageIndex),
-                        style: context.theme.textTheme.labelLarge,
-                      ),
+    return SurfaceGlass(
+      borderRadius: const BorderRadius.all(
+        Radius.circular(DesignTokens.radiusFull),
+      ),
+      opacity: opacity,
+      child: Material(
+        type: MaterialType.transparency,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: DesignTokens.spacingXs,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: hasPrev && !loading ? onPrev : null,
+                tooltip: context.t.pagination.previous,
+                iconSize: DesignTokens.iconAction,
+                icon: const Icon(Icons.chevron_left),
               ),
-            ),
-            IconButton(
-              onPressed: hasNext && !loading ? onNext : null,
-              tooltip: context.t.pagination.next,
-              iconSize: DesignTokens.iconAction,
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 64),
+                child: Center(
+                  child: loading
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          context.t.pagination.page(page: pageIndex),
+                          style: context.theme.textTheme.labelLarge,
+                        ),
+                ),
+              ),
+              IconButton(
+                onPressed: hasNext && !loading ? onNext : null,
+                tooltip: context.t.pagination.next,
+                iconSize: DesignTokens.iconAction,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
         ),
       ),
     );

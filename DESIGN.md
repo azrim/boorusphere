@@ -202,7 +202,7 @@ Depth is a ladder with four rungs, not a mood. Every surface picks one of them, 
 | --- | --- | --- | --- |
 | Page | none | 0 | The field behind everything: `surface` |
 | Raised | `elevationRaised` | 1 | A block that groups rows: `SectionSurface`, cards, the app bar once content scrolls under it |
-| Floating | `elevationFloating` | 3 | Chrome that floats over the content: the pagination pill, back to top, the selection bar, toasts, the favorites tab strip (shown only when favorites span two or more servers) |
+| Floating | `elevationFloating` | 3 | Chrome that floats over the content: back to top, the selection bar, toasts, the favorites tab strip (shown only when favorites span two or more servers) |
 | Overlay | `elevationOverlay` | 6 | Something that owns the screen until it is dismissed: menus, dropdowns, every bottom sheet |
 | Modal | `elevationModal` | 12 | A dialog that stops the screen |
 
@@ -387,7 +387,7 @@ The screen a challenged server sends the reader to. Opened from the timeline's e
 - **Accessibility**: each card is one screen-reader node: the overlays are folded into a single label (tag, rating, score, file type, dimensions), with the tap and long-press actions on that node and the selected state announced rather than drawn as an unlabelled check. A post with none of those falls back to its id so the node is never nameless
 - **Loading**: Shimmer placeholders with desaturated surface color, drawn at the grid's own inset and column count, so the first page does not change shape when it lands
 - **States**: A spinner while a page is loading; an [empty state](#empty-states) for empty or failed results
-- **Pagination**: Page navigation (previous/next plus a page indicator) floats in a bottom pill above the grid, clearing the bottom search bar. While the list is moving the pill drops to 30% opacity, so it reads as a hint instead of asking for a decision mid-scroll
+- **Pagination**: Page navigation (previous/next plus a page indicator) floats in a pill of `SurfaceGlass` above the grid, clearing the bottom search bar: the same glass as the bar, so the two read as one set of chrome, and like the bar it casts no shadow. While the list is moving the pill drops to 30% opacity, so it reads as a hint instead of asking for a decision mid-scroll
 - **Back to top**: a circular button appears at the trailing edge of the same band once the grid is 600 dp down, and leaves again at the top. It is the only control that changes with scroll position
 - **Long-press hint**: a one-shot pill above the bar teaches the gesture behind every post action. It disappears on dismiss or on entering selection mode and is never shown again
 
