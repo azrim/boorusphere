@@ -53,36 +53,67 @@ void main() {
     );
   }
 
-  testWidgets('SettingsPage renders all sections when pushed on a route', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      harness(
-        child: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SettingsPage(),
-                    ),
-                  );
-                },
-                child: const Text('Open'),
-              ),
+  Widget opener(Widget page) {
+    return harness(
+      child: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => page));
+              },
+              child: const Text('Open'),
             ),
           ),
         ),
       ),
     );
+  }
 
+  testWidgets('SettingsPage lists every category when pushed on a route', (
+    tester,
+  ) async {
+    await tester.pumpWidget(opener(const SettingsPage()));
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    for (final title in [
+      t.settings.categories.appearance,
+      t.settings.categories.browsing,
+      t.settings.viewer.title,
+      t.settings.categories.safety,
+      t.downloads.title,
+      t.settings.categories.storage,
+      t.settings.categories.about,
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+  });
+
+  for (final category in SettingsCategory.values) {
+    testWidgets('$category page renders when pushed on a route', (
+      tester,
+    ) async {
+      await tester.pumpWidget(opener(SettingsCategoryPage(category: category)));
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ListTile), findsWidgets);
+    });
+  }
+
+  testWidgets('the downloads page holds its two rows', (tester) async {
+    await tester.pumpWidget(
+      opener(const SettingsCategoryPage(category: SettingsCategory.downloads)),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
     expect(find.text(t.settings.hideMedia.title), findsOneWidget);
     expect(find.text(t.downloads.quality), findsOneWidget);
-    expect(find.text(t.settings.interface.toUpperCase()), findsOneWidget);
   });
 }

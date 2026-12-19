@@ -26,11 +26,24 @@ import 'package:boorusphere/presentation/widgets/confirm_destructive.dart';
 import 'package:boorusphere/presentation/widgets/row_subtitle.dart';
 import 'package:boorusphere/presentation/widgets/sectioned_list.dart';
 import 'package:boorusphere/presentation/widgets/settings_sheet.dart';
+import 'package:boorusphere/presentation/widgets/tile_group.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/serial_queue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+/// The groups the settings are filed under. The first page lists only these,
+/// each with a line naming what it holds, so the page fits one screen and a
+/// setting is found by its group rather than by scrolling past the rest.
+enum SettingsCategory {
+  appearance,
+  browsing,
+  viewer,
+  safety,
+  downloads,
+  storage,
+}
 
 @RoutePage()
 class SettingsPage extends StatelessWidget {
@@ -38,62 +51,210 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
+
+    Widget category(SettingsCategory category) => _CategoryRow(
+      icon: category.icon,
+      title: category.title(context),
+      description: category.description(context),
+      onTap: () =>
+          context.router.push(SettingsCategoryRoute(category: category)),
+    );
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.t.settings.title)),
+      appBar: AppBar(title: Text(t.settings.title)),
       body: SafeArea(
         child: SectionedList(
           children: [
-            SettingsSection(
-              title: context.t.downloads.title,
-              children: const [_HideMedia(), _DownloadQuality()],
-            ),
-            SettingsSection(
-              title: context.t.settings.interface,
-              children: const [
-                _Language(),
-                _FeedMode(),
-                _GestureSettings(),
-                _MidnightMode(),
-                _ColorPalette(),
-                _UiBlur(),
-                _Haptics(),
+            const SizedBox(height: DesignTokens.spacingLg),
+            TileGroup(
+              children: [
+                category(SettingsCategory.appearance),
+                category(SettingsCategory.browsing),
+                category(SettingsCategory.viewer),
               ],
             ),
-            SettingsSection(
-              title: context.t.settings.viewer.title,
-              children: const [
-                _SlideshowDirection(),
-                _SlideshowInterval(),
-                _VideoSeekStep(),
-                _VolumeKeyNavigation(),
+            const SizedBox(height: DesignTokens.spacingLg),
+            TileGroup(
+              children: [
+                category(SettingsCategory.safety),
+                category(SettingsCategory.downloads),
+                category(SettingsCategory.storage),
               ],
             ),
-            SettingsSection(
-              title: context.t.settings.safeMode,
-              children: const [
-                _BlurContent(),
-                _BlurTimelineOnly(),
-                _HideFavorited(),
-                _HideDownloaded(),
-                _ImeIncognito(),
+            const SizedBox(height: DesignTokens.spacingLg),
+            TileGroup(
+              children: [
+                _CategoryRow(
+                  icon: Icons.info_outline,
+                  title: t.settings.categories.about,
+                  description: t.settings.categoryDesc.about,
+                  onTap: () => context.router.push(const AboutRoute()),
+                ),
               ],
-            ),
-            SettingsSection(
-              title: context.t.settings.privacy,
-              children: const [_Privacy()],
-            ),
-            SettingsSection(
-              title: context.t.servers.title,
-              children: const [_LoadOriginal(), _PostLimit()],
-            ),
-            const _CacheSection(),
-            SettingsSection(
-              title: context.t.settings.misc,
-              children: const [_BackupRestore()],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+extension on SettingsCategory {
+  IconData get icon => switch (this) {
+    SettingsCategory.appearance => Icons.palette_outlined,
+    SettingsCategory.browsing => Icons.grid_view_outlined,
+    SettingsCategory.viewer => Icons.slideshow_outlined,
+    SettingsCategory.safety => Icons.shield_outlined,
+    SettingsCategory.downloads => Icons.download_outlined,
+    SettingsCategory.storage => Icons.storage_outlined,
+  };
+
+  String title(BuildContext context) => switch (this) {
+    SettingsCategory.appearance => context.t.settings.categories.appearance,
+    SettingsCategory.browsing => context.t.settings.categories.browsing,
+    SettingsCategory.viewer => context.t.settings.viewer.title,
+    SettingsCategory.safety => context.t.settings.categories.safety,
+    SettingsCategory.downloads => context.t.downloads.title,
+    SettingsCategory.storage => context.t.settings.categories.storage,
+  };
+
+  /// What the group holds, named by its settings rather than their values:
+  /// the line tells a reader which door to open, and a value is read on the
+  /// page behind it.
+  String description(BuildContext context) => switch (this) {
+    SettingsCategory.appearance => context.t.settings.categoryDesc.appearance,
+    SettingsCategory.browsing => context.t.settings.categoryDesc.browsing,
+    SettingsCategory.viewer => context.t.settings.categoryDesc.viewer,
+    SettingsCategory.safety => context.t.settings.categoryDesc.safety,
+    SettingsCategory.downloads => context.t.settings.categoryDesc.downloads,
+    SettingsCategory.storage => context.t.settings.categoryDesc.storage,
+  };
+}
+
+/// One group on the first settings page: its glyph, its name and a line
+/// naming what it holds.
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        ),
+        child: SizedBox.square(
+          dimension: DesignTokens.iconChipSize + DesignTokens.spacingXs,
+          child: Icon(
+            icon,
+            size: DesignTokens.iconAction,
+            color: scheme.primary,
+          ),
+        ),
+      ),
+      title: Text(title),
+      subtitle: RowSubtitle(Text(description)),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+}
+
+/// One group of settings on a page of its own. Every page files its rows
+/// under section headings, even a page of few rows, so each page opens the
+/// same way: the first heading at the same height, every block in its place.
+@RoutePage()
+class SettingsCategoryPage extends StatelessWidget {
+  const SettingsCategoryPage({super.key, required this.category});
+
+  final SettingsCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final groups = t.settings.groups;
+    final children = switch (category) {
+      SettingsCategory.appearance => [
+        SettingsSection(
+          title: groups.theme,
+          children: const [_ColorPalette(), _MidnightMode(), _UiBlur()],
+        ),
+        SettingsSection(
+          title: t.settings.interface,
+          children: const [_Language(), _Haptics()],
+        ),
+      ],
+      SettingsCategory.browsing => [
+        SettingsSection(
+          title: groups.feed,
+          children: const [_FeedMode(), _PostLimit(), _LoadOriginal()],
+        ),
+        SettingsSection(
+          title: groups.gestures,
+          children: const [_GestureSettings()],
+        ),
+      ],
+      SettingsCategory.viewer => [
+        SettingsSection(
+          title: groups.slideshow,
+          children: const [_SlideshowDirection(), _SlideshowInterval()],
+        ),
+        SettingsSection(
+          title: groups.video,
+          children: const [_VideoSeekStep()],
+        ),
+        SettingsSection(
+          title: groups.navigation,
+          children: const [_VolumeKeyNavigation()],
+        ),
+      ],
+      SettingsCategory.safety => [
+        SettingsSection(
+          title: t.settings.safeMode,
+          children: const [
+            _BlurContent(),
+            _BlurTimelineOnly(),
+            _HideFavorited(),
+            _HideDownloaded(),
+          ],
+        ),
+        SettingsSection(
+          title: t.settings.privacy,
+          children: const [_Privacy(), _ImeIncognito()],
+        ),
+      ],
+      SettingsCategory.downloads => [
+        SettingsSection(
+          title: groups.quality,
+          children: const [_DownloadQuality()],
+        ),
+        SettingsSection(title: groups.gallery, children: const [_HideMedia()]),
+      ],
+      SettingsCategory.storage => [
+        const _CacheSection(),
+        SettingsSection(
+          title: groups.backup,
+          children: const [_BackupRestore()],
+        ),
+      ],
+    };
+
+    return Scaffold(
+      appBar: AppBar(title: Text(category.title(context))),
+      body: SafeArea(child: SectionedList(children: children)),
     );
   }
 }

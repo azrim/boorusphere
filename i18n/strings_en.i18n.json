@@ -340,6 +340,33 @@
   },
   "settings": {
     "title": "Settings",
+    "categories": {
+      "appearance": "Appearance",
+      "browsing": "Browsing",
+      "safety": "Safe mode & privacy",
+      "storage": "Storage & backup",
+      "about": "About"
+    },
+    "category_desc": {
+      "appearance": "Palette, theme, language, haptics",
+      "browsing": "Feed, posts per load, gestures",
+      "viewer": "Slideshow, seek, volume keys",
+      "safety": "Blur, hidden posts, app lock",
+      "downloads": "Quality, gallery visibility",
+      "storage": "Media cache, backup and restore",
+      "about": "Version, changelog, licenses"
+    },
+    "groups": {
+      "theme": "Theme",
+      "feed": "Feed",
+      "gestures": "Gestures",
+      "slideshow": "Slideshow",
+      "video": "Video",
+      "navigation": "Navigation",
+      "quality": "Quality",
+      "gallery": "Gallery",
+      "backup": "Backup"
+    },
     "interface": "Interface",
     "viewer": {
       "title": "Viewer",

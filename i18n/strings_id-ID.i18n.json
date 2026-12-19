@@ -340,6 +340,33 @@
   },
   "settings": {
     "title": "Pengaturan",
+    "categories": {
+      "appearance": "Tampilan",
+      "browsing": "Penjelajahan",
+      "safety": "Mode aman & privasi",
+      "storage": "Penyimpanan & cadangan",
+      "about": "Tentang"
+    },
+    "category_desc": {
+      "appearance": "Palet, tema, bahasa, getaran",
+      "browsing": "Feed, jumlah post, gestur",
+      "viewer": "Slideshow, lompatan, volume",
+      "safety": "Blur, post tersembunyi, kunci",
+      "downloads": "Kualitas, tampil di galeri",
+      "storage": "Cache media, cadangan",
+      "about": "Versi, catatan rilis, lisensi"
+    },
+    "groups": {
+      "theme": "Tema",
+      "feed": "Feed",
+      "gestures": "Gestur",
+      "slideshow": "Slideshow",
+      "video": "Video",
+      "navigation": "Navigasi",
+      "quality": "Kualitas",
+      "gallery": "Galeri",
+      "backup": "Cadangan"
+    },
     "interface": "Antarmuka",
     "viewer": {
       "title": "Penampil",
