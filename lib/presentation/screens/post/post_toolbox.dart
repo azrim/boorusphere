@@ -230,52 +230,57 @@ class PostFavoriteButton extends HookConsumerWidget {
 
     final errorColor = Theme.of(context).colorScheme.error;
 
-    return Semantics(
-      toggled: isFav,
-      child: IconButton(
-        padding: const EdgeInsets.all(DesignTokens.spacingMd),
-        color: chrome.foreground,
-        tooltip: isFav
-            ? context.t.postAction.unfavorite
-            : context.t.postAction.favorite,
-        icon: AnimatedBuilder(
-          animation: combined,
-          builder: (context, _) {
-            final colorT = AppMotion.curveEnter
-                .transform(colorAnimator.value)
-                .clamp(0.0, 1.0);
-            final color = Color.lerp(chrome.foreground, errorColor, colorT);
-            final scale = reduced || !popAnimator.isAnimating
-                ? 1.0
-                : popAnimator.value < 0.4
-                ? 1.0 +
-                      0.24 *
-                          AppMotion.curveEnter.transform(
-                            popAnimator.value / 0.4,
-                          )
-                : 1.24 -
-                      0.24 *
-                          AppMotion.curveSpringPop.transform(
-                            (popAnimator.value - 0.4) / 0.6,
-                          );
-            return Transform.scale(
-              scale: scale,
-              child: Icon(
-                isFav ? Icons.favorite : Icons.favorite_border,
-                color: color,
-              ),
-            );
+    // The toggle state belongs to the button's own node: left to merge
+    // upward, it marks the page's semantics and reaches a screen reader as
+    // a full-screen, unlabelled switch wrapped around every control.
+    return MergeSemantics(
+      child: Semantics(
+        toggled: isFav,
+        child: IconButton(
+          padding: const EdgeInsets.all(DesignTokens.spacingMd),
+          color: chrome.foreground,
+          tooltip: isFav
+              ? context.t.postAction.unfavorite
+              : context.t.postAction.favorite,
+          icon: AnimatedBuilder(
+            animation: combined,
+            builder: (context, _) {
+              final colorT = AppMotion.curveEnter
+                  .transform(colorAnimator.value)
+                  .clamp(0.0, 1.0);
+              final color = Color.lerp(chrome.foreground, errorColor, colorT);
+              final scale = reduced || !popAnimator.isAnimating
+                  ? 1.0
+                  : popAnimator.value < 0.4
+                  ? 1.0 +
+                        0.24 *
+                            AppMotion.curveEnter.transform(
+                              popAnimator.value / 0.4,
+                            )
+                  : 1.24 -
+                        0.24 *
+                            AppMotion.curveSpringPop.transform(
+                              (popAnimator.value - 0.4) / 0.6,
+                            );
+              return Transform.scale(
+                scale: scale,
+                child: Icon(
+                  isFav ? Icons.favorite : Icons.favorite_border,
+                  color: color,
+                ),
+              );
+            },
+          ),
+          onPressed: () {
+            if (isFav) {
+              fireHaptic(ref, AppHaptics.of(context).select);
+              ref.read(favoritePostStateProvider.notifier).remove(post);
+            } else {
+              fireHaptic(ref, AppHaptics.of(context).commit);
+              ref.read(favoritePostStateProvider.notifier).save(post);
+            }
           },
         ),
-        onPressed: () {
-          if (isFav) {
-            fireHaptic(ref, AppHaptics.of(context).select);
-            ref.read(favoritePostStateProvider.notifier).remove(post);
-          } else {
-            fireHaptic(ref, AppHaptics.of(context).commit);
-            ref.read(favoritePostStateProvider.notifier).save(post);
-          }
-        },
       ),
     );
   }

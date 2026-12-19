@@ -1178,6 +1178,11 @@ class _PostAppBar extends StatelessWidget {
         backgroundColor: Colors.transparent,
         foregroundColor: chrome.foreground,
         toolbarHeight: toolbarHeight,
+        // The last action keeps a gap from the screen edge, so its touch
+        // target does not run into the display's curve or the back gesture.
+        actionsPadding: const EdgeInsetsDirectional.only(
+          end: DesignTokens.spacingXs,
+        ),
         actions: [
           if (onClose != null)
             IconButton(

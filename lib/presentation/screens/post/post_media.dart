@@ -1702,7 +1702,7 @@ class _ToolboxOverlay extends ConsumerWidget {
       padding: EdgeInsets.only(
         left: viewPadding.left + DesignTokens.spacingSm,
         right: viewPadding.right + DesignTokens.spacingSm,
-        bottom: viewPadding.bottom,
+        bottom: viewPadding.bottom + DesignTokens.spacingMd,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.max,
@@ -1710,7 +1710,10 @@ class _ToolboxOverlay extends ConsumerWidget {
         children: [
           Row(
             children: [
-              if (onPlayToggle != null)
+              // The centre play button owns playback while it is on screen,
+              // which is exactly while the video is paused: a second play
+              // control in the row reads as a duplicate to a screen reader.
+              if (onPlayToggle != null && isPlaying)
                 IconButton(
                   padding: const EdgeInsets.all(DesignTokens.spacingMd),
                   color: chrome.foreground,
@@ -1958,6 +1961,12 @@ class _Progress extends StatelessWidget {
 
     // The bar is a thin drag target. A slider node gives TalkBack and switch
     // access a way to read the playhead and move it without aiming at it.
+    //
+    // The visible times sit above the bar for sighted readers: the slider
+    // carries no labels of its own, and the semantics value is not on
+    // screen. The padding below is the scrub target itself, sized to the
+    // 48dp floor and clear of the screen edge so a scrub cannot start a
+    // system gesture.
     return Semantics(
       slider: true,
       label: context.t.videoPosition,
@@ -1970,14 +1979,42 @@ class _Progress extends StatelessWidget {
       onDecrease: duration > Duration.zero
           ? () => seek(position - _seekStep)
           : null,
-      child: VideoProgressIndicator(
-        controller,
-        colors: VideoProgressColors(
-          playedColor: colorScheme.primary,
-          backgroundColor: chrome.track,
-        ),
-        allowScrubbing: true,
-        padding: const EdgeInsets.only(top: 16, bottom: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: DesignTokens.spacingXs),
+              child: Row(
+                children: [
+                  Text(
+                    clock(position),
+                    style: context.theme.textTheme.labelSmall?.copyWith(
+                      color: chrome.foreground,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    clock(duration),
+                    style: context.theme.textTheme.labelSmall?.copyWith(
+                      color: chrome.foreground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          VideoProgressIndicator(
+            controller,
+            colors: VideoProgressColors(
+              playedColor: colorScheme.primary,
+              backgroundColor: chrome.track,
+            ),
+            allowScrubbing: true,
+            padding: const EdgeInsets.only(top: 22, bottom: 22),
+          ),
+        ],
       ),
     );
   }
