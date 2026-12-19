@@ -241,9 +241,14 @@ class _ServerRow extends StatelessWidget {
                             ),
                             const SizedBox(width: DesignTokens.spacingMd),
                             Expanded(
+                              // One line: a server name is usually a host,
+                              // which has no space to wrap at, so a second
+                              // line splits it mid-word into what reads as
+                              // two servers.
                               child: Text(
                                 server.name,
-                                maxLines: 2,
+                                maxLines: 1,
+                                softWrap: false,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.theme.textTheme.bodyMedium
                                     ?.copyWith(

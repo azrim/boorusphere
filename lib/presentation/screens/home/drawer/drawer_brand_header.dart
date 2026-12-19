@@ -54,9 +54,18 @@ class HomeDrawerHeader extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.45,
-              child: Wordmark(textStyle: context.theme.textTheme.headlineSmall),
+            // The wordmark is a lockup: when a large font scale outgrows the
+            // drawer it shrinks as one piece instead of losing its tail to an
+            // ellipsis.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.45,
+                child: Wordmark(
+                  textStyle: context.theme.textTheme.headlineSmall,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: DesignTokens.spacingSm),
