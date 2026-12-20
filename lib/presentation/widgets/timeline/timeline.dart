@@ -885,10 +885,14 @@ class _ThumbnailImage extends ConsumerWidget {
           imageUrl: url,
           httpHeaders: headers,
           fit: BoxFit.cover,
+          // The decode is sized here, from the bytes as served. No disk size
+          // is asked for: a sized disk read makes the cache manager decode the
+          // file at full size, decode it again resized, encode that copy to
+          // PNG on the raster thread and store it beside the original, so
+          // every new thumbnail costs three decodes and an encode for the
+          // same pixels this decode produces from the original.
           memCacheWidth: cacheWidth,
           memCacheHeight: cacheHeight,
-          maxWidthDiskCache: cacheWidth,
-          maxHeightDiskCache: cacheHeight,
           fadeInDuration: context.motionFadeDuration(AppMotion.durationMicro),
           placeholder: (context, _) => const _Placeholder(),
           errorWidget: (context, _, __) => const _Placeholder(isFailed: true),
