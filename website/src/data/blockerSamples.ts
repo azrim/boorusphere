@@ -12,15 +12,15 @@ export interface BlockerSamplePost {
   postUrl: string;
 }
 
-export const DEFAULT_BLOCKER_RULE = 'long_hair -twintails ~ undertale';
+export const DEFAULT_BLOCKER_RULE = '~undertale ~blue_archive';
 
 export const BLOCKER_HIDE_ALL_RULE =
-  '1girl ~ undertale ~ blue_archive ~ no_humans';
+  '~1girl ~undertale ~blue_archive ~no_humans';
 
 export const BLOCKER_RULE_PRESETS = [
   DEFAULT_BLOCKER_RULE,
+  'long_hair -twintails',
   'blonde_hair twintails',
-  'no_humans ~ arknights',
 ] as const;
 
 export const REAL_BLOCKER_POSTS: BlockerSamplePost[] = [

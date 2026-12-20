@@ -12,47 +12,71 @@ import { SPRING_FLUID, SPRING_GENTLE, SPRING_TACTILE } from '@/lib/motion';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-interface RuleToken {
+interface RuleTerm {
   tag: string;
   negated: boolean;
+  either: boolean;
 }
 
-function parseExpressionBranches(expression: string): RuleToken[][] {
-  const trimmed = expression.trim().toLowerCase();
-  if (!trimmed) return [];
-  return trimmed
-    .split('~')
-    .map((branch) =>
-      branch
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((token) =>
-          token.startsWith('-') && token.length > 1
-            ? { tag: token.slice(1), negated: true }
-            : { tag: token, negated: false },
-        )
-        .filter((t) => t.tag.length > 0 && t.tag !== '-'),
-    )
-    .filter((tokens) => tokens.length > 0);
+/**
+ * Reads one blocked-tag entry the way the app's BlockedTagExpression does:
+ * whitespace separates terms, a leading `-` negates a term, a leading `~`
+ * puts it in the either-or group, and a term left with no tag is dropped.
+ */
+function parseRule(expression: string): RuleTerm[] {
+  const terms: RuleTerm[] = [];
+  for (const token of expression.trim().toLowerCase().split(/\s+/)) {
+    if (!token) continue;
+    const negated = token.startsWith('-');
+    const either = token.startsWith('~');
+    const tag = negated || either ? token.slice(1) : token;
+    if (tag) terms.push({ tag, negated, either });
+  }
+  return terms;
 }
 
+function termHolds(term: RuleTerm, postTags: string[]): boolean {
+  const present = postTags.includes(term.tag);
+  return term.negated ? !present : present;
+}
+
+/**
+ * Every plain term has to hold, and at least one `~` term has to hold when
+ * the rule has any.
+ */
 function evaluateBlocker(
   postTags: string[],
-  branches: RuleToken[][],
+  terms: RuleTerm[],
 ): { blocked: boolean; matchedTags: string[] } {
-  for (const branch of branches) {
-    const matchesAll = branch.every((tok) =>
-      tok.negated ? !postTags.includes(tok.tag) : postTags.includes(tok.tag),
-    );
-    if (matchesAll) {
-      return {
-        blocked: true,
-        matchedTags: branch.filter((t) => !t.negated).map((t) => t.tag),
-      };
-    }
-  }
-  return { blocked: false, matchedTags: [] };
+  if (terms.length === 0) return { blocked: false, matchedTags: [] };
+  const required = terms.filter((t) => !t.either);
+  const alternatives = terms.filter((t) => t.either);
+  const blocked =
+    required.every((t) => termHolds(t, postTags)) &&
+    (alternatives.length === 0 ||
+      alternatives.some((t) => termHolds(t, postTags)));
+  if (!blocked) return { blocked: false, matchedTags: [] };
+  return {
+    blocked: true,
+    matchedTags: terms
+      .filter((t) => !t.negated && postTags.includes(t.tag))
+      .map((t) => t.tag),
+  };
+}
+
+function RuleChip({ term }: { term: RuleTerm }) {
+  return (
+    <span
+      className={cn(
+        'rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold',
+        term.negated
+          ? 'bg-route-boards/20 text-route-boards'
+          : 'bg-route-faq/20 text-route-faq',
+      )}
+    >
+      {term.negated ? `-${term.tag}` : term.either ? `~${term.tag}` : term.tag}
+    </span>
+  );
 }
 
 export function TagsBlockerWorkbench() {
@@ -60,14 +84,16 @@ export function TagsBlockerWorkbench() {
   const [rule, setRule] = useState(DEFAULT_BLOCKER_RULE);
   const [inspectBlocked, setInspectBlocked] = useState(false);
 
-  const branches = useMemo(() => parseExpressionBranches(rule), [rule]);
+  const terms = useMemo(() => parseRule(rule), [rule]);
+  const requiredTerms = terms.filter((tok) => !tok.either);
+  const eitherTerms = terms.filter((tok) => tok.either);
 
   const evaluatedPosts = useMemo(() => {
     return REAL_BLOCKER_POSTS.map((post) => ({
       post,
-      ...evaluateBlocker(post.tags, branches),
+      ...evaluateBlocker(post.tags, terms),
     }));
-  }, [branches]);
+  }, [terms]);
 
   const visibleCount = evaluatedPosts.filter((p) => !p.blocked).length;
   const displayedPosts = inspectBlocked
@@ -77,33 +103,23 @@ export function TagsBlockerWorkbench() {
   const activeTokens = useMemo(() => {
     const pos = new Set<string>();
     const neg = new Set<string>();
-    for (const branch of branches) {
-      for (const tok of branch) {
-        if (tok.negated) neg.add(tok.tag);
-        else pos.add(tok.tag);
-      }
+    for (const tok of terms) {
+      if (tok.negated) neg.add(tok.tag);
+      else pos.add(tok.tag);
     }
     return { pos, neg };
-  }, [branches]);
+  }, [terms]);
 
+  /** Adds or removes `~tag`, so a clicked tag joins the either-or group. */
   const toggleTagInRule = (tag: string) => {
-    const trimmed = rule.trim();
-    if (!trimmed) {
-      setRule(tag);
-      return;
-    }
-    const parts = trimmed.split(/\s+/);
-    if (parts.includes(tag)) {
-      setRule(
-        parts
-          .filter((p) => p !== tag)
-          .join(' ')
-          .replace(/~\s*$/, '')
-          .trim(),
-      );
-    } else {
-      setRule(`${trimmed} ~ ${tag}`);
-    }
+    const parts = rule.trim().split(/\s+/).filter(Boolean);
+    const isTagTerm = (part: string) =>
+      part.replace(/^[-~]/, '').toLowerCase() === tag;
+    setRule(
+      parts.some(isTagTerm)
+        ? parts.filter((part) => !isTagTerm(part)).join(' ')
+        : [...parts, `~${tag}`].join(' '),
+    );
   };
 
   const presets = [
@@ -257,46 +273,45 @@ export function TagsBlockerWorkbench() {
             <span className="font-semibold text-[var(--muted)]">
               {t.features.blockerParsedLabel}
             </span>
-            {branches.length === 0 ? (
+            {terms.length === 0 ? (
               <span className="text-[var(--muted)]">
                 {t.features.blockerEmptyRule}
               </span>
             ) : (
               <div className="flex flex-wrap items-center gap-1.5">
-                {branches.map((branch, bIdx) => (
-                  <div
-                    key={`${bIdx}-${branch.map((tok) => tok.tag).join('-')}`}
-                    className="flex flex-wrap items-center gap-1.5"
+                {requiredTerms.map((tok, idx) => (
+                  <span
+                    key={`req-${tok.tag}-${idx}`}
+                    className="inline-flex items-center gap-1"
                   >
-                    {bIdx > 0 && (
-                      <span className="rounded-full bg-route-themes/20 px-2 py-0.5 text-xs font-semibold text-route-themes">
-                        OR
+                    {idx > 0 && (
+                      <span className="text-xs text-[var(--muted)]">AND</span>
+                    )}
+                    <RuleChip term={tok} />
+                  </span>
+                ))}
+                {eitherTerms.length > 0 && (
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {requiredTerms.length > 0 && (
+                      <span className="text-xs text-[var(--muted)]">
+                        {t.features.blockerAnyOfLabel}
                       </span>
                     )}
-                    {branch.map((tok, tIdx) => (
+                    {eitherTerms.map((tok, idx) => (
                       <span
-                        key={`${tok.tag}-${tIdx}`}
+                        key={`any-${tok.tag}-${idx}`}
                         className="inline-flex items-center gap-1"
                       >
-                        {tIdx > 0 && (
-                          <span className="text-xs text-[var(--muted)]">
-                            AND
+                        {idx > 0 && (
+                          <span className="rounded-full bg-route-themes/20 px-2 py-0.5 text-xs font-semibold text-route-themes">
+                            OR
                           </span>
                         )}
-                        <span
-                          className={cn(
-                            'rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold',
-                            tok.negated
-                              ? 'bg-route-boards/20 text-route-boards'
-                              : 'bg-route-faq/20 text-route-faq',
-                          )}
-                        >
-                          {tok.negated ? `-${tok.tag}` : tok.tag}
-                        </span>
+                        <RuleChip term={tok} />
                       </span>
                     ))}
-                  </div>
-                ))}
+                  </span>
+                )}
               </div>
             )}
           </div>

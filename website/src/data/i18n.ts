@@ -104,6 +104,7 @@ export interface SiteCopy {
     blockerInspectShow: string;
     blockerInspectHide: string;
     blockerParsedLabel: string;
+    blockerAnyOfLabel: string;
     blockerEmptyRule: string;
     blockerBlockedBadge: string;
     blockerClickTagHint: string;
@@ -403,10 +404,10 @@ export const COPY: Record<Locale, SiteCopy> = {
           tone: 'pink',
           title: 'blocker',
           description:
-            'Block tags with real expressions: space for AND, ~ for OR, and - to exclude. When a rule empties a page, Boorusphere names it and offers a direct button to bring posts back.',
+            'Block tags with real expressions: a space joins terms with AND, ~tag makes a term one of several alternatives, and -tag excludes. When a rule empties a page, Boorusphere names it and offers a direct button to bring posts back.',
           tags: ['AND / OR / NOT', 'Explicit blur', 'Recovery'],
           sketchNotes: [
-            'SPACE = AND · ~ = OR',
+            'SPACE = AND · ~TAG = OR',
             '-TAG EXCLUDES',
             'NAMES THE ACTIVE FILTER',
           ],
@@ -460,9 +461,9 @@ export const COPY: Record<Locale, SiteCopy> = {
       blockerHandNote: 'type a rule, watch posts filter',
       blockerTitle: 'Test Tags Blocker expressions live',
       blockerLead:
-        'Space matches AND, ~ matches OR, and - excludes a tag. Clear or match everything to see the recovery state.',
+        'This is the same rule syntax as one entry in the app: a space joins terms with AND, ~tag terms form an either-or group, and -tag excludes. Match every post to see the recovery state.',
       blockerInputLabel: 'Tag blocker expression',
-      blockerPlaceholder: 'Example: long_hair -twintails ~ undertale',
+      blockerPlaceholder: 'Example: ~undertale ~blue_archive',
       blockerPresetsLabel: 'Sample expressions',
       blockerReset: 'Show all posts',
       blockerVisibleCount: 'visible posts',
@@ -471,12 +472,13 @@ export const COPY: Record<Locale, SiteCopy> = {
       blockerHiddenAction: 'Reset blocker rule',
       blockerSyntax: {
         andLabel: 'space = AND',
-        orLabel: '~ = OR',
-        excludeLabel: '- = exclude',
+        orLabel: '~tag = OR',
+        excludeLabel: '-tag = exclude',
       },
       blockerInspectShow: 'Inspect blocked',
       blockerInspectHide: 'Hide blocked',
       blockerParsedLabel: 'Parsed rule',
+      blockerAnyOfLabel: 'AND any of',
       blockerEmptyRule: 'No active rule. Click any tag on a card or choose a preset.',
       blockerBlockedBadge: 'Blocked',
       blockerClickTagHint: 'Click any tag on a card to add or remove it from the rule',
@@ -835,10 +837,10 @@ export const COPY: Record<Locale, SiteCopy> = {
           tone: 'pink',
           title: 'blocker',
           description:
-            'Blokir tag memakai ekspresi: spasi untuk AND, ~ untuk OR, dan - untuk pengecualian. Jika aturan mengosongkan halaman, Boorusphere menampilkannya beserta tombol pulihkan.',
+            'Blokir tag memakai ekspresi: spasi menggabungkan istilah dengan AND, ~tag menjadikan istilah salah satu dari beberapa pilihan, dan -tag mengecualikan. Jika aturan mengosongkan halaman, Boorusphere menampilkannya beserta tombol pulihkan.',
           tags: ['AND / OR / NOT', 'Blur eksplisit', 'Pulihkan'],
           sketchNotes: [
-            'SPASI = AND · ~ = OR',
+            'SPASI = AND · ~TAG = OR',
             '-TAG MENGECUALIKAN',
             'TAMPILKAN FILTER AKTIF',
           ],
@@ -892,9 +894,9 @@ export const COPY: Record<Locale, SiteCopy> = {
       blockerHandNote: 'ketik aturan, lihat post tersaring',
       blockerTitle: 'Uji ekspresi Tags Blocker secara langsung',
       blockerLead:
-        'Spasi berarti AND, ~ berarti OR, dan - mengecualikan tag. Kosongkan atau cocokkan semua post untuk melihat tombol pemulihan.',
+        'Sintaksnya sama dengan satu entri di app: spasi menggabungkan istilah dengan AND, istilah ~tag membentuk grup salah satu, dan -tag mengecualikan. Cocokkan semua post untuk melihat tombol pemulihan.',
       blockerInputLabel: 'Aturan pemblokir tag',
-      blockerPlaceholder: 'Contoh: long_hair -twintails ~ undertale',
+      blockerPlaceholder: 'Contoh: ~undertale ~blue_archive',
       blockerPresetsLabel: 'Contoh ekspresi',
       blockerReset: 'Tampilkan semua post',
       blockerVisibleCount: 'post terlihat',
@@ -903,12 +905,13 @@ export const COPY: Record<Locale, SiteCopy> = {
       blockerHiddenAction: 'Reset aturan blocker',
       blockerSyntax: {
         andLabel: 'spasi = AND',
-        orLabel: '~ = OR',
-        excludeLabel: '- = kecualikan',
+        orLabel: '~tag = OR',
+        excludeLabel: '-tag = kecualikan',
       },
       blockerInspectShow: 'Lihat terblokir',
       blockerInspectHide: 'Sembunyikan terblokir',
       blockerParsedLabel: 'Aturan terbaca',
+      blockerAnyOfLabel: 'AND salah satu dari',
       blockerEmptyRule: 'Belum ada aturan aktif. Klik tag di kartu atau pilih contoh.',
       blockerBlockedBadge: 'Terblokir',
       blockerClickTagHint: 'Klik tag di kartu untuk menambah atau menghapusnya dari aturan',
