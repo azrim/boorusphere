@@ -3,6 +3,7 @@ import 'package:boorusphere/data/dio/host_rate_limiter.dart';
 import 'package:boorusphere/data/repository/web_clearance/web_clearance_repo.dart';
 import 'package:boorusphere/domain/repository/env_repo.dart';
 import 'package:boorusphere/utils/http/cloudflare.dart';
+import 'package:boorusphere/utils/http/platform_client.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -11,6 +12,9 @@ import 'package:dio_smart_retry/dio_smart_retry.dart';
 
 /// App HTTP client: the platform client plus the cookie jar, the default
 /// headers and the retry policy.
+///
+/// The platform client is Cronet where the device provides it, dart:io
+/// otherwise; see [appCronetEngine].
 ///
 /// Extends [DioForNative] rather than `DioMixin` alone: [Dio.download] is
 /// implemented by the concrete class, and a bare mixin answers it with
@@ -25,15 +29,15 @@ class AppDio extends DioForNative {
     options = BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),
-      // Redirects are resolved by dart:io, which re-sends a request header
-      // only when the target is the same origin (RFC 6454); authorization and
-      // cookie headers are dropped otherwise, and a redirect never re-adds the
-      // original query string. A 3xx is not a failure: canonical http→https
+      // Redirects are resolved by the platform client, which drops the
+      // authorization and cookie headers when the target is another origin
+      // (RFC 6454, RFC 9110 §15.4), and a redirect never re-adds the original
+      // query string. A 3xx is not a failure: canonical http→https
       // and 301s are common, and reporting them as HTTP errors leaves whole
       // servers unreadable.
       followRedirects: true,
     );
-    httpClientAdapter = IOHttpClientAdapter();
+    httpClientAdapter = createPlatformAdapter();
     final delays =
         retryDelays ??
         List.generate(5, (index) {

@@ -1,8 +1,15 @@
 import 'dart:io';
 
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
+import 'package:boorusphere/utils/http/platform_client.dart';
 import 'package:boorusphere/utils/logger.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart'
+    hide DefaultCacheManager;
+// The package exports its cache manager conditionally, and the analyzer reads
+// the stub, which has no HTTP client parameter; the app only runs on Android,
+// where the IO implementation is the one exported.
+// ignore: implementation_imports
+import 'package:cached_network_image_ce/src/cache/default_cache_manager.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -23,10 +30,15 @@ const _stalePeriod = Duration(days: 7);
 ///
 /// Its metadata lives in a Hive box of its own and its files in the temporary
 /// directory, so a cache lookup is a Dart map read rather than a database
-/// query over a platform channel.
+/// query over a platform channel. Images download through the same platform
+/// client as the API, so they share its connection pool.
 class BooruCacheManager extends DefaultCacheManager {
   BooruCacheManager._()
-    : super(stalePeriod: _stalePeriod, maxNrOfCacheObjects: _maxCacheObjects);
+    : super(
+        stalePeriod: _stalePeriod,
+        maxNrOfCacheObjects: _maxCacheObjects,
+        httpClientFactory: createPlatformClient,
+      );
 
   static final BooruCacheManager instance = BooruCacheManager._();
 }
