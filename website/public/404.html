@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found | Boorusphere</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#121213" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <style>
+      :root {
+        color-scheme: dark light;
+        --bg: #121213;
+        --surface: #18181a;
+        --text: #f1f1f4;
+        --muted: #a8a8ad;
+        --accent: #7193ed;
+        --on-accent: #121213;
+        --line: #6b6b72;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f6f4;
+          --surface: #eeeeec;
+          --text: #121213;
+          --muted: #525256;
+          --accent: #244bb5;
+          --on-accent: #f6f6f4;
+          --line: #8f8f8a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Parkinsans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.55;
+      }
+      main {
+        width: 100%;
+        max-width: 34rem;
+      }
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: var(--text);
+        font-weight: 800;
+        font-size: 1.25rem;
+        letter-spacing: -0.03em;
+        text-decoration: none;
+      }
+      h1 {
+        margin: 2.5rem 0 0.75rem;
+        font-size: clamp(2.25rem, 9vw, 3.5rem);
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .actions {
+        margin-top: 2rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      .actions a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0 1.5rem;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.9375rem;
+        text-decoration: none;
+      }
+      .primary {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .secondary {
+        border: 1px solid var(--line);
+        color: var(--text);
+      }
+      .actions a:hover {
+        text-decoration: underline;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="mark" href="/">
+        <img src="/images/logo.png" alt="" width="24" height="29" />
+        boorusphere
+      </a>
+      <h1>Page not found</h1>
+      <p>
+        This address is not part of boorusphere.cv. The app itself is
+        installed from GitHub Releases.
+      </p>
+      <div class="actions">
+        <a class="primary" href="/#/install">Choose your APK</a>
+        <a class="secondary" href="/">Go to the home page</a>
+      </div>
+    </main>
+  </body>
+</html>
