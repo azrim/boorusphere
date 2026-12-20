@@ -16,7 +16,6 @@ import { type ThemeMode } from '@/data/palettes';
 import { type ViewId, viewHref } from '@/hooks/useActiveView';
 import { SILK_EASE, SPRING_FLUID, SPRING_TACTILE } from '@/lib/motion';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
-import { LiquidGlassSurface } from '@/components/ui/liquid-glass-surface';
 import { cn } from '@/lib/utils';
 
 const MODE_ORDER: ThemeMode[] = ['night', 'midnight', 'day'];
@@ -148,7 +147,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
     { view: 'faq', label: t.nav.faq, color: 'var(--route-faq)' },
   ];
 
-  const showGlass = activeView !== 'home' && scrolled;
+  const showSurface = scrolled;
 
   const navContent = (
     <nav
@@ -468,17 +467,18 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
   );
 
   return (
-    <header className="sticky top-0 z-40 shrink-0 px-3 pt-3 sm:px-6">
+    <header className="sticky top-0 z-40 shrink-0 bg-[var(--bg)] px-3 pt-3 pb-1 sm:px-6">
       <div className="mx-auto max-w-[84rem]">
-        {showGlass ? (
-          <LiquidGlassSurface radius={18} borderless className="w-full">
-            {navContent}
-          </LiquidGlassSurface>
-        ) : (
-          <div className="w-full rounded-[18px] transition-colors">
-            {navContent}
-          </div>
-        )}
+        {/* Once content scrolls under it, the bar takes a solid surface. */}
+        <div
+          className={cn(
+            'w-full rounded-[18px] transition-colors duration-200',
+            showSurface &&
+              'bg-[var(--surface-high)] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.5)] [[data-mode=midnight]_&]:bg-midnight-sheet [[data-mode=midnight]_&]:shadow-none [[data-mode=midnight]_&]:ring-1 [[data-mode=midnight]_&]:ring-[var(--border)]',
+          )}
+        >
+          {navContent}
+        </div>
       </div>
     </header>
   );
