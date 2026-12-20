@@ -35,10 +35,11 @@ class AppVersionRepo implements VersionRepo {
   /// release's asset list; defends against partial uploads (network
   /// hiccup mid-upload, runner timeout, etc.).
   ///
-  /// `pubspec.yaml` fallback only kicks in when the API call **errors**
-  /// (network failure, DNS, rate limit). If the API responds but the
-  /// response doesn't contain a usable release/asset, we return
-  /// [AppVersion.zero] rather than fall back to pubspec; falling back
+  /// `pubspec.yaml` fallback only kicks in when the API cannot be reached
+  /// (network failure, DNS, a server error). If the API responds but the
+  /// response doesn't contain a usable release/asset, or it refuses the
+  /// request (403/429: the unauthenticated rate limit, shared per IP), we
+  /// return [AppVersion.zero] rather than fall back to pubspec; falling back
   /// would re-introduce the original race we're trying to avoid.
   @override
   Future<AppVersion> fetch() async {
@@ -47,6 +48,13 @@ class AppVersionRepo implements VersionRepo {
       if (res.statusCode == 200) {
         return _parseReleaseResponse(res.data) ?? AppVersion.zero;
       }
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 403 || status == 429) {
+        _log.warning('Version check refused by the API ($status)');
+        return AppVersion.zero;
+      }
+      _log.warning('Version fetch failed: $e');
     } catch (e) {
       _log.warning('Version fetch failed: $e');
       // Fall through to pubspec fallback below.
