@@ -44,13 +44,7 @@ export interface SiteCopy {
     subtitle: string;
     primaryCta: string;
     secondaryCta: string;
-    dockNote: string;
-    dockClose: string;
-    dockModes: {
-      id: 'palette' | 'darkness' | 'grid' | 'engines';
-      label: string;
-      hint: string;
-    }[];
+    captureAlt: string;
     facts: {
       android: string;
       license: string;
@@ -235,30 +229,8 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Your boorus. One quiet app. An Android image board client with automatic engine scanning, ten curated editor palettes, and local-first privacy.',
       primaryCta: 'Choose your APK',
       secondaryCta: 'See the screenshots',
-      dockNote: 'try the app tokens live',
-      dockClose: 'Reset interactive stage',
-      dockModes: [
-        {
-          id: 'palette',
-          label: 'Palette',
-          hint: 'Click to cycle Boorusphere editor palettes across the page',
-        },
-        {
-          id: 'darkness',
-          label: 'Darkness',
-          hint: 'Switch Night, Midnight AMOLED (#000), and Day surround',
-        },
-        {
-          id: 'grid',
-          label: 'Grid',
-          hint: 'Cycle timeline column density and card spacing',
-        },
-        {
-          id: 'engines',
-          label: 'Engines',
-          hint: 'Inspect the 8 booru parser families supported by Scan mode',
-        },
-      ],
+      captureAlt:
+        'The Boorusphere 3.2.1 thumbnail grid on Safebooru, two columns, each card showing score, rating, format and size',
       facts: {
         android: 'Android 7.0+ (API 24)',
         engines: '8 booru engines',
@@ -647,30 +619,8 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Semua booru kamu. Satu aplikasi tenang. Klien image board Android dengan pemindai engine otomatis, sepuluh palet editor kurasi, dan privasi penuh di perangkat.',
       primaryCta: 'Pilih APK-mu',
       secondaryCta: 'Lihat tangkapan layar',
-      dockNote: 'coba token aplikasi langsung',
-      dockClose: 'Reset panggung interaktif',
-      dockModes: [
-        {
-          id: 'palette',
-          label: 'Palet',
-          hint: 'Klik untuk mencoba sepuluh palet editor Boorusphere di seluruh halaman',
-        },
-        {
-          id: 'darkness',
-          label: 'Gelap',
-          hint: 'Ganti mode Gelap, Midnight AMOLED (#000), dan Terang',
-        },
-        {
-          id: 'grid',
-          label: 'Grid',
-          hint: 'Uji variasi jarak dan kepadatan kolom timeline',
-        },
-        {
-          id: 'engines',
-          label: 'Engine',
-          hint: 'Lihat 8 keluarga parser booru yang dikenali mode Scan',
-        },
-      ],
+      captureAlt:
+        'Grid thumbnail Boorusphere 3.2.1 di Safebooru, dua kolom, tiap kartu menampilkan skor, rating, format, dan ukuran',
       facts: {
         android: 'Android 7.0+ (API 24)',
         engines: '8 engine booru',

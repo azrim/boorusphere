@@ -113,15 +113,16 @@ function PageContent() {
 
   if (isHome) {
     return (
-      <div className="flex min-h-[100dvh] flex-col overflow-clip text-[var(--text)]">
+      <div className="flex min-h-screen flex-col text-[var(--text)]">
         <Navbar
           releaseTag={release.tagName}
           activeView={view}
           onNavigate={navigate}
         />
-        <main className="flex min-h-0 flex-1 flex-col">
-          <Hero release={release} onNavigate={navigate} />
+        <main className="flex-1">
+          <Hero onNavigate={navigate} />
         </main>
+        <Footer onNavigate={navigate} />
       </div>
     );
   }
