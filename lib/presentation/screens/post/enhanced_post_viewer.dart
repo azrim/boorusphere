@@ -39,6 +39,8 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassBackdropGroup;
 
 /// Where the opening moment hands over from the artwork to the chrome: the
 /// point in the route's own transition at which the surface is solid, so the
@@ -829,7 +831,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
                             : Post.empty;
 
                         // The chrome's glass panes share one backdrop read.
-                        return BackdropGroup(
+                        return GlassBackdropGroup(
                           child: Stack(
                             children: [
                               // Single-finger paging for drags that start on

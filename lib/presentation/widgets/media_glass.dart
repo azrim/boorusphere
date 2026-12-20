@@ -1,45 +1,24 @@
-import 'dart:ui';
-
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-/// Blur radius of a glass pane: wide enough that the artwork behind turns into
-/// colour and light rather than a second, competing picture.
-const double _kGlassBlur = 24;
+/// Blur of a glass pane in the shader's units: enough that the artwork behind
+/// turns into colour and light rather than a second, competing picture.
+const double _kGlassBlur = 12;
 
 /// How much a glass pane lifts the colour it blurs, so the pane reads as lit
 /// by the artwork behind it instead of greyed out by it.
 const double _kGlassSaturation = 1.4;
 
-/// One filter for every pane: saturate, then blur. Built once so the engine
-/// can reuse it rather than allocate a filter per frame of a chrome transition.
-final ImageFilter _kGlassFilter = _glassFilter(1);
+/// Depth of the rim shading the lightweight shader draws inside the edge.
+const double _kGlassThickness = 8;
 
-/// The glass filter at [strength], from 0 (clear) to 1 (full frost), so a
-/// pane that fades thins its blur along with its tint.
-ImageFilter _glassFilter(double strength) {
-  final sigma = _kGlassBlur * strength;
-  return ImageFilter.compose(
-    outer: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-    inner: ColorFilter.matrix(
-      _saturation(1 + (_kGlassSaturation - 1) * strength),
-    ),
-  );
-}
-
-List<double> _saturation(double s) {
-  const r = 0.2126, g = 0.7152, b = 0.0722;
-  final i = 1 - s;
-  return [
-    r * i + s, g * i, b * i, 0, 0, //
-    r * i, g * i + s, b * i, 0, 0, //
-    r * i, g * i, b * i + s, 0, 0, //
-    0, 0, 0, 1, 0,
-  ];
-}
+/// Strength of the specular light along the rim, kept low so the rim reads as
+/// an edge catching light rather than a highlight competing with the artwork.
+const double _kGlassLight = 0.3;
 
 /// A pane of frosted glass laid over artwork: the post viewer's bars.
 ///
@@ -143,14 +122,14 @@ class GlassOpacity extends InheritedWidget {
       oldWidget.opacity != opacity;
 }
 
-/// The glass itself: a backdrop that blurs and saturates what is behind it,
-/// a [tint] over that, and a rim that catches light.
+/// The glass itself: the lightweight liquid-glass shader, which blurs and
+/// saturates what is behind it, a [tint] over that, and the shader's own rim
+/// shading and specular light. Panes under one [GlassBackdropGroup] share a
+/// single read of the screen behind them.
 ///
-/// The glass is a layer of its own beneath [child], so the backdrop filter
-/// never carries the controls' own layers. Panes under one [BackdropGroup]
-/// share a single read of the screen behind them: one copy of the backdrop
-/// per frame instead of one per pane, and no pane reads a copy another pane is
-/// still writing, which some GPU drivers render as seams and specks.
+/// The glass is a layer of its own beneath [child], so the shader never
+/// samples the controls' own layers. With blur turned off the pane is the
+/// solid [tint] with a drawn rim and sheen.
 class GlassPane extends StatelessWidget {
   const GlassPane({
     super.key,
@@ -173,72 +152,71 @@ class GlassPane extends StatelessWidget {
   final BorderRadius borderRadius;
 
   /// How present the pane is, from 0 (gone) to 1, multiplied by any
-  /// [GlassOpacity] above it. The pane fades by thinning
-  /// its own blur, tint and rim while [child] fades on a layer of its own.
-  /// Glass must never sit under an [Opacity]: a backdrop filter inside an
-  /// opacity layer reads that empty layer instead of the screen, so the pane
-  /// shows as bare tint until the fade ends and then frosts all at once.
+  /// [GlassOpacity] above it. The pane fades through the shader's own
+  /// visibility while [child] fades on a layer of its own. Glass must never
+  /// sit under an [Opacity]: a backdrop read inside an opacity layer sees that
+  /// empty layer instead of the screen, so the pane shows as bare tint until
+  /// the fade ends and then frosts all at once.
   final double opacity;
 
   @override
   Widget build(BuildContext context) {
     final presence = (opacity * GlassOpacity.of(context)).clamp(0.0, 1.0);
     final full = presence == 1;
-    Color fade(Color color) =>
-        full ? color : color.withValues(alpha: color.a * presence);
+    final content = full ? child : Opacity(opacity: presence, child: child);
 
-    final pane = CustomPaint(
-      foregroundPainter: MediaGlassRim(
-        borderRadius: borderRadius,
-        rim: fade(rim),
-        rimLow: fade(rimLow),
-        sheen: fade(sheen),
-      ),
-      child: ColoredBox(color: fade(tint)),
-    );
-
-    final frosted = blur && presence > 0;
-    final filter = full ? _kGlassFilter : _glassFilter(presence);
-    final grouped = BackdropGroup.of(context) != null;
-    final Widget backdrop = switch ((frosted, grouped)) {
-      (false, _) => pane,
-      (true, true) => BackdropFilter.grouped(filter: filter, child: pane),
-      // A pane alone forms its own group and gives it a second, hidden
-      // member: a one-pixel read under the tint at the pane's centre. A group
-      // of one takes a per-pane blur path that the same drivers render with
-      // diagonal seams; a group of two blurs the shared backdrop once.
-      (true, false) => Stack(
-        fit: StackFit.expand,
+    if (!blur) {
+      Color fade(Color color) =>
+          full ? color : color.withValues(alpha: color.a * presence);
+      return Stack(
         children: [
-          Center(
-            child: SizedBox.square(
-              dimension: 1,
-              child: ClipRect(
-                child: BackdropFilter.grouped(
-                  filter: filter,
-                  child: const SizedBox.expand(),
+          Positioned.fill(
+            child: ClipRRect(
+              clipper: _GlassClipper(borderRadius),
+              child: CustomPaint(
+                foregroundPainter: MediaGlassRim(
+                  borderRadius: borderRadius,
+                  rim: fade(rim),
+                  rimLow: fade(rimLow),
+                  sheen: fade(sheen),
                 ),
+                child: ColoredBox(color: fade(tint)),
               ),
             ),
           ),
-          BackdropFilter.grouped(filter: filter, child: pane),
+          content,
         ],
-      ),
-    };
+      );
+    }
 
-    final glass = Stack(
+    // The tint is composited as is (clear body), not luminance-matched to the
+    // backdrop: the chrome's foreground relies on the tint for its contrast.
+    // The shader draws its own rim and specular light, so [rim], [rimLow] and
+    // [sheen] only dress the solid fallback above.
+    return Stack(
       children: [
         Positioned.fill(
-          child: ClipRRect(
-            clipper: _GlassClipper(borderRadius),
-            child: backdrop,
+          child: GlassContainer(
+            useOwnLayer: true,
+            quality: GlassQuality.standard,
+            shape: LiquidRoundedSuperellipse(
+              borderRadius: borderRadius.topLeft.x,
+            ),
+            settings: LiquidGlassSettings(
+              visibility: presence,
+              glassColor: tint,
+              bodyMode: GlassBodyMode.clear,
+              blur: _kGlassBlur,
+              saturation: _kGlassSaturation,
+              thickness: _kGlassThickness,
+              lightIntensity: _kGlassLight,
+            ),
+            child: const SizedBox.expand(),
           ),
         ),
-        if (full) child else Opacity(opacity: presence, child: child),
+        content,
       ],
     );
-    if (!frosted || grouped) return glass;
-    return BackdropGroup(child: glass);
   }
 }
 
