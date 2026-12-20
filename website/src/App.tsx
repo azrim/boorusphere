@@ -44,7 +44,7 @@ function PageContent() {
           onNavigate={navigate}
         />
         <main className="flex-1">
-          <Hero onNavigate={navigate} />
+          <Hero release={release} onNavigate={navigate} />
         </main>
         <Footer onNavigate={navigate} />
       </div>

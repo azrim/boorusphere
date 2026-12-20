@@ -30,7 +30,7 @@ Each section has its own path (`src/hooks/useActiveView.ts`, History API). The b
 
 | Route | Component | Highlights |
 | --- | --- | --- |
-| `/` | `Hero` | Wordmark, one-line pitch, `Choose your APK` and screenshots links, and the 3.2.1 grid capture (viewer behind it on wide screens) |
+| `/` | `Hero` | Spectrum wordmark stage with `Choose your APK` and screenshots links, the token dock (`Palette`, `Darkness`, `Grid`, `Engines`, digits 1 to 4 while it has focus), and a phone that peeks above the fold: it shows the 3.2.1 grid, switches to the real Settings capture for the chosen palette and mode, and to the server drawer for `Engines` |
 | `/screens/` | `ShowcaseDeck` | Fanned 3-card deck, toggleable transparent 4-panel sheet, and keyboard-navigable lightbox (`ArrowLeft` / `ArrowRight` / `Escape` / outside-click) |
 | `/features/` | `Features` & `TagsBlockerWorkbench` | Six pastel feature cards, plus a live Tags Blocker evaluator that reads a rule with the app's syntax (space = AND, `~tag` = either-or group, `-tag` = exclude) against 6 real Safebooru captures |
 | `/themes/` | `ThemeStudio` | Live Night / Midnight OLED / Day mode switcher, 11 curated palettes updating page tokens in real time, and 33 real Android Settings captures with zoom lightbox |

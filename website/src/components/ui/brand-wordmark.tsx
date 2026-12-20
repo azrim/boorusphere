@@ -37,6 +37,9 @@ const LETTERS = 'boorusphere'.split('');
 
 interface BrandWordmarkProps {
   size?: 'nav' | 'hero' | 'footer';
+  overrideColors?: string[];
+  letterGapPx?: number;
+  dimLetters?: boolean;
   interactive?: boolean;
   groupHovered?: boolean;
   restMonochrome?: boolean;
@@ -45,6 +48,9 @@ interface BrandWordmarkProps {
 
 export function BrandWordmark({
   size = 'hero',
+  overrideColors,
+  letterGapPx = 0,
+  dimLetters = false,
   interactive = true,
   groupHovered = false,
   restMonochrome = false,
@@ -54,10 +60,17 @@ export function BrandWordmark({
   const reducedMotion = useReducedMotion();
 
   const { mode } = useTheme();
-  const colors = mode === 'day' ? SPECTRUM_COLORS_DAY : SPECTRUM_COLORS;
+  const colors =
+    overrideColors && overrideColors.length > 0
+      ? overrideColors
+      : mode === 'day'
+        ? SPECTRUM_COLORS_DAY
+        : SPECTRUM_COLORS;
 
   return (
-    <span
+    <motion.span
+      animate={{ gap: letterGapPx > 0 ? letterGapPx : 0 }}
+      transition={SPRING_TACTILE}
       onMouseLeave={interactive ? () => setHoveredIdx(null) : undefined}
       className={cn(
         'inline-flex items-baseline font-display font-extrabold tracking-[-0.04em] select-none',
@@ -85,6 +98,14 @@ export function BrandWordmark({
           : isWaveActive
             ? spectrumColor
             : restColor;
+
+        const targetOpacity = dimLetters
+          ? idx % 3 === 1
+            ? 0.35
+            : idx % 2 === 0
+              ? 0.9
+              : 0.55
+          : 1;
 
         const isNavWave = size === 'nav' && isWaveActive && dist !== 0;
 
@@ -119,12 +140,14 @@ export function BrandWordmark({
                     scale: [1, 1.16, 1.03],
                     rotate: [0, -6, 0],
                     color: targetColor,
+                    opacity: targetOpacity,
                   }
                 : {
                     y: targetY,
                     scale: targetScale,
                     rotate: targetRotate,
                     color: targetColor,
+                    opacity: targetOpacity,
                   }
             }
             transition={
@@ -146,6 +169,6 @@ export function BrandWordmark({
           </motion.span>
         );
       })}
-    </span>
+    </motion.span>
   );
 }

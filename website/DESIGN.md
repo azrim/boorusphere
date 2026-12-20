@@ -69,7 +69,7 @@ Six equal cards in a two- or three-column grid. Solid pastel backgrounds paired 
 
 ### Home vs subpage rhythm
 
-- **Home (`/`):** two columns from `lg` (copy left, a 3.2.1 capture in the theme-preview bezel right, the viewer capture behind it from `xl`); one column below, the capture following the CTAs. The app is visible in the first viewport at every width. Same footer as the subpages.
+- **Home (`/`):** the centred spectrum wordmark stays the poster. The stage (wordmark, pitch, CTAs, facts, token dock) fills the first viewport minus about 10 to 12rem, so the top of a phone in the theme-preview bezel shows under the dock. The dock drives that phone: the 3.2.1 grid by default, the real Settings capture for the active palette and mode under `Palette` / `Darkness`, the server drawer under `Engines`. The toy shows the app instead of standing in for it. Same footer as the subpages.
 - **Subpages (`/screens/`, `/features/`, `/themes/`, `/boards/`, `/install/`, `/faq/`):**
   - Top-anchored container geometry standardized across content screens: `max-w-[84rem] px-4 sm:px-6` and `pt-6 pb-12 sm:pt-8 sm:pb-16` so view headings align cleanly without empty dead bands before the footer.
 

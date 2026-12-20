@@ -45,6 +45,14 @@ export interface SiteCopy {
     primaryCta: string;
     secondaryCta: string;
     captureAlt: string;
+    themeCaptureAlt: string;
+    dockNote: string;
+    dockClose: string;
+    dockModes: {
+      id: 'palette' | 'darkness' | 'grid' | 'engines';
+      label: string;
+      hint: string;
+    }[];
     facts: {
       android: string;
       license: string;
@@ -231,6 +239,32 @@ export const COPY: Record<Locale, SiteCopy> = {
       secondaryCta: 'See the screenshots',
       captureAlt:
         'The Boorusphere 3.2.1 thumbnail grid on Safebooru, two columns, each card showing score, rating, format and size',
+      themeCaptureAlt:
+        'Boorusphere 3.2.1 settings in the {palette} palette, {mode} mode',
+      dockNote: 'try the app tokens live',
+      dockClose: 'Reset interactive stage',
+      dockModes: [
+        {
+          id: 'palette',
+          label: 'Palette',
+          hint: 'Cycle the app palettes: the page recolours and the phone shows the real capture',
+        },
+        {
+          id: 'darkness',
+          label: 'Darkness',
+          hint: 'Switch Night, Midnight AMOLED (#000), and Day, on the page and on the phone',
+        },
+        {
+          id: 'grid',
+          label: 'Grid',
+          hint: 'Cycle timeline column density and card spacing',
+        },
+        {
+          id: 'engines',
+          label: 'Engines',
+          hint: 'Inspect the 8 booru parser families supported by Scan mode',
+        },
+      ],
       facts: {
         android: 'Android 7.0+ (API 24)',
         engines: '8 booru engines',
@@ -621,6 +655,32 @@ export const COPY: Record<Locale, SiteCopy> = {
       secondaryCta: 'Lihat tangkapan layar',
       captureAlt:
         'Grid thumbnail Boorusphere 3.2.1 di Safebooru, dua kolom, tiap kartu menampilkan skor, rating, format, dan ukuran',
+      themeCaptureAlt:
+        'Pengaturan Boorusphere 3.2.1 dengan palet {palette} dalam mode {mode}',
+      dockNote: 'coba token aplikasi langsung',
+      dockClose: 'Reset panggung interaktif',
+      dockModes: [
+        {
+          id: 'palette',
+          label: 'Palet',
+          hint: 'Ganti palet app: halaman berubah warna dan ponsel menampilkan tangkapan aslinya',
+        },
+        {
+          id: 'darkness',
+          label: 'Gelap',
+          hint: 'Ganti mode Gelap, Midnight AMOLED (#000), dan Terang, di halaman dan di ponsel',
+        },
+        {
+          id: 'grid',
+          label: 'Grid',
+          hint: 'Uji variasi jarak dan kepadatan kolom timeline',
+        },
+        {
+          id: 'engines',
+          label: 'Engine',
+          hint: 'Lihat 8 keluarga parser booru yang dikenali mode Scan',
+        },
+      ],
       facts: {
         android: 'Android 7.0+ (API 24)',
         engines: '8 engine booru',
