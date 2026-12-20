@@ -90,7 +90,6 @@ export interface SiteCopy {
     heading: string;
     lead: string;
     cards: PastelFeatureCard[];
-    blockerHandNote: string;
     blockerTitle: string;
     blockerLead: string;
     blockerInputLabel: string;
@@ -116,40 +115,20 @@ export interface SiteCopy {
     blockerPresetAllLabel: string;
   };
   themes: {
-    handNote: string;
     heading: string;
     lead: string;
     modeHeading: string;
     paletteHeading: string;
     darkOnlyNote: string;
     midnightNote: string;
-    previewLabel: string;
-    previewTitle: string;
-    previewRowServer: string;
-    previewRowServerSub: string;
-    previewRowBlur: string;
-    previewRowBlurSub: string;
-    previewRowRating: string;
-    previewChipSafe: string;
-    previewChipQuestionable: string;
-    previewChipExplicit: string;
-    previewTagArtist: string;
-    previewTagCopyright: string;
-    previewTagCharacter: string;
-    previewTagGeneral: string;
     previewCapturedLabel: string;
     previewExpandLabel: string;
     previewCloseLightbox: string;
   };
   boards: {
-    handNote: string;
     heading: string;
     lead: string;
     scanTitle: string;
-    scanBody: string;
-    scanStep1: string;
-    scanStep2: string;
-    scanStep3: string;
     enginesTitle: string;
     presetsTitle: string;
     searchLabel: string;
@@ -183,14 +162,12 @@ export interface SiteCopy {
     };
   };
   install: {
-    handNote: string;
     heading: string;
     lead: string;
     loadingLabel: string;
     errorNotice: string;
     retryButton: string;
     latestTagLabel: string;
-    publishedLabel: string;
     downloadButton: string;
     allReleasesLink: string;
     highlightsToggleOpen: string;
@@ -210,7 +187,6 @@ export interface SiteCopy {
     }[];
   };
   faq: {
-    handNote: string;
     heading: string;
     lead: string;
     items: {
@@ -222,7 +198,6 @@ export interface SiteCopy {
     prompt: string;
     copyAction: string;
     copiedLabel: string;
-    tagline: string;
     license: string;
     disclaimer: string;
     links: {
@@ -466,7 +441,6 @@ export const COPY: Record<Locale, SiteCopy> = {
           ],
         },
       ],
-      blockerHandNote: 'type a rule, watch posts filter',
       blockerTitle: 'Test Tags Blocker expressions live',
       blockerLead:
         'This is the same rule syntax as one entry in the app: a space joins terms with AND, ~tag terms form an either-or group, and -tag excludes. Match every post to see the recovery state.',
@@ -493,7 +467,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       blockerPresetAllLabel: 'hide all (recovery)',
     },
     themes: {
-      handNote: 'recolours the whole site',
       heading: 'ten curated themes',
       lead: 'Pick Day, Night, or pure black Midnight AMOLED. Switch between Material dynamic color or ten editor palettes that adapt surfaces, hairlines, and actions for readable contrast.',
       modeHeading: 'Darkness mode',
@@ -502,34 +475,14 @@ export const COPY: Record<Locale, SiteCopy> = {
         'This palette ships as dark-only in Boorusphere so warm or tinted paper never distorts artwork in Day mode. Day keeps a neutral surround and adapts the accent.',
       midnightNote:
         'Midnight keeps every surface pure #000000 for OLED panels and restores crisp 1px hairlines to separate blocks without shadows.',
-      previewLabel: 'Live token preview',
-      previewTitle: 'Settings and post tokens',
-      previewRowServer: 'Active board',
-      previewRowServerSub: 'Danbooru JSON · Auto-detected headers',
-      previewRowBlur: 'Blur explicit thumbnails',
-      previewRowBlurSub: 'Applies on timeline or everywhere',
-      previewRowRating: 'Rating chips',
-      previewChipSafe: 'S · Safe',
-      previewChipQuestionable: 'Q · Questionable',
-      previewChipExplicit: 'E · Explicit',
-      previewTagArtist: 'artist',
-      previewTagCopyright: 'copyright',
-      previewTagCharacter: 'character',
-      previewTagGeneral: 'landscape',
       previewCapturedLabel: 'Captured live on Android',
       previewExpandLabel: 'Inspect full screenshot',
       previewCloseLightbox: 'Close theme preview',
     },
     boards: {
-      handNote: 'paste any host',
       heading: 'every board',
       lead: 'Ten built-in presets ship with the app. Any other booru is added by address without hand-writing API URLs.',
       scanTitle: 'Preset URL templates',
-      scanBody:
-        'Paste a bare hostname in Add Server. Scan probes registered parsers, identifies the engine, and configures search, autocomplete, and post templates.',
-      scanStep1: '1. Paste hostname (for example, safebooru.org)',
-      scanStep2: '2. Scanner probes JSON and XML across 8 engine families',
-      scanStep3: '3. Saves search, suggestion, and post templates per server',
       enginesTitle: '8 supported engine families',
       presetsTitle: '10 built-in presets (assets/servers.json)',
       searchLabel: 'Filter preset boards',
@@ -563,7 +516,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       },
     },
     install: {
-      handNote: 'signed release apks',
       heading: 'install on android',
       lead: 'Sideloaded directly from GitHub Releases and signed with the official certificate. Not distributed on Google Play.',
       loadingLabel: 'Checking latest release on GitHub...',
@@ -571,7 +523,6 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Could not fetch live release assets from GitHub API right now. You can still download directly from the Releases page or retry.',
       retryButton: 'Retry',
       latestTagLabel: 'Latest release',
-      publishedLabel: 'Published',
       downloadButton: 'Download',
       allReleasesLink: 'GitHub Releases',
       highlightsToggleOpen: 'Show release highlights',
@@ -621,7 +572,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     faq: {
-      handNote: 'from the docs',
       heading: 'straight answers',
       lead: 'Common questions on APK variants, board credentials, backups, and privacy.',
       items: [
@@ -663,7 +613,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       prompt: "that's the bottom. grab the latest apk?",
       copyAction: 'Copy domain',
       copiedLabel: 'Copied boorusphere.cv',
-      tagline: 'Your boorus. One quiet app.',
       license: 'BSD 3-Clause License, © 2021 Chaldeaprjkt.',
       disclaimer:
         'Boorusphere is an unofficial client and hosts no content. Every post belongs to the board it came from and the people who made it.',
@@ -906,7 +855,6 @@ export const COPY: Record<Locale, SiteCopy> = {
           ],
         },
       ],
-      blockerHandNote: 'ketik aturan, lihat post tersaring',
       blockerTitle: 'Uji ekspresi Tags Blocker secara langsung',
       blockerLead:
         'Sintaksnya sama dengan satu entri di app: spasi menggabungkan istilah dengan AND, istilah ~tag membentuk grup salah satu, dan -tag mengecualikan. Cocokkan semua post untuk melihat tombol pemulihan.',
@@ -933,7 +881,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       blockerPresetAllLabel: 'sembunyikan semua',
     },
     themes: {
-      handNote: 'warnai seluruh situs',
       heading: 'sepuluh tema kurasi',
       lead: 'Pilih mode Terang, Gelap, atau Midnight AMOLED hitam pekat. Ganti antara warna dinamis Material You atau sepuluh palet editor yang menyesuaikan permukaan dan kontras teks.',
       modeHeading: 'Mode kecerahan',
@@ -942,34 +889,14 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Palet ini hanya tersedia untuk mode gelap di Boorusphere agar warna kertas hangat tidak memengaruhi gambar saat mode Terang. Mode Terang memakai latar netral dengan aksen adaptif.',
       midnightNote:
         'Mode Midnight menjaga setiap permukaan tetap hitam murni #000000 untuk layar OLED dan mengembalikan garis tipis 1px sebagai pemisah tanpa bayangan.',
-      previewLabel: 'Pratinjau token langsung',
-      previewTitle: 'Pengaturan dan token post',
-      previewRowServer: 'Board aktif',
-      previewRowServerSub: 'Danbooru JSON · Header terdeteksi otomatis',
-      previewRowBlur: 'Buramkan thumbnail eksplisit',
-      previewRowBlurSub: 'Berlaku di timeline atau semua layar',
-      previewRowRating: 'Chip rating',
-      previewChipSafe: 'S · Aman',
-      previewChipQuestionable: 'Q · Dipertanyakan',
-      previewChipExplicit: 'E · Eksplisit',
-      previewTagArtist: 'artist',
-      previewTagCopyright: 'copyright',
-      previewTagCharacter: 'character',
-      previewTagGeneral: 'landscape',
       previewCapturedLabel: 'Tangkapan langsung dari Android',
       previewExpandLabel: 'Lihat tangkapan layar penuh',
       previewCloseLightbox: 'Tutup pratinjau tema',
     },
     boards: {
-      handNote: 'tempel alamat situs',
       heading: 'semua board',
       lead: 'Sepuluh preset siap pakai tersedia bawaan. Board lain cukup ditambahkan lewat URL tanpa merangkai konfigurasi API.',
       scanTitle: 'Template URL preset',
-      scanBody:
-        'Tempel hostname polos di Add Server. Scanner akan menguji berbagai parser, mengenali engine board, lalu mengisi template pencarian, autocomplete, dan tautan post otomatis.',
-      scanStep1: '1. Tempel hostname (misalnya, safebooru.org)',
-      scanStep2: '2. Scanner menguji JSON dan XML di 8 keluarga engine',
-      scanStep3: '3. Menyimpan template pencarian, saran tag, dan tautan post',
       enginesTitle: '8 keluarga engine didukung',
       presetsTitle: '10 preset bawaan (assets/servers.json)',
       searchLabel: 'Cari board preset',
@@ -1003,7 +930,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       },
     },
     install: {
-      handNote: 'apk rilis resmi',
       heading: 'pasang di android',
       lead: 'Didistribusikan langsung lewat GitHub Releases dengan tanda tangan sertifikat resmi, tidak tersedia di Google Play.',
       loadingLabel: 'Memeriksa rilis terbaru di GitHub...',
@@ -1011,7 +937,6 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Gagal mengambil data rilis terbaru dari GitHub API saat ini. Kamu tetap bisa mengunduh langsung lewat halaman Releases atau mencoba lagi.',
       retryButton: 'Coba lagi',
       latestTagLabel: 'Rilis terbaru',
-      publishedLabel: 'Dirilis',
       downloadButton: 'Unduh',
       allReleasesLink: 'GitHub Releases',
       highlightsToggleOpen: 'Lihat catatan rilis',
@@ -1061,7 +986,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     faq: {
-      handNote: 'dari dokumentasi',
       heading: 'jawaban langsung',
       lead: 'Pertanyaan umum soal varian APK, kredensial board, cadangan, dan privasi.',
       items: [
@@ -1103,7 +1027,6 @@ export const COPY: Record<Locale, SiteCopy> = {
       prompt: 'sudah sampai bawah. unduh apk terbaru?',
       copyAction: 'Salin domain',
       copiedLabel: 'Tersalin boorusphere.cv',
-      tagline: 'Semua booru kamu. Satu aplikasi tenang.',
       license: 'Lisensi BSD 3-Clause, © 2021 Chaldeaprjkt.',
       disclaimer:
         'Boorusphere adalah klien tidak resmi dan tidak meng-host konten apa pun. Seluruh karya dimiliki oleh masing-masing board dan pembuatnya.',
