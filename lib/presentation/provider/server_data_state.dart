@@ -41,12 +41,16 @@ class ServerState extends _$ServerState {
   /// The key is derived from the name, so "My Site", "My-Site" and "my_site"
   /// all address the same entry, so saving one of them would replace the
   /// existing server, credentials included, without a word.
+  ///
+  /// The stored entries are what a save would replace, so they are checked
+  /// rather than [state]: a boot whose [populate] failed after the box opened
+  /// leaves [state] empty while the box still holds every server.
   Future<void> add(Server data) async {
-    if (state.any((it) => it.key == data.key)) {
+    final repo = ref.read(serverRepoProvider);
+    if (repo.servers.any((it) => it.key == data.key)) {
       throw ServerAlreadyExistsException(data);
     }
 
-    final repo = ref.read(serverRepoProvider);
     await repo.add(data);
     state = repo.servers;
 

@@ -108,6 +108,13 @@ class FirstRunView extends ConsumerWidget {
     final navigator = Navigator.maybeOf(context);
     try {
       await ref.read(serverStateProvider.notifier).add(server);
+    } on ServerAlreadyExistsException {
+      // The list behind this view failed to load, but the box still holds an
+      // entry under this preset's key. The stored one is kept; the boot card's
+      // retry is how the list comes back.
+      if (!context.mounted) return;
+      showToast(context, context.t.servers.alreadyExists(name: server.name));
+      return;
     } catch (e, stack) {
       mainLog.e('First run: failed to add ${server.key}', e, stack);
       if (!context.mounted) return;
