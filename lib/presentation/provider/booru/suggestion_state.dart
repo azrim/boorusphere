@@ -109,6 +109,9 @@ class SuggestionState extends _$SuggestionState {
       if (!ref.mounted) return;
       final currentServer = ref.read(serverStateProvider).getById(server.id);
       if (currentServer != server) {
+        // The answer is dropped, but the panel still shows the loading state
+        // this request set; leaving it would spin until the next keystroke.
+        if (word == _lastWord) state = FetchResult.data(state.data);
         return;
       }
       cache.put(server.id, word, suggestions);

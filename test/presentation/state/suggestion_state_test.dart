@@ -7,6 +7,7 @@ import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/data/repository/tags_blocker/entity/booru_tag.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/domain/repository/imageboards_repo.dart';
+import 'package:boorusphere/presentation/provider/booru/entity/fetch_result.dart';
 import 'package:boorusphere/presentation/provider/booru/suggestion_cache.dart';
 import 'package:boorusphere/presentation/provider/booru/suggestion_state.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
@@ -238,6 +239,11 @@ void main() {
 
       expect(container.read(suggestionCacheProvider).get('S', 'cat'), isNull);
       expect(container.read(suggestionStateProvider).data, isEmpty);
+      // The dropped answer must not leave the panel on its loading state.
+      expect(
+        container.read(suggestionStateProvider),
+        isA<DataFetchResult<Iterable<Suggestion>>>(),
+      );
     },
   );
 
