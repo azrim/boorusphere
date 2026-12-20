@@ -169,8 +169,8 @@ function ShowcaseDeckCard({
           <img
             src={card.src}
             alt={card.title}
-            width={1080}
-            height={2400}
+            width={720}
+            height={1600}
             fetchPriority={isCenter ? 'high' : undefined}
             loading={isCenter ? undefined : 'lazy'}
             className="h-52 w-auto rounded-xl object-cover shadow-md sm:h-60"
@@ -244,7 +244,7 @@ export function ShowcaseDeck() {
   }, [activeScreen, stepScreen]);
 
   const wideSrc =
-    mode === 'day' ? '/images/showcase-light.png' : '/images/showcase-dark.png';
+    mode === 'day' ? '/images/showcase-light.webp' : '/images/showcase-dark.webp';
   const wideAlt =
     mode === 'day' ? t.showcase.wideAltLight : t.showcase.wideAltDark;
 
@@ -444,8 +444,8 @@ export function ShowcaseDeck() {
                           custom={slideDir}
                           src={activeScreen.src}
                           alt={activeScreen.title}
-                          width={1080}
-                          height={2400}
+                          width={720}
+                          height={1600}
                           initial={{
                             opacity: 0,
                             x: slideDir * 36,

@@ -305,7 +305,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           num: '01',
           description:
             'Score, rating badge, format, and pixel dimensions sit cleanly on every thumbnail.',
-          src: '/images/screen-1.png',
+          src: '/images/screen-1.webp',
           tone: 'lavender',
           tags: ['Staggered', 'Autocomplete', 'Undo history'],
         },
@@ -316,7 +316,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           num: '02',
           description:
             'Single tap hides system bars and chrome. Pinch zoom, page swipes, and pull-to-dismiss.',
-          src: '/images/screen-3.png',
+          src: '/images/screen-3.webp',
           tone: 'periwinkle',
           tags: ['Gesture', 'Video headers', 'Slideshow'],
         },
@@ -327,7 +327,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           num: '03',
           description:
             'Bulk-select tags to copy, block, append to queries, or launch a related post search.',
-          src: '/images/screen-4.png',
+          src: '/images/screen-4.webp',
           tone: 'pink',
           tags: ['Batch select', 'Find related', 'Links'],
         },
@@ -336,28 +336,28 @@ export const COPY: Record<Locale, SiteCopy> = {
       screens: [
         {
           id: 'feed',
-          src: '/images/screen-1.png',
+          src: '/images/screen-1.webp',
           title: 'Staggered timeline',
           caption:
             'Score, rating badge, format, and dimensions sit directly on the thumbnail so you can scan before opening.',
         },
         {
           id: 'drawer',
-          src: '/images/screen-2.png',
+          src: '/images/screen-2.webp',
           title: 'Server drawer',
           caption:
             'Switch boards, jump to favorites or downloads, and toggle light, dark, or midnight themes from one drawer.',
         },
         {
           id: 'viewer',
-          src: '/images/screen-3.png',
+          src: '/images/screen-3.webp',
           title: 'Distraction-free viewer',
           caption:
             'Single tap hides all chrome including system bars. Pinch to zoom, swipe between posts, or pull down to dismiss.',
         },
         {
           id: 'details',
-          src: '/images/screen-4.png',
+          src: '/images/screen-4.webp',
           title: 'Details and tag actions',
           caption:
             'Inspect post metadata, bulk-select tags to copy or block, or launch a related search from the post itself.',
@@ -743,7 +743,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           num: '01',
           description:
             'Skor, lencana rating, format berkas, dan dimensi piksel tampil langsung di thumbnail.',
-          src: '/images/screen-1.png',
+          src: '/images/screen-1.webp',
           tone: 'lavender',
           tags: ['Staggered', 'Autocomplete', 'Undo riwayat'],
         },
@@ -754,7 +754,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           num: '02',
           description:
             'Ketuk sekali untuk menyembunyikan bar sistem. Cubit zoom, geser halaman, dan tarik turun.',
-          src: '/images/screen-3.png',
+          src: '/images/screen-3.webp',
           tone: 'periwinkle',
           tags: ['Gestur', 'Header video', 'Slideshow'],
         },
@@ -765,7 +765,7 @@ export const COPY: Record<Locale, SiteCopy> = {
           num: '03',
           description:
             'Pilih banyak tag sekaligus untuk disalin, diblokir, ditambah ke pencarian, atau cari yang terkait.',
-          src: '/images/screen-4.png',
+          src: '/images/screen-4.webp',
           tone: 'pink',
           tags: ['Pilih massal', 'Cari terkait', 'Tautan'],
         },
@@ -774,28 +774,28 @@ export const COPY: Record<Locale, SiteCopy> = {
       screens: [
         {
           id: 'feed',
-          src: '/images/screen-1.png',
+          src: '/images/screen-1.webp',
           title: 'Timeline staggered',
           caption:
             'Skor, lencana rating, format berkas, dan dimensi piksel tampil langsung di kartu thumbnail sebelum post dibuka.',
         },
         {
           id: 'drawer',
-          src: '/images/screen-2.png',
+          src: '/images/screen-2.webp',
           title: 'Drawer server',
           caption:
             'Pindah board, buka favorit atau unduhan, dan ganti tema terang, gelap, atau midnight AMOLED dari satu drawer.',
         },
         {
           id: 'viewer',
-          src: '/images/screen-3.png',
+          src: '/images/screen-3.webp',
           title: 'Viewer bebas gangguan',
           caption:
             'Ketuk sekali untuk menyembunyikan seluruh chrome termasuk bar sistem. Cubit untuk zoom, geser antar post, atau tarik ke bawah untuk menutup.',
         },
         {
           id: 'details',
-          src: '/images/screen-4.png',
+          src: '/images/screen-4.webp',
           title: 'Detail dan aksi tag',
           caption:
             'Lihat metadata post, pilih banyak tag untuk disalin atau diblokir, atau mulai pencarian terkait langsung dari tag post.',

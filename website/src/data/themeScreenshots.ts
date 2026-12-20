@@ -4,5 +4,5 @@ export function getThemeScreenshotSrc(
   paletteId: PaletteId,
   mode: ThemeMode,
 ): string {
-  return `/images/themes/${mode}-${paletteId}.png`;
+  return `/images/themes/${mode}-${paletteId}.webp`;
 }
