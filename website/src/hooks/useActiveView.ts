@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { VIEW_IDS, type ViewId, viewPath } from '@/data/routeMeta';
 
-export type ViewId =
-  | 'home'
-  | 'screens'
-  | 'features'
-  | 'themes'
-  | 'boards'
-  | 'install'
-  | 'faq';
+export type { ViewId };
 
-const HASH_TO_VIEW: Record<string, ViewId> = {
-  '': 'home',
-  '#': 'home',
+/** Hash links from the hash-routed site, kept so old shares still land. */
+const LEGACY_HASHES: Record<string, ViewId> = {
   '#/': 'home',
   '#top': 'home',
   '#/screens': 'screens',
@@ -28,33 +21,40 @@ const HASH_TO_VIEW: Record<string, ViewId> = {
   '#faq': 'faq',
 };
 
-function parseViewFromHash(hash: string): ViewId {
-  const normalized = hash.trim().toLowerCase();
-  return HASH_TO_VIEW[normalized] ?? 'home';
+function parseViewFromPath(pathname: string): ViewId {
+  const segment = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  return VIEW_IDS.find((id) => id === segment) ?? 'home';
+}
+
+/** Reads the view, rewriting a legacy hash URL to its path first. */
+function readView(): ViewId {
+  const legacy = LEGACY_HASHES[window.location.hash.trim().toLowerCase()];
+  if (legacy) {
+    window.history.replaceState(null, '', viewPath(legacy));
+    return legacy;
+  }
+  return parseViewFromPath(window.location.pathname);
 }
 
 export function viewHref(view: ViewId): string {
-  return view === 'home' ? '#/' : `#/${view}`;
+  return viewPath(view);
 }
 
 export function useActiveView() {
   const [view, setView] = useState<ViewId>(() =>
-    typeof window !== 'undefined' ? parseViewFromHash(window.location.hash) : 'home',
+    typeof window !== 'undefined' ? readView() : 'home',
   );
 
   useEffect(() => {
-    const onHashChange = () => {
-      setView(parseViewFromHash(window.location.hash));
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const onPopState = () => setView(readView());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigate = useCallback((next: ViewId) => {
-    const targetHash = viewHref(next);
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
+    const target = viewPath(next);
+    if (window.location.pathname !== target) {
+      window.history.pushState(null, '', target);
     }
     setView(next);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
