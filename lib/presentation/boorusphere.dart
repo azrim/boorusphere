@@ -98,7 +98,10 @@ class Boorusphere extends HookConsumerWidget {
       final envRepo = ref.read(envRepoProvider);
       final appStateRepo = ref.read(appStateRepoProvider);
       final updater = ref.read(appUpdaterProvider.notifier);
-      if (envRepo.appVersion.isNewerThan(appStateRepo.version)) {
+      // A store that never opened reads as a fresh install on every launch;
+      // clearing on that would delete an update downloaded in this run.
+      if (appStateRepo.isPersistent &&
+          envRepo.appVersion.isNewerThan(appStateRepo.version)) {
         await updater.clear();
       }
       // The plugin keeps its task across a restart. Reattaching to it is what

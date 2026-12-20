@@ -136,6 +136,7 @@ DownloadsRepo downloadsRepo(Ref ref) {
 
 @riverpod
 AppStateRepo appStateRepo(Ref ref) {
-  final box = CurrentAppStateRepo.hiveBox();
-  return CurrentAppStateRepo(box);
+  // Read while the home page builds: a box that failed to open must not throw
+  // here, or the main screen is replaced by an error on every launch.
+  return CurrentAppStateRepo(CurrentAppStateRepo.openBox());
 }
