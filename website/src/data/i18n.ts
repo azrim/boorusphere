@@ -157,7 +157,6 @@ export interface SiteCopy {
     scanInputLabel: string;
     scanInputPlaceholder: string;
     scanAction: string;
-    scanScanning: string;
     scanDetected: string;
     scanCustomBadge: string;
     scanCustomSearch: string;
@@ -516,7 +515,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       handNote: 'paste any host',
       heading: 'every board',
       lead: 'Ten built-in presets ship with the app. Any other booru is added by address without hand-writing API URLs.',
-      scanTitle: 'Zero-config Scan mode',
+      scanTitle: 'Preset URL templates',
       scanBody:
         'Paste a bare hostname in Add Server. Scan probes registered parsers, identifies the engine, and configures search, autocomplete, and post templates.',
       scanStep1: '1. Paste hostname (for example, safebooru.org)',
@@ -531,19 +530,18 @@ export const COPY: Record<Locale, SiteCopy> = {
       emptyBody: 'Clear the search query or switch back to All engines. Any other board can still be added by address inside the app.',
       clearSearch: 'Reset filter',
       apiKeyLink: 'API key page',
-      scanInputLabel: 'Hostname to probe',
-      scanInputPlaceholder: 'Paste any booru host...',
-      scanAction: 'Scan',
-      scanScanning: 'Probing 8 parsers...',
-      scanDetected: 'Detected',
-      scanCustomBadge: 'Auto-probe (8 engines)',
-      scanCustomSearch: 'Probes JSON & XML across all 8 parser families on Add Server',
-      scanCustomTags: 'Auto-binds tag autocomplete endpoint from parser match',
-      scanCustomPost: 'Configures post web link and headers automatically',
+      scanInputLabel: 'Hostname to look up',
+      scanInputPlaceholder: 'Type a preset host...',
+      scanAction: 'Look up',
+      scanDetected: 'Preset',
+      scanCustomBadge: 'Not a preset',
+      scanCustomSearch: 'Add it in the app: Scan probes JSON and XML across 8 parser families',
+      scanCustomTags: 'The matching parser supplies the tag autocomplete endpoint',
+      scanCustomPost: 'The post web link comes from the same parser',
       scanFieldSearch: 'search',
       scanFieldTags: 'tags',
       scanFieldPost: 'post',
-      inspectHint: 'Click any preset card to inspect its detected URL templates',
+      inspectHint: 'This lookup reads the templates bundled with the app. Click any preset card to see them.',
       engineNotes: {
         danbooru: 'JSON posts and tag autocomplete, optional login + API key',
         gelbooru2: 'XML and JSON API with dapi endpoints',
@@ -949,7 +947,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       handNote: 'tempel alamat situs',
       heading: 'semua board',
       lead: 'Sepuluh preset siap pakai tersedia bawaan. Board lain cukup ditambahkan lewat URL tanpa merangkai konfigurasi API.',
-      scanTitle: 'Mode Scan otomatis',
+      scanTitle: 'Template URL preset',
       scanBody:
         'Tempel hostname polos di Add Server. Scanner akan menguji berbagai parser, mengenali engine board, lalu mengisi template pencarian, autocomplete, dan tautan post otomatis.',
       scanStep1: '1. Tempel hostname (misalnya, safebooru.org)',
@@ -964,19 +962,18 @@ export const COPY: Record<Locale, SiteCopy> = {
       emptyBody: 'Hapus kata kunci atau kembalikan filter ke Semua. Board lain tetap bisa ditambahkan lewat alamat di dalam aplikasi.',
       clearSearch: 'Reset filter',
       apiKeyLink: 'Halaman API key',
-      scanInputLabel: 'Hostname untuk dipindai',
-      scanInputPlaceholder: 'Tempel domain board...',
-      scanAction: 'Pindai',
-      scanScanning: 'Menguji 8 parser...',
-      scanDetected: 'Terdeteksi',
-      scanCustomBadge: 'Uji otomatis (8 engine)',
-      scanCustomSearch: 'Menguji JSON & XML di 8 keluarga parser lewat Add Server',
-      scanCustomTags: 'Menautkan endpoint autocomplete tag dari parser yang cocok',
-      scanCustomPost: 'Mengatur tautan post dan header secara otomatis',
+      scanInputLabel: 'Hostname untuk dicari',
+      scanInputPlaceholder: 'Ketik host preset...',
+      scanAction: 'Cari',
+      scanDetected: 'Preset',
+      scanCustomBadge: 'Bukan preset',
+      scanCustomSearch: 'Tambahkan di app: Scan menguji JSON dan XML di 8 keluarga parser',
+      scanCustomTags: 'Parser yang cocok menyediakan endpoint autocomplete tag',
+      scanCustomPost: 'Tautan post berasal dari parser yang sama',
       scanFieldSearch: 'search',
       scanFieldTags: 'tags',
       scanFieldPost: 'post',
-      inspectHint: 'Klik kartu preset untuk melihat template URL hasil deteksi',
+      inspectHint: 'Pencarian ini membaca template bawaan app. Klik kartu preset untuk melihatnya.',
       engineNotes: {
         danbooru: 'Post JSON dan autocomplete tag, mendukung login + API key',
         gelbooru2: 'API XML dan JSON berbasis endpoint dapi',

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowUpRight, Search, Xmark } from 'iconoir-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
@@ -38,34 +38,13 @@ export function BoardsSection() {
   const [engineFilter, setEngineFilter] = useState<'All' | EngineFamily>('All');
   const [hostInput, setHostInput] = useState('danbooru.donmai.us');
   const [inspectedHost, setInspectedHost] = useState('danbooru.donmai.us');
-  const [isScanning, setIsScanning] = useState(false);
-  const [scanPulseKey, setScanPulseKey] = useState(0);
   const [activeEngineNoteKey, setActiveEngineNoteKey] =
     useState<SupportedEngine['noteKey']>('danbooru');
-  const scanTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (scanTimerRef.current !== null) {
-        window.clearTimeout(scanTimerRef.current);
-      }
-    };
-  }, []);
-
   const triggerScan = (rawHost: string) => {
     const clean = normalizeHost(rawHost);
     if (!clean) return;
     setHostInput(clean);
-    setScanPulseKey((prev) => prev + 1);
-    setIsScanning(true);
-    if (scanTimerRef.current !== null) {
-      window.clearTimeout(scanTimerRef.current);
-    }
-    scanTimerRef.current = window.setTimeout(() => {
-      setInspectedHost(clean);
-      setIsScanning(false);
-      scanTimerRef.current = null;
-    }, 240);
+    setInspectedHost(clean);
   };
 
   const inspectPreset = (board: PresetBoard) => {
@@ -187,29 +166,15 @@ export function BoardsSection() {
               transition={{ ...SPRING_GENTLE, delay: 0.08 }}
               className="relative overflow-hidden rounded-[22px] bg-[var(--surface-low)] p-4 sm:p-5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
             >
-              {/* Animated probe sweep along top edge */}
-              {isScanning && (
-                <motion.div
-                  key={scanPulseKey}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={SPRING_FLUID}
-                  style={{ transformOrigin: '0% 50%' }}
-                  className="absolute inset-x-0 top-0 h-0.5 bg-route-boards"
-                />
-              )}
-
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-display text-base font-extrabold text-[var(--text)]">
                   {t.boards.scanTitle}
                 </h3>
 
                 <span className="rounded-full bg-route-boards/15 px-2.5 py-0.5 text-xs font-semibold text-route-boards">
-                  {isScanning
-                    ? t.boards.scanScanning
-                    : matchedBoard
-                      ? `${t.boards.scanDetected}: ${matchedBoard.parserLabel}`
-                      : t.boards.scanCustomBadge}
+                  {matchedBoard
+                    ? `${t.boards.scanDetected}: ${matchedBoard.parserLabel}`
+                    : t.boards.scanCustomBadge}
                 </span>
               </div>
 
@@ -261,7 +226,10 @@ export function BoardsSection() {
                       </span>
                       <span
                         title={row.value}
-                        className="min-w-0 flex-1 break-all font-mono text-xs text-[var(--muted)]"
+                        className={cn(
+                          'min-w-0 flex-1 text-xs text-[var(--muted)]',
+                          matchedBoard ? 'break-all font-mono' : 'break-words',
+                        )}
                       >
                         {row.value}
                       </span>
