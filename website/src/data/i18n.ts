@@ -234,7 +234,7 @@ export const COPY: Record<Locale, SiteCopy> = {
     hero: {
       subtitle:
         'Your boorus. One quiet app. An Android image board client with automatic engine scanning, ten curated editor palettes, and local-first privacy.',
-      primaryCta: 'Download APK',
+      primaryCta: 'Choose your APK',
       secondaryCta: 'See the screenshots',
       dockNote: 'try the app tokens live',
       dockClose: 'Reset interactive stage',
@@ -347,8 +347,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     features: {
-      heading: 'built for artwork',
-      lead: 'Chrome stays out of the way until called. Every interaction settles with physical spring weight.',
+      heading: 'what it does',
+      lead: 'The grid, the viewer, the tag blocker, downloads, backups and the app lock, as they work in the current release.',
       cards: [
         {
           id: 'grid',
@@ -480,7 +480,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       previewCloseLightbox: 'Close theme preview',
     },
     boards: {
-      heading: 'every board',
+      heading: 'boards and engines',
       lead: 'Ten built-in presets ship with the app. Any other booru is added by address without hand-writing API URLs.',
       scanTitle: 'Preset URL templates',
       enginesTitle: '8 supported engine families',
@@ -572,7 +572,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     faq: {
-      heading: 'straight answers',
+      heading: 'common questions',
       lead: 'Common questions on APK variants, board credentials, backups, and privacy.',
       items: [
         {
@@ -648,7 +648,7 @@ export const COPY: Record<Locale, SiteCopy> = {
     hero: {
       subtitle:
         'Semua booru kamu. Satu aplikasi tenang. Klien image board Android dengan pemindai engine otomatis, sepuluh palet editor kurasi, dan privasi penuh di perangkat.',
-      primaryCta: 'Unduh APK',
+      primaryCta: 'Pilih APK-mu',
       secondaryCta: 'Lihat tangkapan layar',
       dockNote: 'coba token aplikasi langsung',
       dockClose: 'Reset panggung interaktif',
@@ -761,8 +761,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     features: {
-      heading: 'karya jadi pusatnya',
-      lead: 'Chrome menyingkir sampai kamu memanggilnya. Setiap gestur berhenti dengan inersia pegas alami.',
+      heading: 'apa yang dilakukan',
+      lead: 'Grid, viewer, pemblokir tag, unduhan, cadangan, dan kunci app, sesuai cara kerjanya di rilis terbaru.',
       cards: [
         {
           id: 'grid',
@@ -894,7 +894,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       previewCloseLightbox: 'Tutup pratinjau tema',
     },
     boards: {
-      heading: 'semua board',
+      heading: 'board dan engine',
       lead: 'Sepuluh preset siap pakai tersedia bawaan. Board lain cukup ditambahkan lewat URL tanpa merangkai konfigurasi API.',
       scanTitle: 'Template URL preset',
       enginesTitle: '8 keluarga engine didukung',
@@ -986,7 +986,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     faq: {
-      heading: 'jawaban langsung',
+      heading: 'pertanyaan umum',
       lead: 'Pertanyaan umum soal varian APK, kredensial board, cadangan, dan privasi.',
       items: [
         {
