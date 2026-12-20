@@ -19,6 +19,7 @@ import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/logger.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'page_state.g.dart';
@@ -100,7 +101,28 @@ class PageState extends _$PageState {
     _retryTarget = null;
     _retryAppend = false;
     _recordedSearch = null;
+
+    // An edit keeps the server's id, so the session still resolves to it while
+    // its address, engine or account may now answer for another result set.
+    // The posts on screen came from the old one, and the next page would be
+    // appended from the new one, so the feed starts over; an edit that fixed a
+    // failing server is answered the same way. The name plays no part in a
+    // request, and a server that appears or disappears is the boot's and the
+    // home page's to handle.
+    ref.listen(serverStateProvider.select(_requestShapeOf), (previous, next) {
+      if (previous == null || previous == next) return;
+      if (previous == Server.empty || next == Server.empty) return;
+      if (state is IdleFetchResult) return;
+      unawaited(update((option) => option.copyWith(clear: true)));
+    });
     return const FetchResult.idle(PageData());
+  }
+
+  /// The part of this session's server that shapes a request.
+  Server _requestShapeOf(Iterable<Server> servers) {
+    final server = servers.getById(session.serverId, or: Server.empty);
+    if (server == Server.empty) return server;
+    return server.copyWith(alias: '', apiKeyUrl: '');
   }
 
   /// How the timeline walks this result set, read per fetch so a mode switch
