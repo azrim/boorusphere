@@ -40,11 +40,17 @@ export function BoardsSection() {
   const [inspectedHost, setInspectedHost] = useState('danbooru.donmai.us');
   const [activeEngineNoteKey, setActiveEngineNoteKey] =
     useState<SupportedEngine['noteKey']>('danbooru');
+  // Counts lookups so a repeat of the shown host still replays the result.
+  const [lookupCount, setLookupCount] = useState(0);
+  const [lookupEmpty, setLookupEmpty] = useState(false);
+
   const triggerScan = (rawHost: string) => {
     const clean = normalizeHost(rawHost);
+    setLookupEmpty(!clean);
     if (!clean) return;
     setHostInput(clean);
     setInspectedHost(clean);
+    setLookupCount((n) => n + 1);
   };
 
   const inspectPreset = (board: PresetBoard) => {
@@ -209,7 +215,7 @@ export function BoardsSection() {
 
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={`${inspectedHost}-${matchedBoard?.id ?? 'custom'}`}
+                  key={`${inspectedHost}-${lookupCount}`}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
@@ -238,8 +244,26 @@ export function BoardsSection() {
                 </motion.div>
               </AnimatePresence>
 
-              <p className="mt-2 text-xs text-[var(--muted)]">
-                {t.boards.inspectHint}
+              <p
+                role="status"
+                aria-live="polite"
+                className={cn(
+                  'mt-2 text-xs',
+                  lookupEmpty || lookupCount > 0
+                    ? 'font-semibold text-[var(--text)]'
+                    : 'text-[var(--muted)]',
+                )}
+              >
+                {lookupEmpty
+                  ? t.boards.lookupEmpty
+                  : lookupCount === 0
+                    ? t.boards.inspectHint
+                    : matchedBoard
+                      ? t.boards.lookupPreset
+                          .replace('{host}', inspectedHost)
+                          .replace('{name}', matchedBoard.id)
+                          .replace('{parser}', matchedBoard.parserLabel)
+                      : t.boards.lookupCustom.replace('{host}', inspectedHost)}
               </p>
             </motion.div>
 
@@ -425,7 +449,7 @@ export function BoardsSection() {
                       className={cn(
                         'group flex min-w-0 cursor-pointer flex-col justify-between rounded-[18px] px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route-boards',
                         isInspected
-                          ? 'bg-[var(--surface-high)] ring-1 ring-route-boards/60 [[data-mode=midnight]_&]:bg-midnight-high'
+                          ? 'bg-[var(--surface-high)] ring-2 ring-route-boards [[data-mode=midnight]_&]:bg-midnight-high'
                           : 'bg-[var(--surface-low)] hover:bg-[var(--surface-high)] [[data-mode=midnight]_&]:bg-midnight-low',
                       )}
                     >

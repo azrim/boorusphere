@@ -151,6 +151,9 @@ export interface SiteCopy {
     scanFieldTags: string;
     scanFieldPost: string;
     inspectHint: string;
+    lookupEmpty: string;
+    lookupPreset: string;
+    lookupCustom: string;
     engineNotes: {
       danbooru: string;
       gelbooru2: string;
@@ -507,6 +510,9 @@ export const COPY: Record<Locale, SiteCopy> = {
       scanFieldTags: 'tags',
       scanFieldPost: 'post',
       inspectHint: 'This lookup reads the templates bundled with the app. Click any preset card to see them.',
+      lookupEmpty: 'Type a host first, for example safebooru.org.',
+      lookupPreset: '{host} is the {name} preset ({parser}). Its templates are above, and its card is marked in the list.',
+      lookupCustom: '{host} is not a preset. In the app, Add server then Scan finds its engine.',
       engineNotes: {
         danbooru: 'JSON posts and tag autocomplete, optional login + API key',
         gelbooru2: 'XML and JSON API with dapi endpoints',
@@ -923,6 +929,9 @@ export const COPY: Record<Locale, SiteCopy> = {
       scanFieldTags: 'tags',
       scanFieldPost: 'post',
       inspectHint: 'Pencarian ini membaca template bawaan app. Klik kartu preset untuk melihatnya.',
+      lookupEmpty: 'Ketik host dulu, misalnya safebooru.org.',
+      lookupPreset: '{host} adalah preset {name} ({parser}). Templatenya ada di atas, dan kartunya ditandai di daftar.',
+      lookupCustom: '{host} bukan preset. Di app, Add server lalu Scan akan mencari engine-nya.',
       engineNotes: {
         danbooru: 'Post JSON dan autocomplete tag, mendukung login + API key',
         gelbooru2: 'API XML dan JSON berbasis endpoint dapi',
