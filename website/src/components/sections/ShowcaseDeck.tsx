@@ -44,7 +44,6 @@ function useIsDesktop(): boolean {
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px)');
-    setIsDesktop(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);

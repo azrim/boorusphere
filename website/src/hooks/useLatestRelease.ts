@@ -99,38 +99,47 @@ export function formatBytes(bytes: number | null): string | null {
   return `${mb.toFixed(1)} MB`;
 }
 
+async function fetchRelease(signal?: AbortSignal): Promise<ReleaseInfo> {
+  const res = await fetch(RELEASE_JSON_URL, { cache: 'no-cache', signal });
+  if (!res.ok) {
+    throw new Error(`Release metadata HTTP ${res.status}`);
+  }
+  return toReleaseInfo((await res.json()) as ReleaseSnapshotResponse, false);
+}
+
 export function useLatestRelease() {
   const [status, setStatus] = useState<ReleaseFetchStatus>('ready');
   const [release, setRelease] = useState<ReleaseInfo>(buildFallbackRelease);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const res = await fetch(RELEASE_JSON_URL, {
-        cache: 'no-cache',
-        signal,
-      });
-      if (!res.ok) {
-        throw new Error(`Release metadata HTTP ${res.status}`);
-      }
-      const json = (await res.json()) as ReleaseSnapshotResponse;
-      setRelease(toReleaseInfo(json, false));
-      setStatus('ready');
-    } catch (err) {
-      if ((err as { name?: string })?.name === 'AbortError') return;
-      setRelease(buildFallbackRelease());
-      setStatus('error');
-    }
+  const load = useCallback((signal?: AbortSignal) => {
+    fetchRelease(signal).then(
+      (next) => {
+        setRelease(next);
+        setStatus('ready');
+      },
+      (err: unknown) => {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        setRelease(buildFallbackRelease());
+        setStatus('error');
+      },
+    );
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    void load(controller.signal);
+    fetchRelease(controller.signal).then(
+      (next) => setRelease(next),
+      (err: unknown) => {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        setStatus('error');
+      },
+    );
     return () => controller.abort();
-  }, [load]);
+  }, []);
 
   return {
     status,
     release,
-    retry: () => void load(),
+    retry: () => load(),
   };
 }

@@ -58,6 +58,15 @@ jobs:
       - name: Build site
         run: pnpm --dir website build
 
+      - name: Lint
+        run: pnpm --dir website lint
+
+      - name: Install Playwright Chromium
+        run: pnpm --dir website exec playwright install --with-deps chromium
+
+      - name: Smoke-test the build
+        run: pnpm --dir website test
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

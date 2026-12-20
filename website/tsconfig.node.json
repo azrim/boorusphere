@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
@@ -11,5 +11,11 @@
     "noEmit": true,
     "strict": true
   },
-  "include": ["vite.config.ts", "src/data/routeMeta.ts", "src/data/i18n.ts"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "tests",
+    "src/data/routeMeta.ts",
+    "src/data/i18n.ts"
+  ]
 }
