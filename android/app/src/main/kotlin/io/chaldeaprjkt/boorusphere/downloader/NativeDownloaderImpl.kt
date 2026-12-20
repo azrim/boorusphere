@@ -40,13 +40,23 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
     }
 
     private fun reconcileStaleTasks() {
-        for (task in taskDao.loadAllTasks()) {
-            if (task.status != NativeDownloadStatus.RUNNING &&
-                task.status != NativeDownloadStatus.ENQUEUED
-            ) {
-                continue
-            }
-            val workState = workStateOf(task.taskId)
+        val stale = taskDao.loadAllTasks().filter {
+            it.status == NativeDownloadStatus.RUNNING ||
+                it.status == NativeDownloadStatus.ENQUEUED
+        }
+        if (stale.isEmpty()) return
+        // One query for every download, on the platform thread that answers
+        // this call: a wait per task would stack up for a queued batch. A
+        // query that does not answer in time leaves the rows as they are for
+        // the next start instead of reading every task as lost.
+        val workStates = runCatching {
+            WorkManager.getInstance(appContext)
+                .getWorkInfosByTag(DownloadWorker.WORK_TAG)
+                .get(RECONCILE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .associate { it.id.toString() to it.state }
+        }.getOrNull() ?: return
+        for (task in stale) {
+            val workState = workStates[task.taskId]
             when {
                 task.status == NativeDownloadStatus.RUNNING &&
                     workState == WorkInfo.State.ENQUEUED -> {
@@ -440,5 +450,9 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
                 resolver.delete(uri, null, null)
             }
         }
+    }
+
+    private companion object {
+        const val RECONCILE_TIMEOUT_MS = 1_000L
     }
 }
