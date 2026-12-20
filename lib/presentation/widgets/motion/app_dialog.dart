@@ -1,9 +1,18 @@
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:flutter/material.dart';
+
+/// How much the screen dims behind a dialog: enough to mark it modal, light
+/// enough that the dialog's glass still has the page to show through.
+const double _kBarrierOpacity = 0.32;
 
 /// Displays a modal dialog with the app's unified spring-scale and fade
 /// transition.
+///
+/// The dialog fades through a [GlassOpacity] scope rather than an opacity
+/// layer, which would blank the glass behind it, so [builder] returns a dialog
+/// on glass: a `GlassDialog` or `GlassAlertDialog`.
 ///
 /// Under reduced motion, scale and vertical lift collapse and only a short fade
 /// remains.
@@ -16,7 +25,8 @@ Future<T?> showAppDialog<T>({
 }) {
   final reduced = context.reducedMotion;
   final barrierColor =
-      Theme.of(context).dialogTheme.barrierColor ?? Colors.black54;
+      Theme.of(context).dialogTheme.barrierColor ??
+      Theme.of(context).colorScheme.scrim.withValues(alpha: _kBarrierOpacity);
   final themes = InheritedTheme.capture(
     from: context,
     to: Navigator.of(context, rootNavigator: useRootNavigator).context,
@@ -108,16 +118,16 @@ class _AppDialogRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    final opacity = _opacity.value.clamp(0.0, 1.0);
     if (context.reducedMotion) {
-      return FadeTransition(opacity: _opacity, child: child);
+      return GlassOpacity(opacity: opacity, child: child);
     }
 
-    final opacity = _opacity.value.clamp(0.0, 1.0);
     final t = _spatial.value;
     final scale = AppMotion.dialogScale + (1.0 - AppMotion.dialogScale) * t;
     final offsetY = AppMotion.chromeTravel * (1.0 - t);
 
-    return Opacity(
+    return GlassOpacity(
       opacity: opacity,
       child: Transform.translate(
         offset: Offset(0, offsetY),

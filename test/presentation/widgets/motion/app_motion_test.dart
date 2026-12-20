@@ -3,6 +3,7 @@ import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
+import 'package:boorusphere/presentation/widgets/glass_dialog.dart';
 import 'package:boorusphere/presentation/widgets/motion/app_dialog.dart';
 import 'package:boorusphere/presentation/widgets/motion/shake_box.dart';
 import 'package:boorusphere/presentation/widgets/motion/tactile_press.dart';
@@ -179,21 +180,29 @@ void main() {
     'showAppDialog scales in with spring and collapses to fade under reduced motion',
     (tester) async {
       Widget buildHost({required bool reducedMotion}) {
-        return MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(disableAnimations: reducedMotion),
-            child: child!,
-          ),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => showAppDialog<void>(
-                  context: context,
-                  builder: (_) => const AlertDialog(title: Text('Dialog')),
+        return ProviderScope(
+          overrides: [
+            settingsRepoProvider.overrideWithValue(UserSettingsRepo(null)),
+          ],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(disableAnimations: reducedMotion),
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showAppDialog<void>(
+                    context: context,
+                    builder: (_) => const GlassAlertDialog(
+                      title: Text('Dialog'),
+                      content: Text('Body'),
+                    ),
+                  ),
+                  child: const Text('open'),
                 ),
-                child: const Text('open'),
               ),
             ),
           ),
@@ -204,10 +213,10 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pump();
       await tester.pump();
-      final earlyWidth = tester.getRect(find.byType(AlertDialog)).width;
+      final earlyWidth = tester.getRect(find.byType(GlassAlertDialog)).width;
 
       await tester.pumpAndSettle();
-      final settledWidth = tester.getRect(find.byType(AlertDialog)).width;
+      final settledWidth = tester.getRect(find.byType(GlassAlertDialog)).width;
       expect(earlyWidth, lessThan(settledWidth));
 
       Navigator.of(tester.element(find.text('Dialog'))).pop();
@@ -217,7 +226,9 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pump();
       await tester.pump();
-      final reducedEarlyWidth = tester.getRect(find.byType(AlertDialog)).width;
+      final reducedEarlyWidth = tester
+          .getRect(find.byType(GlassAlertDialog))
+          .width;
       expect(reducedEarlyWidth, closeTo(settledWidth, 0.01));
     },
   );

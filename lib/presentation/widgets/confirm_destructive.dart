@@ -1,5 +1,6 @@
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/theme/app_actions.dart';
+import 'package:boorusphere/presentation/widgets/glass_dialog.dart';
 import 'package:boorusphere/presentation/widgets/motion/app_dialog.dart';
 import 'package:flutter/material.dart';
 
@@ -20,7 +21,7 @@ Future<bool> confirmDestructive(
     context: context,
     builder: (context) {
       final actions = AppActionRoles.of(context);
-      return AlertDialog(
+      return GlassAlertDialog(
         icon: Icon(icon, color: actions.error),
         title: Text(title),
         content: Text(message),

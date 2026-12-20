@@ -17,6 +17,7 @@ import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/block_checkbox_tile.dart';
 import 'package:boorusphere/presentation/widgets/confirm_destructive.dart';
 import 'package:boorusphere/presentation/widgets/field_decoration.dart';
+import 'package:boorusphere/presentation/widgets/glass_dialog.dart';
 import 'package:boorusphere/presentation/widgets/in_block_note.dart';
 import 'package:boorusphere/presentation/widgets/motion/app_dialog.dart';
 import 'package:boorusphere/presentation/widgets/row_subtitle.dart';
@@ -112,7 +113,7 @@ class _Content extends HookConsumerWidget {
               barrierDismissible: false,
               builder: (context) => PopScope(
                 canPop: false,
-                child: AlertDialog(
+                child: GlassAlertDialog(
                   icon: const Icon(Icons.restart_alt),
                   title: Text(
                     failed.isEmpty
@@ -471,7 +472,7 @@ class _LoadingDialog extends HookConsumerWidget {
     // same reason a tap outside is.
     return PopScope(
       canPop: false,
-      child: Dialog(
+      child: GlassDialog(
         child: Row(
           children: [
             const Padding(
