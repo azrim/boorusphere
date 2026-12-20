@@ -141,12 +141,8 @@ export function Hero({ onNavigate }: HeroProps) {
         </div>
 
         {/* The app itself: the grid in front, the viewer behind on wide screens. */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...SPRING_GENTLE, delay: 0.1 }}
-          className="relative flex min-w-0 justify-center lg:justify-end"
-        >
+        {/* Painted without an entrance animation: this image is the LCP. */}
+        <div className="relative flex min-w-0 justify-center lg:justify-end">
           <PhoneCapture
             src="/images/screen-3.webp"
             alt=""
@@ -158,7 +154,7 @@ export function Hero({ onNavigate }: HeroProps) {
             priority
             className="relative h-[min(64dvh,34rem)] sm:h-[min(70dvh,38rem)]"
           />
-        </motion.div>
+        </div>
       </div>
     </section>
   );
