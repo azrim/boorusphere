@@ -193,8 +193,8 @@
       <p>
         A PIN or biometrics can lock the app, with a guess throttle that
         survives restarts, and a switch hides it from recents and blocks
-        screenshots. The cache screen shows how much space videos take and
-        caps them at 100 MB, 300 MB, 500 MB or 1 GB; one confirmed
+        screenshots. The cache screen shows how much space media takes and
+        caps it at 256 MB, 512 MB, 1 GB or 2 GB; one confirmed
         <b>Clear</b> wipes images and videos together.
       </p>
     </td>
