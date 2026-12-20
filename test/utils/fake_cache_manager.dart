@@ -1,4 +1,4 @@
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:mocktail/mocktail.dart';
 
 /// Mocktail stand-in for [CacheManager].

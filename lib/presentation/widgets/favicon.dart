@@ -1,6 +1,6 @@
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class Favicon extends StatelessWidget {
@@ -56,7 +56,9 @@ class Favicon extends StatelessWidget {
                         ),
                       ),
                 placeholder: (context, _) => fallbackWidget,
-                errorWidget: (context, _, __) => fallbackWidget,
+                errorBuilder: (context, _, __) => fallbackWidget,
+                // A cache hit still shows the placeholder while the bytes decode.
+                disablePlaceholderOnCacheHit: false,
               )
             : fallbackWidget,
       ),

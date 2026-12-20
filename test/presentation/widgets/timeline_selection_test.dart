@@ -7,17 +7,16 @@ import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/post_selection_provider.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart' as cache;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockVersionRepo extends Mock implements VersionRepo {}
 
-class _MockImageCache extends Mock implements cache.DefaultCacheManager {}
+class _MockImageCache extends Mock implements DefaultCacheManager {}
 
 const double _ringWidth = 3.0;
 

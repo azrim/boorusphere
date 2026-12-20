@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/presentation/utils/entity/pixel_size.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 
 /// Resolves pixel dimensions of [url] from [mediaCache] when available,

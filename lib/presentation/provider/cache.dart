@@ -2,75 +2,39 @@ import 'dart:io';
 
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/utils/logger.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 /// The image cache every picture in the app is stored in.
 ///
-/// A plain [CacheManager] cannot resize: `cached_network_image` requires an
-/// [ImageCacheManager] for `maxWidthDiskCache`/`maxHeightDiskCache`, and every
-/// sized read stores the plain original next to one PNG variant per size. The
-/// object cap therefore covers roughly two objects per sized preview, so 500
-/// objects keep about 250 previews; 7 days keeps the cache an optimisation
-/// rather than an archive.
-const _cacheKey = 'boorusphere_cache';
+/// Every image is stored once, as served: nothing in the app asks for a sized
+/// disk copy, so each object is one picture. 7 days keeps the cache an
+/// optimisation rather than an archive.
 const _maxCacheObjects = 500;
 const _stalePeriod = Duration(days: 7);
 
 /// The one image cache in the app.
 ///
-/// [installImageCache] makes it the default of `cached_network_image`, so every
-/// image widget — and the viewer's retry, which evicts by URL — reads and
-/// writes the same store. The downloader and the settings screen use [instance]
-/// directly because they do not go through an image provider.
-class BooruCacheManager extends CacheManager with ImageCacheManager {
+/// [installImageCache] makes it the default of the network image widget, so
+/// every image widget — and the viewer's retry, which evicts by URL — reads
+/// and writes the same store. The downloader and the settings screen use
+/// [instance] directly because they do not go through an image provider.
+///
+/// Its metadata lives in a Hive box of its own and its files in the temporary
+/// directory, so a cache lookup is a Dart map read rather than a database
+/// query over a platform channel.
+class BooruCacheManager extends DefaultCacheManager {
   BooruCacheManager._()
-    : super(
-        Config(
-          _cacheKey,
-          stalePeriod: _stalePeriod,
-          maxNrOfCacheObjects: _maxCacheObjects,
-        ),
-      );
+    : super(stalePeriod: _stalePeriod, maxNrOfCacheObjects: _maxCacheObjects);
 
   static final BooruCacheManager instance = BooruCacheManager._();
-
-  /// Removes [url] from the store together with the resized copies derived
-  /// from it.
-  ///
-  /// A widget that passes `maxWidthDiskCache`/`maxHeightDiskCache` stores its
-  /// variant under a `resized_...` key beside the original, and [removeFile]
-  /// only drops the base key. Without the variants a retry would still be
-  /// answered from the old bytes, and their disk space would stay until the
-  /// stale sweep.
-  Future<void> evictWithVariants(String url) async {
-    await removeFile(url);
-    try {
-      final repo = config.repo;
-      await repo.open();
-      for (final object in await repo.getAllObjects()) {
-        if (!object.key.startsWith('resized') || object.url != url) continue;
-        final file = await config.fileSystem.createFile(object.relativePath);
-        if (file.existsSync()) await file.delete();
-        final id = object.id;
-        if (id != null) await repo.delete(id);
-      }
-    } on Object catch (e) {
-      mainLog.w(
-        'Cache: failed to remove the resized copies of '
-        '${MediaCache.keyFor(url)}',
-        e,
-      );
-    }
-  }
 }
 
 /// Points every network image at [BooruCacheManager].
 ///
 /// Without this the package falls back to its own [DefaultCacheManager], whose
-/// 200-object/30-day defaults are not the policy this app declares.
+/// 200-object default is not the policy this app declares.
 void installImageCache() {
   CachedNetworkImageProvider.defaultCacheManager = BooruCacheManager.instance;
   // The media cache adopts a URL's bytes from here instead of downloading
@@ -78,30 +42,48 @@ void installImageCache() {
   MediaCache.imageCacheManager = BooruCacheManager.instance;
 }
 
-/// Removes the image cache older builds stored through the package default.
+/// The keys older builds stored images under: the package default, then the
+/// app's own SQLite-backed store.
+const _legacyCacheKeys = ['libCachedImageData', 'boorusphere_cache'];
+
+/// Removes the image caches older builds stored.
 ///
-/// Nothing reads it any more; leaving it would keep its files in the cache
-/// directory until the system trims it. The legacy manager empties its
-/// database rows before the directory and any untracked files are removed. It
-/// is the package's process-wide singleton, so it is left open: closing it
-/// would hand a closed database to whatever reaches for the default manager
-/// later in the session.
+/// Nothing reads them any more; leaving them would keep their files in the
+/// cache directory until the system trims it, and their SQLite databases in
+/// app storage for good. Each store kept its files under its key in the
+/// temporary directory, its index in `databases/<key>.db` beside the support
+/// directory, and, on builds that migrated from a JSON index, `<key>.json` in
+/// the support directory.
 Future<void> discardLegacyImageCache({
   Future<Directory> Function()? temporaryDirectory,
-  BaseCacheManager Function()? createLegacyManager,
+  Future<Directory> Function()? supportDirectory,
 }) async {
   try {
-    final root = await (temporaryDirectory ?? getTemporaryDirectory)();
-    final legacy = Directory(p.join(root.path, DefaultCacheManager.key));
-    if (!legacy.existsSync()) return;
-    final hadFiles = legacy.listSync().isNotEmpty;
-    if (hadFiles) {
-      await (createLegacyManager ?? DefaultCacheManager.new)().emptyCache();
+    final temp = await (temporaryDirectory ?? getTemporaryDirectory)();
+    final support =
+        await (supportDirectory ?? getApplicationSupportDirectory)();
+    final databases = p.join(p.dirname(support.path), 'databases');
+
+    var removed = false;
+    for (final key in _legacyCacheKeys) {
+      final files = Directory(p.join(temp.path, key));
+      if (files.existsSync()) {
+        await files.delete(recursive: true);
+        removed = true;
+      }
+      for (final path in [
+        for (final suffix in ['', '-journal', '-wal', '-shm'])
+          p.join(databases, '$key.db$suffix'),
+        p.join(support.path, '$key.json'),
+      ]) {
+        final file = File(path);
+        if (file.existsSync()) {
+          await file.delete();
+          removed = true;
+        }
+      }
     }
-    if (legacy.existsSync()) {
-      await legacy.delete(recursive: true);
-    }
-    if (hadFiles) {
+    if (removed) {
       mainLog.i('Cache: removed the legacy image cache');
     }
   } catch (e, stack) {

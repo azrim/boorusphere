@@ -6,8 +6,8 @@ import 'dart:isolate';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/media_file.dart';
 import 'package:boorusphere/utils/serial_queue.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path/path.dart' as p;
 
 /// Disk cache for media the viewer displayed or streamed.
@@ -365,9 +365,8 @@ class MediaCache {
 
   /// The image store a network image widget writes through.
   ///
-  /// Typed as the manager interface so the data layer stays free of the
-  /// widget-side package import; the app installs [BooruCacheManager] as the
-  /// provider default at boot.
+  /// Typed as the manager interface so a test can stand a fake in; the app
+  /// installs [BooruCacheManager] as the provider default at boot.
   static BaseCacheManager? imageCacheManager;
 
   /// [adopt]s whatever the image cache holds for [url].

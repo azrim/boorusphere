@@ -30,7 +30,7 @@ import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 // The cache manager exposes its own `DownloadProgress`; this test wants the
 // downloads entity of the same name.
-import 'package:cached_network_image/cached_network_image.dart'
+import 'package:cached_network_image_ce/cached_network_image.dart'
     hide DownloadProgress;
 import 'package:dio/dio.dart';
 // `LocalFileSystem` avoids `File.runtimeType == File`, which memory-maps files
@@ -39,7 +39,6 @@ import 'package:dio/dio.dart';
 import 'package:file/local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart' as cache;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -98,7 +97,7 @@ class _FakeWakelock extends WakelockPlusPlatformInterface {
   Future<void> toggle({required bool enable}) async => changes.add(enable);
 }
 
-class _MockImageCache extends Mock implements cache.DefaultCacheManager {}
+class _MockImageCache extends Mock implements DefaultCacheManager {}
 
 class MockEnvRepo extends Mock implements EnvRepo {}
 

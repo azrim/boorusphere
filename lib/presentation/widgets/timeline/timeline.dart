@@ -29,7 +29,7 @@ import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.da
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/number_format.dart';
 import 'package:boorusphere/utils/url_validator.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -908,7 +908,9 @@ class _ThumbnailImage extends ConsumerWidget {
           memCacheHeight: cacheHeight,
           fadeInDuration: context.motionFadeDuration(AppMotion.durationMicro),
           placeholder: (context, _) => const _Placeholder(),
-          errorWidget: (context, _, __) => const _Placeholder(isFailed: true),
+          errorBuilder: (context, _, __) => const _Placeholder(isFailed: true),
+          // A cache hit still shows the placeholder while the bytes decode.
+          disablePlaceholderOnCacheHit: false,
           imageBuilder: shouldBlur
               ? (context, provider) => ImageFiltered(
                   imageFilter: _kExplicitBlur,

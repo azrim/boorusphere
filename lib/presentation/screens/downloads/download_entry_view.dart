@@ -16,7 +16,7 @@ import 'package:boorusphere/presentation/widgets/download_dialog.dart';
 import 'package:boorusphere/presentation/widgets/row_subtitle.dart';
 import 'package:boorusphere/utils/extensions/number.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
-import 'package:cached_network_image/cached_network_image.dart'
+import 'package:cached_network_image_ce/cached_network_image.dart'
     hide DownloadProgress;
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -291,6 +291,8 @@ class DownloadImagePreview extends HookWidget {
         width: size,
         memCacheWidth: cacheWidth,
         fit: BoxFit.cover,
+        // A cache hit still shows the placeholder while the bytes decode.
+        disablePlaceholderOnCacheHit: false,
       ),
     );
   }

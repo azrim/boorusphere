@@ -5,12 +5,12 @@ import 'dart:typed_data';
 
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
 import 'package:boorusphere/presentation/provider/cache.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:dio/dio.dart';
 // The `FileInfo` the cache manager returns wraps the package's own `File`
 // type; `LocalFileSystem` is how a real path becomes one in a test.
 // ignore: depend_on_referenced_packages
 import 'package:file/local.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -853,45 +853,56 @@ void main() {
   });
 
   group('discardLegacyImageCache', () {
-    test('empties and deletes the legacy directory including untracked files, '
-        'leaving the default manager open', () async {
-      final tempRoot = await Directory.systemTemp.createTemp('legacy_cache_');
+    test('deletes the stores older builds wrote, files and index alike, '
+        'and nothing else', () async {
+      final root = await Directory.systemTemp.createTemp('legacy_cache_');
       addTearDown(() {
-        if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
+        if (root.existsSync()) root.deleteSync(recursive: true);
       });
-      final legacy = Directory(p.join(tempRoot.path, DefaultCacheManager.key))
-        ..createSync(recursive: true);
-      final orphan = File(p.join(legacy.path, 'orphan.bin'))
-        ..writeAsBytesSync(const [1, 2, 3, 4], flush: true);
+      final temp = Directory(p.join(root.path, 'cache'))..createSync();
+      final support = Directory(p.join(root.path, 'files'))..createSync();
+      final databases = Directory(p.join(root.path, 'databases'))..createSync();
 
-      final created = <_FakeImageCacheManager>[];
-      await discardLegacyImageCache(
-        temporaryDirectory: () async => tempRoot,
-        createLegacyManager: () {
-          final manager = _FakeImageCacheManager();
-          created.add(manager);
-          return manager;
-        },
+      final leftovers = <FileSystemEntity>[];
+      for (final key in ['libCachedImageData', 'boorusphere_cache']) {
+        final files = Directory(p.join(temp.path, key))..createSync();
+        File(
+          p.join(files.path, 'orphan.bin'),
+        ).writeAsBytesSync(const [1, 2, 3, 4], flush: true);
+        leftovers
+          ..add(files)
+          ..add(
+            File(p.join(databases.path, '$key.db'))..writeAsStringSync('db'),
+          )
+          ..add(
+            File(p.join(databases.path, '$key.db-journal'))
+              ..writeAsStringSync('journal'),
+          )
+          ..add(
+            File(p.join(support.path, '$key.json'))..writeAsStringSync('{}'),
+          );
+      }
+      final current = Directory(p.join(temp.path, 'cached_network_image_ce'))
+        ..createSync();
+      final unrelated = File(p.join(databases.path, 'other.db'))
+        ..writeAsStringSync('db');
+
+      Future<void> discard() => discardLegacyImageCache(
+        temporaryDirectory: () async => temp,
+        supportDirectory: () async => support,
       );
 
-      expect(created, hasLength(1));
-      expect(created.single.emptied, 1);
-      // Disposing would leave the package's singleton with a closed
-      // database for the rest of the session.
-      expect(created.single.disposed, 0);
-      expect(orphan.existsSync(), isFalse);
-      expect(legacy.existsSync(), isFalse);
+      await discard();
 
-      await discardLegacyImageCache(
-        temporaryDirectory: () async => tempRoot,
-        createLegacyManager: () {
-          final manager = _FakeImageCacheManager();
-          created.add(manager);
-          return manager;
-        },
-      );
+      for (final entity in leftovers) {
+        expect(entity.existsSync(), isFalse, reason: entity.path);
+      }
+      expect(current.existsSync(), isTrue);
+      expect(unrelated.existsSync(), isTrue);
 
-      expect(created, hasLength(1));
+      // A later boot finds nothing left and changes nothing.
+      await discard();
+      expect(current.existsSync(), isTrue);
     });
   });
 

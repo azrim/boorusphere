@@ -4,7 +4,7 @@ import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class PostPlaceholderImage extends StatelessWidget {
@@ -64,7 +64,9 @@ class PostPlaceholderImage extends StatelessWidget {
             )
           : null,
       placeholder: (context, _) => const SizedBox.shrink(),
-      errorWidget: (context, _, __) => const SizedBox.shrink(),
+      errorBuilder: (context, _, __) => const SizedBox.shrink(),
+      // A cache hit still shows the placeholder while the bytes decode.
+      disablePlaceholderOnCacheHit: false,
     );
   }
 }

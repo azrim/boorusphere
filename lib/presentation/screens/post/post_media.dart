@@ -28,7 +28,7 @@ import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/chrome_visibility.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/url_validator.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -531,7 +531,7 @@ class _PostImage extends HookConsumerWidget {
         await FileImage(previousFile).evict();
       }
       try {
-        await BooruCacheManager.instance.evictWithVariants(url);
+        await BooruCacheManager.instance.removeFile(url);
         await CachedNetworkImageProvider(url).evict();
       } on Object catch (_) {}
       try {
@@ -722,6 +722,8 @@ class _PostImage extends HookConsumerWidget {
                               imageUrl: imageUrl,
                               httpHeaders: headers,
                               fit: BoxFit.contain,
+                              // A cache hit still shows the placeholder while the bytes decode.
+                              disablePlaceholderOnCacheHit: false,
                               imageBuilder: (context, provider) {
                                 stallTimer.value?.cancel();
                                 firstFrameSeen.value = true;
@@ -769,7 +771,7 @@ class _PostImage extends HookConsumerWidget {
                                   headers: headers,
                                 );
                               },
-                              errorWidget: (context, url, error) {
+                              errorBuilder: (context, url, error) {
                                 stallTimer.value?.cancel();
                                 loadState.schedule(
                                   const _PostImageLoadState.failed(),

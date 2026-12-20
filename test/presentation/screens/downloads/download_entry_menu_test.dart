@@ -16,10 +16,9 @@ import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/screens/downloads/download_entry_view.dart';
-import 'package:cached_network_image/cached_network_image.dart'
+import 'package:cached_network_image_ce/cached_network_image.dart'
     hide DownloadProgress;
 import 'package:flutter/material.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart' as cache;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mocktail/mocktail.dart';
@@ -75,7 +74,7 @@ class _StubVersionRepo implements VersionRepo {
   Future<AppVersion> fetch() async => current;
 }
 
-class _MockCacheManager extends Mock implements cache.DefaultCacheManager {}
+class _MockCacheManager extends Mock implements DefaultCacheManager {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

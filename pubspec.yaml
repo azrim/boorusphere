@@ -46,7 +46,6 @@ dependencies:
   dio: ^5.11.1
   dynamic_color: ^1.9.0
   file_picker: ^13.2.0
-  flutter_cache_manager: ^3.4.5
   flutter_displaymode: ^0.7.0
   flutter_hooks: ^0.21.3+1
   flutter_local_notifications: ^22.3.2
@@ -73,14 +72,13 @@ dependencies:
   shimmer: ^4.0.0
   slang_flutter: ^4.19.0
   slang: ^4.19.2
-  sqflite: ^2.4.5
   url_launcher: ^6.3.3
   video_player: ^2.14.1
   visibility_detector: ^0.4.0+2
   xml: ^6.6.1
   yaml: ^3.1.4
   wakelock_plus: ^1.8.2
-  cached_network_image: ^4.0.5
+  cached_network_image_ce: ^4.14.0
   pointycastle: ^4.0.0
   webview_flutter: ^4.14.1
   webview_flutter_android: ^4.14.1
