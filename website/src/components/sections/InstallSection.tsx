@@ -8,6 +8,7 @@ import {
 } from 'iconoir-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
+import { HIGHLIGHTS_VERSION } from '@/data/i18n';
 import {
   type AbiKey,
   type ReleaseFetchStatus,
@@ -249,53 +250,50 @@ export function InstallSection({
               </AnimatePresence>
             </div>
 
-            {/* Expandable release highlights kept outside the fixed download deck box */}
-            <div className="mt-3 px-1">
-              <motion.button
-                type="button"
-                aria-expanded={showHighlights}
-                whileHover={{ x: 2 }}
-                transition={SPRING_TACTILE}
-                onClick={() => setShowHighlights((prev) => !prev)}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-route-install hover:underline sm:text-sm"
-              >
-                <span>
-                  {showHighlights
-                    ? t.install.highlightsToggleClose
-                    : t.install.highlightsToggleOpen}
-                </span>
-                <motion.span
-                  aria-hidden="true"
-                  animate={{ rotate: showHighlights ? 180 : 0 }}
+            {/* Bundled highlights describe one release; any other links out. */}
+            {release.version === HIGHLIGHTS_VERSION ? (
+              <div className="mt-3 px-1">
+                <motion.button
+                  type="button"
+                  aria-expanded={showHighlights}
+                  aria-controls="release-highlights"
+                  whileHover={{ x: 2 }}
                   transition={SPRING_TACTILE}
-                  className="inline-flex"
+                  onClick={() => setShowHighlights((prev) => !prev)}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-route-install hover:underline sm:text-sm"
                 >
-                  <NavArrowDown className="h-4 w-4" />
-                </motion.span>
-              </motion.button>
-
-              <div
-                aria-hidden={!showHighlights}
-                className={cn(
-                  'grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                  showHighlights
-                    ? 'visible grid-rows-[1fr] opacity-100'
-                    : 'invisible pointer-events-none grid-rows-[0fr] opacity-0',
-                )}
-              >
-                <div className="overflow-hidden">
-                  <div
-                    className={cn(
-                      'mt-2 space-y-2 rounded-[20px] bg-[var(--surface-low)] p-4 text-xs leading-relaxed text-[var(--muted)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:text-sm [[data-mode=midnight]_&]:bg-midnight-low',
-                      showHighlights ? 'translate-y-0' : '-translate-y-1',
-                    )}
+                  <span>
+                    {showHighlights
+                      ? t.install.highlightsToggleClose
+                      : t.install.highlightsToggleOpen}
+                  </span>
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ rotate: showHighlights ? 180 : 0 }}
+                    transition={SPRING_TACTILE}
+                    className="inline-flex"
                   >
-                    {release.isFallback && (
-                      <p className="font-mono text-xs text-route-install">
-                        {t.install.highlightsFallbackNote}
-                      </p>
-                    )}
-                    <ul className="list-disc space-y-1.5 pl-5">
+                    <NavArrowDown className="h-4 w-4" />
+                  </motion.span>
+                </motion.button>
+
+                <div
+                  id="release-highlights"
+                  aria-hidden={!showHighlights}
+                  className={cn(
+                    'grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    showHighlights
+                      ? 'visible grid-rows-[1fr] opacity-100'
+                      : 'invisible pointer-events-none grid-rows-[0fr] opacity-0',
+                  )}
+                >
+                  <div className="overflow-hidden">
+                    <ul
+                      className={cn(
+                        'mt-2 list-disc space-y-1.5 rounded-[20px] bg-[var(--surface-low)] p-4 pl-9 text-xs leading-relaxed text-[var(--muted)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:text-sm [[data-mode=midnight]_&]:bg-midnight-low',
+                        showHighlights ? 'translate-y-0' : '-translate-y-1',
+                      )}
+                    >
                       {t.install.highlights.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -303,7 +301,17 @@ export function InstallSection({
                   </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <a
+                href={release.htmlUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 px-1 text-xs font-semibold text-route-install hover:underline sm:text-sm"
+              >
+                <span>{t.install.releaseNotesLink}</span>
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </a>
+            )}
           </motion.div>
 
           {/* Right column: synced interactive versionCode matrix with gliding highlight */}

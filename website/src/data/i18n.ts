@@ -1,5 +1,8 @@
 export type Locale = 'en' | 'id';
 
+/** The release the bundled install highlights describe. */
+export const HIGHLIGHTS_VERSION = '3.2.1';
+
 export type PastelCardTone =
   | 'lavender'
   | 'periwinkle'
@@ -192,7 +195,7 @@ export interface SiteCopy {
     allReleasesLink: string;
     highlightsToggleOpen: string;
     highlightsToggleClose: string;
-    highlightsFallbackNote: string;
+    releaseNotesLink: string;
     highlights: string[];
     versionCodeTitle: string;
     stepsTitle: string;
@@ -573,7 +576,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       allReleasesLink: 'GitHub Releases',
       highlightsToggleOpen: 'Show release highlights',
       highlightsToggleClose: 'Hide release highlights',
-      highlightsFallbackNote: 'Showing bundled release summary for v3.2.1.',
+      releaseNotesLink: 'Read the release notes on GitHub',
       highlights: [
         'Downloads run on Android WorkManager with split progress notifications and safer pause/resume handling.',
         'Haptics acknowledge commits, selections, and lock errors behind a single toggle in Settings.',
@@ -1013,7 +1016,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       allReleasesLink: 'GitHub Releases',
       highlightsToggleOpen: 'Lihat catatan rilis',
       highlightsToggleClose: 'Sembunyikan catatan rilis',
-      highlightsFallbackNote: 'Menampilkan ringkasan rilis bawaan untuk v3.2.1.',
+      releaseNotesLink: 'Baca catatan rilis di GitHub',
       highlights: [
         'Unduhan memakai Android WorkManager dengan notifikasi progres terpisah serta penanganan jeda dan lanjutkan yang lebih aman.',
         'Umpan balik haptik untuk aksi pilih, simpan, dan kesalahan kunci lewat satu sakelar di Pengaturan.',

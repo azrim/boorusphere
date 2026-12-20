@@ -100,7 +100,7 @@
             "description": "Open-source Android booru image board client supporting Danbooru, Gelbooru, Safebooru, Moebooru, e621, Szurubooru, Shimmie, and Philomena with automatic server scanning, tag blocking expressions, encrypted backups, and local-first privacy.",
             "applicationCategory": "MultimediaApplication",
             "operatingSystem": "Android 7.0+",
-            "softwareVersion": "3.2.1",
+            "softwareVersion": "%RELEASE_VERSION%",
             "isAccessibleForFree": true,
             "offers": {
               "@type": "Offer",
@@ -235,9 +235,12 @@
         </p>
         <h2>Download Signed Android APK</h2>
         <p>
-          Latest release v3.2.1 is signed with the official release certificate and available directly on
+          Release v%RELEASE_VERSION% is signed with the official release certificate. Most phones
+          made since 2017 take the
+          <a href="%RELEASE_ARM64_URL%" class="noscript-link">arm64-v8a APK</a>.
+          Older 32-bit phones, emulators, and first installs pick armeabi-v7a, x86_64, or universal on
           <a href="https://github.com/azrim/boorusphere/releases/latest" class="noscript-link">GitHub Releases</a>
-          for arm64-v8a, armeabi-v7a, x86_64, and universal ABIs (Android 7.0+ / API 24+).
+          (Android 7.0+ / API 24+).
         </p>
       </main>
     </noscript>
