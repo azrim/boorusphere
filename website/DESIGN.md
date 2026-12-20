@@ -40,7 +40,7 @@ Each route in `Navbar` and its matching view pairs a dedicated tokenized accent 
 
 ### Feature pastel cards (`Features.tsx`)
 
-Solid vivid pastel backgrounds paired with deep ink (`#121213` body, tone-matched deep hue for SVG margin sketches, status label, superscript index, and outlined capability tags):
+Six equal cards in a two- or three-column grid. Solid pastel backgrounds paired with deep ink (`#121213` body, tone-matched deep hue for the one-line list of facts):
 
 | Tone | Surface | Deep Accent Ink |
 | --- | --- | --- |
@@ -56,9 +56,9 @@ Solid vivid pastel backgrounds paired with deep ink (`#121213` body, tone-matche
 - **Motif:** the spectrum wordmark. Each letter of `boorusphere` takes one hue from the app's own palette (`#BF9FF1`, `#7193ED`, `#F9C3D6`, `#E15E42`) and the feature tones below, so the logo reads as the app's colour system. In `Day` the same hues are darkened to at least `3.2:1` on every Day surface (`SPECTRUM_COLORS_DAY`).
 - **Accent:** one per route (`--route-*`). Purpose: wayfinding; the nav link, page heading and that page's primary action share the colour, so the active section is visible without reading. Inside a page, colour marks state (selected tab, active rule chip), never decoration.
 - **Pastel feature cards:** one card per real app capability, each tone reused by the screens deck so a feature keeps its colour across pages.
-- **Liquid glass:** scrolled subpage navbar only, so content scrolling under the bar stays legible; bypassed in `Midnight`.
+- **Raised navbar:** once anything scrolls under it, the bar takes `--surface-high` (a hairline in `Midnight`) so it stays legible; the sticky header paints `--bg` above it.
 - **Backdrop blur:** dialog scrims only, to separate the modal from the page.
-- **Capsule chips:** used where the app itself uses chips (tags, rating, format, ABI); not as eyebrow labels.
+- **Capsule chips:** used where the app itself uses chips (tags, rating, format, ABI); feature facts are a plain text line, not chips.
 
 ## 3. Typography
 
@@ -69,8 +69,8 @@ Solid vivid pastel backgrounds paired with deep ink (`#121213` body, tone-matche
 
 ### Home vs subpage rhythm
 
-- **Home (`#/`):** `min-h-[100dvh]` canvas fitting the brand subtitle, primary `FluidPillButton` + secondary outline CTA, and live interactive dock above the fold.
-- **Subpages (`#/screens`, `#/features`, `#/themes`, `#/boards`, `#/install`, `#/faq`):**
+- **Home (`/`):** two columns from `lg` (copy left, a 3.2.1 capture in the theme-preview bezel right, the viewer capture behind it from `xl`); one column below, the capture following the CTAs. The app is visible in the first viewport at every width. Same footer as the subpages.
+- **Subpages (`/screens/`, `/features/`, `/themes/`, `/boards/`, `/install/`, `/faq/`):**
   - Top-anchored container geometry standardized across content screens: `max-w-[84rem] px-4 sm:px-6` and `pt-6 pb-12 sm:pt-8 sm:pb-16` so view headings align cleanly without empty dead bands before the footer.
 
 ### Navigation bars
@@ -84,11 +84,12 @@ Solid vivid pastel backgrounds paired with deep ink (`#121213` body, tone-matche
 - ABI selector in `InstallSection` renders a symmetrical `grid-cols-2` two-row layout with `whitespace-nowrap` on `< sm`, transitioning to a single-row `sm:grid-cols-4` pill bar on larger viewports.
 - Footer `boorusphere.cv` copy button stays fixed at `40px x 40px` (`h-10 w-10 shrink-0`) while `"Copied boorusphere.cv"` animates inside a reserved `h-5` status container directly underneath so no footer element shifts horizontally or vertically on click.
 
-## 5. Motion, performance, and glass rules
+## 5. Motion and performance rules
 
 - **Shared curve & springs:** Primary deceleration curve `SILK_EASE = [0.22, 1, 0.36, 1]`; tactile pill swaps use spring `layoutId` (`stiffness: 420, damping: 32`) on desktop nav bars, install ABI tabs, board filters, and blocker inspect toggle; dialogs and lightbox previews use spring entrance (`stiffness: 320, damping: 26`) with quick fade/scale exit.
 - **Reduced motion:** Root app wraps everything in `<MotionConfig reducedMotion="user">`, and CSS `scroll-behavior` / hover transforms honor `@media (prefers-reduced-motion: reduce)`.
-- **Scoped Liquid Glass usage (`liquid-glass-surface.tsx`):** `@samasante/liquid-glass` generates an internal SVG `feDisplacementMap` refraction layer. To keep interaction latency crisp and avoid backdrop recomposition lag during hover/tab transitions, `LiquidGlassSurface` (`mapSize: 160`, `borderless`) is mounted **exclusively** on the sticky top navbar when scrolled on subpages (`activeView !== 'home' && scrolled`) and bypassed in `Midnight` mode. Content cards and interactive panels render pure GPU-composited tonal surfaces (`--surface-low` / `--surface-high`).
+- **No glass or blur on surfaces:** cards, panels and the navbar are solid tonal surfaces; `backdrop-blur` appears only on dialog scrims.
+- **Self-hosted type:** Parkinsans ships from `/fonts` with the latin file preloaded and `font-display: swap`; nothing loads from a third party.
 
 ## 6. Accessibility checklist
 
