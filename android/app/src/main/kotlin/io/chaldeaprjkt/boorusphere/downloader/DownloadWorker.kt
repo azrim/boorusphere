@@ -361,20 +361,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
         }
 
         val progress = lastProgress.coerceIn(-1, 100)
-        if (current.status == NativeDownloadStatus.CANCELED || isCanceledStopReason()) {
-            deleteQuietly(savedFilePath)
-            publish(
-                taskDao = taskDao,
-                taskId = taskId,
-                title = title,
-                status = NativeDownloadStatus.CANCELED,
-                progress = progress,
-                intent = null,
-                finalize = true,
-            )
-            return Result.success()
+        if (current.status == NativeDownloadStatus.CANCELED) {
+            return finishCanceled(taskDao, taskId, title, savedFilePath, progress)
         }
 
+        // Pause stops the work through the same cancelWorkById as a cancel, so
+        // the stop reason reads "cancelled by app" for both. The resumable flag
+        // pause wrote before stopping is what tells them apart, so it is read
+        // before the stop reason.
         if (current.resumable) {
             publish(
                 taskDao = taskDao,
@@ -386,6 +380,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
                 finalize = true,
             )
             return Result.success()
+        }
+
+        if (isCanceledStopReason()) {
+            return finishCanceled(taskDao, taskId, title, savedFilePath, progress)
         }
 
         // WorkManager stopped the worker for a transient constraint or OS preemption;
@@ -400,6 +398,26 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
             finalize = false,
         )
         return Result.retry()
+    }
+
+    private fun finishCanceled(
+        taskDao: DownloadTaskDao,
+        taskId: String,
+        title: String,
+        savedFilePath: String?,
+        progress: Int,
+    ): Result {
+        deleteQuietly(savedFilePath)
+        publish(
+            taskDao = taskDao,
+            taskId = taskId,
+            title = title,
+            status = NativeDownloadStatus.CANCELED,
+            progress = progress,
+            intent = null,
+            finalize = true,
+        )
+        return Result.success()
     }
 
     private fun isCanceledStopReason(): Boolean {
