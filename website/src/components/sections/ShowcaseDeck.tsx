@@ -185,20 +185,12 @@ function ShowcaseDeckCard({
           <p className="mt-1.5 text-sm leading-snug text-card-ink/90">
             {card.description}
           </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {card.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border px-3 py-1 text-xs font-semibold"
-                style={{
-                  borderColor: style.deep,
-                  color: style.deep,
-                }}
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
+          <p
+            className="mt-3 text-sm font-semibold"
+            style={{ color: style.deep }}
+          >
+            {card.tags.join(' · ')}
+          </p>
         </div>
       </motion.div>
     </div>

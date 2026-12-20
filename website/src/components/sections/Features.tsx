@@ -3,7 +3,6 @@ import { useLocale } from '@/context/LocaleContext';
 import { type PastelCardTone, type PastelFeatureCard } from '@/data/i18n';
 import { SPRING_GENTLE } from '@/lib/motion';
 import { TagsBlockerWorkbench } from '@/components/sections/TagsBlockerWorkbench';
-import { cn } from '@/lib/utils';
 
 const CARD_PALETTE: Record<PastelCardTone, { bg: string; deep: string }> = {
   lavender: {
@@ -32,15 +31,6 @@ const CARD_PALETTE: Record<PastelCardTone, { bg: string; deep: string }> = {
   },
 };
 
-const CARD_SPANS = [
-  'sm:col-span-2 lg:col-span-4',
-  'lg:col-span-2',
-  'lg:col-span-2',
-  'sm:col-span-2 lg:col-span-4',
-  'lg:col-span-3',
-  'lg:col-span-3',
-];
-
 function FeaturePastelCard({
   card,
   index,
@@ -49,7 +39,6 @@ function FeaturePastelCard({
   index: number;
 }) {
   const palette = CARD_PALETTE[card.tone];
-  const spanClass = CARD_SPANS[index % CARD_SPANS.length];
 
   return (
     <motion.article
@@ -59,10 +48,7 @@ function FeaturePastelCard({
         ...SPRING_GENTLE,
         delay: 0.06 + index * 0.04,
       }}
-      className={cn(
-        'flex min-h-[15.5rem] flex-col justify-between rounded-[24px] p-6',
-        spanClass,
-      )}
+      className="flex flex-col justify-between rounded-[24px] p-6"
       style={{
         backgroundColor: palette.bg,
         color: 'var(--card-ink)',
@@ -77,20 +63,12 @@ function FeaturePastelCard({
         </p>
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-1.5">
-        {card.tags.map((tag) => (
-          <span
-            key={tag}
-            className="rounded-full border px-3 py-1 text-xs font-semibold"
-            style={{
-              borderColor: palette.deep,
-              color: palette.deep,
-            }}
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
+      <p
+        className="mt-5 text-sm font-semibold"
+        style={{ color: palette.deep }}
+      >
+        {card.tags.join(' · ')}
+      </p>
     </motion.article>
   );
 }
@@ -125,7 +103,7 @@ export function Features() {
           </motion.p>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {t.features.cards.map((card, idx) => (
             <FeaturePastelCard key={card.id} card={card} index={idx} />
           ))}
