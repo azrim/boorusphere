@@ -89,6 +89,9 @@ AGENTS.md
 # Antigravity agent workspace
 .agents/
 
+# Claude Code workspace (skills, settings, session state)
+.claude/
+
 # Local build output (signed APK/AAB) — published by the release workflow
 dist/
 
