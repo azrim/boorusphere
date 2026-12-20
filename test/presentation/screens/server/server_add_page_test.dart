@@ -211,6 +211,38 @@ void main() {
       );
     });
 
+    testWidgets('a detour through Manual does not change what Scan saves', (
+      tester,
+    ) async {
+      // Picking an engine in Manual rewrites the server the page holds, and
+      // the scan card stayed on screen when the reader came back: Add then
+      // saved the engine picked by hand under a card naming the detected one.
+      final recording = _ScanAdapter(
+        (request) =>
+            request.uri.path == '/posts.json' ? _json(_danbooruOnePost) : _gone,
+      );
+      final capture = await _mountScanPage(tester, recording);
+
+      await tester.tap(_scanButton);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.servers.mode.manual));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<BooruEngine>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Moebooru').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.servers.mode.scan));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_addButton).onPressed, isNotNull);
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+
+      expect(capture.submitted?.searchParserId, 'Danbooru.json');
+      expect(capture.submitted?.homepage, 'https://a.test');
+    });
+
     testWidgets(
       'preserves canonical https redirect and strips trailing slash on scan',
       (tester) async {

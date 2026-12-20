@@ -866,7 +866,17 @@ class ServerAddPage extends HookConsumerWidget {
                                 submit();
                               }
                             : null)
-                      : (scanResult.value == null ? null : submit),
+                      : switch (scanResult.value) {
+                          null => null,
+                          // The server the scan card describes: a detour
+                          // through Manual rewrites [server] with the engine
+                          // picked there, and the card would no longer name
+                          // what gets saved.
+                          final scanned => () {
+                            server.value = scanned;
+                            submit();
+                          },
+                        },
                   child: isSubmitting.value
                       ? const SizedBox(
                           width: DesignTokens.iconAction,
