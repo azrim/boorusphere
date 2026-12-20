@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:boorusphere/data/repository/booru/parser/danbooru_json_parser.dart';
 import 'package:boorusphere/data/repository/booru/utils/booru_scanner.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
+import 'package:boorusphere/utils/http/overrides.dart';
 import 'package:boorusphere/utils/http/platform_client.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -210,6 +213,68 @@ void main() {
         ),
       );
       await client.aborted.future.timeout(const Duration(seconds: 1));
+    });
+  });
+
+  group('JarCookieClient', () {
+    Future<CookieJar> jarWith(String host, List<Cookie> cookies) async {
+      final jar = CookieJar();
+      await jar.saveFromResponse(Uri.parse('https://$host/'), cookies);
+      return jar;
+    }
+
+    test('adds the jar cookies for the image host', () async {
+      final jar = await jarWith('img.test', [Cookie('sid', 'jar')]);
+      final inner = _RecordingClient();
+
+      await JarCookieClient(
+        inner,
+        cookieJar: () => jar,
+      ).get(Uri.parse('https://img.test/1.jpg'));
+
+      expect(inner.requests.single.headers['cookie'], 'sid=jar');
+    });
+
+    test('keeps the cookie the request carries over the jar one', () async {
+      final jar = await jarWith('img.test', [
+        Cookie('cf_clearance', 'old'),
+        Cookie('sid', 'jar'),
+      ]);
+      final inner = _RecordingClient();
+
+      await JarCookieClient(inner, cookieJar: () => jar).get(
+        Uri.parse('https://img.test/1.jpg'),
+        headers: {'Cookie': 'cf_clearance=browser'},
+      );
+
+      expect(
+        inner.requests.single.headers['cookie'],
+        'cf_clearance=browser; sid=jar',
+      );
+    });
+
+    test('reads the jar of the installed http overrides', () async {
+      final jar = await jarWith('img.test', [Cookie('sid', 'jar')]);
+      final inner = _RecordingClient();
+
+      await HttpOverrides.runWithHttpOverrides(
+        () => JarCookieClient(inner).get(Uri.parse('https://img.test/1.jpg')),
+        CustomHttpOverrides(cookieJar: jar),
+      );
+
+      expect(inner.requests.single.headers['cookie'], 'sid=jar');
+    });
+
+    test('sends no cookie for another host', () async {
+      final jar = await jarWith('a.test', [Cookie('sid', 'jar')]);
+      final inner = _RecordingClient();
+
+      await JarCookieClient(
+        inner,
+        cookieJar: () => jar,
+      ).get(Uri.parse('https://img.test/1.jpg'));
+
+      expect(inner.requests.single.headers.containsKey('cookie'), isFalse);
     });
   });
 }

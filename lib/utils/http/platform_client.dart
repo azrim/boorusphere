@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:boorusphere/utils/http/cookies.dart';
+import 'package:boorusphere/utils/http/overrides.dart';
 import 'package:boorusphere/utils/logger.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:cronet_http/cronet_http.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
+import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:http/http.dart' as http;
 
 /// The Chromium network stack the app's HTTPS requests go through.
@@ -62,12 +66,16 @@ HttpClientAdapter createPlatformAdapter() {
 /// The `package:http` client for [appCronetEngine], or the dart:io one
 /// without it.
 ///
-/// The engine is shared, so closing the client leaves it open.
+/// The engine is shared, so closing the client leaves it open. The dart:io
+/// client gets the shared cookie jar's cookies from [CustomHttpOverrides];
+/// Cronet's requests get them from [JarCookieClient].
 http.Client createPlatformClient() {
   final engine = appCronetEngine;
   if (engine == null) return http.Client();
   return SchemeRoutingClient(
-    secure: CronetClient.fromCronetEngine(engine, closeEngine: false),
+    secure: JarCookieClient(
+      CronetClient.fromCronetEngine(engine, closeEngine: false),
+    ),
     plain: http.Client(),
   );
 }
@@ -228,4 +236,45 @@ class CronetDioAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) => client.close();
+}
+
+/// Adds the shared cookie jar's cookies for the request's address to
+/// [inner]'s requests, the way [CustomHttpOverrides] does for dart:io.
+///
+/// The jar is read from the installed [CustomHttpOverrides] at send time, so
+/// the client follows the jar the app currently runs with. A cookie the
+/// request already carries, such as a browser clearance, wins over the jar's
+/// cookie of the same name.
+class JarCookieClient extends http.BaseClient {
+  JarCookieClient(this.inner, {CookieJar? Function()? cookieJar})
+    : _cookieJar = cookieJar ?? _installedCookieJar;
+
+  final http.Client inner;
+  final CookieJar? Function() _cookieJar;
+
+  static CookieJar? _installedCookieJar() {
+    final overrides = HttpOverrides.current;
+    return overrides is CustomHttpOverrides ? overrides.cookieJar : null;
+  }
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final jar = _cookieJar();
+    if (jar != null) {
+      final cookies = await jar.loadForRequest(request.url);
+      if (cookies.isNotEmpty) {
+        final merged = mergeCookieHeaders(
+          CookieManager.getCookies(cookies),
+          request.headers[HttpHeaders.cookieHeader],
+        );
+        if (merged.isNotEmpty) {
+          request.headers[HttpHeaders.cookieHeader] = merged;
+        }
+      }
+    }
+    return inner.send(request);
+  }
+
+  @override
+  void close() => inner.close();
 }
