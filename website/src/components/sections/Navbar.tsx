@@ -388,11 +388,6 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
                             >
                               {link.label}
                             </span>
-
-                            <ArrowUpRight
-                              aria-hidden="true"
-                              className="h-4 w-4 text-[var(--muted)]"
-                            />
                           </motion.a>
                         );
                       })}
