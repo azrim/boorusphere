@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
@@ -24,7 +25,6 @@ import 'package:boorusphere/presentation/widgets/download_dialog.dart';
 import 'package:boorusphere/presentation/widgets/media_glass.dart';
 import 'package:boorusphere/presentation/widgets/motion/tactile_press.dart';
 import 'package:boorusphere/presentation/widgets/timeline/post_context_menu.dart';
-import 'package:boorusphere/presentation/widgets/timeline/reflowing_masonry_grid.dart';
 import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.dart';
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/number_format.dart';
@@ -178,8 +178,7 @@ class Timeline extends ConsumerWidget {
     // the child delegate can turn off the automatic keep-alive and repaint
     // boundary wrappers: the masonry render object ignores keep-alives and
     // every item is already wrapped in a RepaintBoundary below, so the
-    // wrappers are pure overhead. (`count` in flutter_staggered_grid_view
-    // 0.7.0 exposes neither flag.)
+    // wrappers are pure overhead. (`count` exposes neither flag.)
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         // Columns, tile width and decode size all come from the extent this
@@ -199,14 +198,22 @@ class Timeline extends ConsumerWidget {
         final cacheBaseWidth = (tileWidth * dpr).round();
 
         // Unkeyed, so a change in the column count (the grid button, a
-        // rotation) keeps the built thumbnails instead of re-decoding every
-        // one; the reflowing grid re-places them in the new columns.
-        return ReflowingSliverMasonryGrid(
+        // rotation) re-places the tiles in the new columns and keeps the
+        // first visible one where it was, instead of starting a new grid.
+        return SliverMasonryGrid(
           gridDelegate: SliverSimpleGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
           ),
           mainAxisSpacing: DesignTokens.spacingSm,
           crossAxisSpacing: DesignTokens.spacingSm,
+          // Every tile's height follows from its post, so the grid places the
+          // tiles without building them: a jump deep into a long timeline or
+          // a change in the column count no longer builds every tile before
+          // the ones in view.
+          mainAxisExtentBuilder: (index, crossAxisExtent) =>
+              index < postsList.length
+              ? _ThumbnailImage.extentOf(postsList[index], crossAxisExtent)
+              : null,
           delegate: SliverChildBuilderDelegate(
             (context, index) {
               return RepaintBoundary(
@@ -848,15 +855,21 @@ class _ThumbnailImage extends ConsumerWidget {
   final bool blurExplicit;
   final int cacheBaseWidth;
 
+  /// The ratio [post] is drawn at: a tall post is clamped to 1:2.
+  static double renderedRatioOf(Post post) => math.max(post.aspectRatio, 0.5);
+
+  /// The height of [post]'s tile at [width], as the grid places it before the
+  /// tile is built.
+  static double extentOf(Post post, double width) =>
+      math.max(DesignTokens.controlHeightMin, width / renderedRatioOf(post));
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // limit timeline thumbnail to 18:9
-    final isLong = post.aspectRatio < 0.5;
     final cacheWidth = cacheBaseWidth;
     // Tall posts are drawn clamped to 0.5, so the decode follows the rendered
     // box rather than the source ratio; otherwise a 1:10 strip decodes ten
     // times the pixels it can show.
-    final renderedRatio = isLong ? 0.5 : post.aspectRatio;
+    final renderedRatio = renderedRatioOf(post);
     final cacheHeight = (cacheWidth / renderedRatio).round();
 
     // Reuse the pre-computed blur filter; allocating a new ImageFilter per
@@ -879,7 +892,7 @@ class _ThumbnailImage extends ConsumerWidget {
         minHeight: DesignTokens.controlHeightMin,
       ),
       child: AspectRatio(
-        aspectRatio: isLong ? 0.5 : post.aspectRatio,
+        aspectRatio: renderedRatio,
         child: CachedNetworkImage(
           key: ValueKey('thumb_${url}_${postHeadersSignature(headers)}'),
           imageUrl: url,
