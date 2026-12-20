@@ -1027,7 +1027,7 @@ class _Placeholder extends StatelessWidget {
         ? _shiftHsl(surface, saturation: -0.5, lightness: 0.02)
         : _shiftHsl(surface, lightness: 0.05);
 
-    return Shimmer(
+    return PlaceholderSweep(
       gradient: LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
@@ -1042,10 +1042,100 @@ class _Placeholder extends StatelessWidget {
       ),
       period: AppMotion.durationShimmer,
       // A shimmer is looping decorative motion; under reduced motion the
-      // placeholder keeps its tint and stops sweeping. The child paints that
-      // same tint, because it is what stays visible once the sweep is off.
+      // placeholder keeps its tint and stops sweeping, which leaves the
+      // sweep parked at its start, where the tile shows only the base tone.
       enabled: !context.reducedMotion,
-      child: Container(color: baseColor, child: const SizedBox.expand()),
     );
+  }
+}
+
+/// A left-to-right highlight sweep across an opaque tile, painted straight
+/// onto the canvas.
+///
+/// It draws the same pixels as a `Shimmer` masking an opaque box of the
+/// gradient's base tone: masked with `srcIn` over an opaque child, the result
+/// is the gradient itself. Painting the gradient directly skips the shader
+/// mask, which costs every loading tile an offscreen layer per frame, and the
+/// per-tick rebuild: the controller drives the paint alone.
+@visibleForTesting
+class PlaceholderSweep extends StatefulWidget {
+  const PlaceholderSweep({
+    super.key,
+    required this.gradient,
+    required this.period,
+    this.enabled = true,
+  });
+
+  final Gradient gradient;
+  final Duration period;
+  final bool enabled;
+
+  @override
+  State<PlaceholderSweep> createState() => _PlaceholderSweepState();
+}
+
+class _PlaceholderSweepState extends State<PlaceholderSweep>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.period,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enabled) unawaited(_controller.repeat());
+  }
+
+  @override
+  void didUpdateWidget(PlaceholderSweep oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.period != oldWidget.period) {
+      _controller.duration = widget.period;
+    }
+    if (!widget.enabled) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      unawaited(_controller.repeat());
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _SweepPainter(_controller, widget.gradient),
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
+class _SweepPainter extends CustomPainter {
+  _SweepPainter(this.progress, this.gradient) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final Gradient gradient;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    // The highlight band spans three tile widths and slides one tile width
+    // either side of centre over a period.
+    final dx = -width + 2 * width * progress.value;
+    final band = Rect.fromLTWH(dx - width, 0, 3 * width, size.height);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..shader = gradient.createShader(band),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SweepPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.gradient != gradient;
   }
 }
