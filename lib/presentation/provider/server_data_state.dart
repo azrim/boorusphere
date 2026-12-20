@@ -1,8 +1,10 @@
+import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/provider/booru/suggestion_cache.dart';
 import 'package:boorusphere/presentation/provider/booru/tag_info_cache.dart';
 import 'package:boorusphere/presentation/provider/settings/server_setting_state.dart';
+import 'package:boorusphere/utils/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'server_data_state.g.dart';
@@ -74,6 +76,7 @@ class ServerState extends _$ServerState {
     state = repo.servers;
     ref.read(suggestionCacheProvider).forgetServer(data.id);
     ref.read(tagInfoCacheProvider).forgetServer(data.id);
+    await _retainClearances();
 
     // The removed server may be the one the session points at. Leaving its id
     // behind makes every lookup silently fall back to the first server, so the
@@ -95,12 +98,39 @@ class ServerState extends _$ServerState {
     ref.read(tagInfoCacheProvider).forgetServer(from.id);
   }
 
+  /// Drops the browser sessions no server in the list belongs to any more.
+  ///
+  /// A session carries the browser's agent and cookies onto every request to
+  /// its host; a server added again later would otherwise inherit the one
+  /// solved for the server that was removed. The sessions are a convenience,
+  /// so a failure here never fails the list change.
+  Future<void> _retainClearances() async {
+    try {
+      final origins = <Uri>[
+        for (final server in state)
+          for (final address in [server.homepage, server.apiAddress])
+            ?_originOf(address),
+      ];
+      await ref.read(webClearanceRepoProvider).retainSites(origins);
+    } catch (e, stack) {
+      mainLog.w('ServerState: failed to drop stale web clearances', e, stack);
+    }
+  }
+
+  static Uri? _originOf(String address) {
+    final raw = address.trim();
+    if (raw.isEmpty) return null;
+    final uri = Uri.tryParse(raw.contains('://') ? raw : 'https://$raw');
+    return uri == null || uri.host.isEmpty ? null : uri;
+  }
+
   Future<void> reset() async {
     final repo = ref.read(serverRepoProvider);
     await repo.reset();
     state = repo.servers;
     ref.read(suggestionCacheProvider).clear();
     ref.read(tagInfoCacheProvider).clear();
+    await _retainClearances();
     if (state.isNotEmpty) {
       await settings.setLastActiveId(state.first.id);
     }

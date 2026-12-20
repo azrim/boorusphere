@@ -72,6 +72,23 @@ void main() async {
       expect(state().getById('Yandere', or: Server.empty), Server.empty);
     });
 
+    test('remove drops the browser session solved for that server', () async {
+      final clearance = ref.read(webClearanceRepoProvider);
+      final kept = state().first;
+      final keptHost = Uri.parse(kept.homepage).host;
+      await clearance.save(
+        host: 'files.foobooru.id',
+        userAgent: 'a',
+        cookies: 'cf_x=1',
+      );
+      await clearance.save(host: keptHost, userAgent: 'a', cookies: 'cf_x=1');
+
+      await notifier().remove(state().getById('FooBooru'));
+
+      expect(clearance.forHost('files.foobooru.id'), isNull);
+      expect(clearance.forHost(keptHost), isNotNull);
+    });
+
     test('removeAll', () async {
       Future<void> removeAll() async {
         for (var server in state()) {
