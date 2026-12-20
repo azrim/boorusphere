@@ -369,6 +369,22 @@ export function InstallSection({
                 })}
               </div>
             </div>
+
+            <div className="mt-3 rounded-[24px] bg-[var(--surface-low)] p-5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]">
+              <h3 className="font-display text-lg font-extrabold text-[var(--text)]">
+                {t.install.stepsTitle}
+              </h3>
+              <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-[var(--muted)]">
+                {t.install.steps.map((step, idx) => (
+                  <li key={step} className="flex gap-3">
+                    <span className="shrink-0 font-semibold tabular-nums text-route-install">
+                      {idx + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </motion.div>
         </div>
       </div>

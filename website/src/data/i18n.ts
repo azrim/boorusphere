@@ -193,6 +193,8 @@ export interface SiteCopy {
     highlightsFallbackNote: string;
     highlights: string[];
     versionCodeTitle: string;
+    stepsTitle: string;
+    steps: string[];
     versionCodeBody: string;
     abis: {
       key: 'arm64' | 'armeabi' | 'x86_64' | 'universal';
@@ -575,6 +577,12 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Unified tap-to-toggle viewer chrome across images and video, plus complete Indonesian and Filipino locales.',
       ],
       versionCodeTitle: 'Match your APK variant when updating',
+      stepsTitle: 'Installing from the APK',
+      steps: [
+        'Download the APK on the phone itself.',
+        'Open it from the download notification or the Files app. Android asks once to allow installs from that app.',
+        'Later updates come through the in-app updater, which fetches the split APK for your phone\'s ABI.',
+      ],
       versionCodeBody:
         'Android compares versionCode, not versionName. Split APKs carry an ABI offset (arm64-v8a adds +2000), while universal carries the base build number. Keep using the same variant or use the built-in updater.',
       abis: [
@@ -1007,6 +1015,12 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Kontrol viewer seragam antara gambar dan video, serta terjemahan bahasa Indonesia dan Filipino yang lengkap.',
       ],
       versionCodeTitle: 'Samakan varian APK saat memperbarui',
+      stepsTitle: 'Memasang dari APK',
+      steps: [
+        'Unduh APK langsung di ponsel.',
+        'Buka dari notifikasi unduhan atau aplikasi Files. Android meminta izin sekali untuk memasang dari aplikasi itu.',
+        'Pembaruan berikutnya lewat updater di dalam app, yang mengambil APK split untuk ABI ponselmu.',
+      ],
       versionCodeBody:
         'Android membandingkan angka versionCode, bukan nama versi. APK split memiliki offset ABI (arm64-v8a menambah +2000), sedangkan universal memakai nomor build dasar. Gunakan varian yang sama atau pakai updater bawaan aplikasi.',
       abis: [
