@@ -3,7 +3,6 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Expand, NavArrowLeft, NavArrowRight, Xmark } from 'iconoir-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
-import { useTheme } from '@/context/ThemeContext';
 import { type SiteCopy } from '@/data/i18n';
 import {
   SILK_EASE,
@@ -61,12 +60,14 @@ function ShowcaseDeckCard({
   index,
   isDesktop,
   ariaLabel,
+  imageAlt,
   onClick,
 }: {
   card: DeckCardSpec;
   index: number;
   isDesktop: boolean;
   ariaLabel: string;
+  imageAlt: string;
   onClick: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
@@ -168,7 +169,7 @@ function ShowcaseDeckCard({
         <div className="my-4 flex justify-center overflow-hidden rounded-2xl bg-card-ink/10 p-2">
           <img
             src={card.src}
-            alt={card.title}
+            alt={imageAlt}
             width={720}
             height={1600}
             fetchPriority={isCenter ? 'high' : undefined}
@@ -206,13 +207,16 @@ function ShowcaseDeckCard({
 
 export function ShowcaseDeck() {
   const { t } = useLocale();
-  const { mode } = useTheme();
   const isDesktop = useIsDesktop();
   const [showWide, setShowWide] = useState(false);
   const [activeScreenId, setActiveScreenId] = useState<string | null>(null);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
 
   const screens = t.showcase.screens;
+  const screenAlt = (id: string) => {
+    const screen = screens.find((s) => s.id === id);
+    return screen ? `${screen.title}. ${screen.caption}` : '';
+  };
   const activeIndex = activeScreenId
     ? screens.findIndex((s) => s.id === activeScreenId)
     : -1;
@@ -243,11 +247,6 @@ export function ShowcaseDeck() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeScreen, stepScreen]);
 
-  const wideSrc =
-    mode === 'day' ? '/images/showcase-light.webp' : '/images/showcase-dark.webp';
-  const wideAlt =
-    mode === 'day' ? t.showcase.wideAltLight : t.showcase.wideAltDark;
-
   return (
     <section
       id="showcase"
@@ -263,6 +262,7 @@ export function ShowcaseDeck() {
               index={index}
               isDesktop={isDesktop}
               ariaLabel={`${card.title}: ${t.showcase.allScreensLabel}`}
+              imageAlt={screenAlt(card.id)}
               onClick={() => {
                 setSlideDir(1);
                 setActiveScreenId(card.id);
@@ -346,10 +346,10 @@ export function ShowcaseDeck() {
               className="surface-panel mt-8 overflow-hidden rounded-[24px] p-3"
             >
               <img
-                src={wideSrc}
-                alt={wideAlt}
-                width={2200}
-                height={1200}
+                src="/images/showcase.webp"
+                alt={t.showcase.wideAlt}
+                width={2332}
+                height={1206}
                 className="h-auto w-full rounded-2xl object-cover"
               />
             </motion.div>
@@ -443,7 +443,7 @@ export function ShowcaseDeck() {
                           key={activeScreen.id}
                           custom={slideDir}
                           src={activeScreen.src}
-                          alt={activeScreen.title}
+                          alt={`${activeScreen.title}. ${activeScreen.caption}`}
                           width={720}
                           height={1600}
                           initial={{

@@ -63,8 +63,7 @@ export interface SiteCopy {
     lead: string;
     wideToggleShow: string;
     wideToggleHide: string;
-    wideAltDark: string;
-    wideAltLight: string;
+    wideAlt: string;
     closeLightbox: string;
     previousScreen: string;
     nextScreen: string;
@@ -272,10 +271,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       lead: 'Real Android captures across the feed grid, drawer, full-screen viewer, and tag actions.',
       wideToggleShow: 'Show full 4-panel sheet',
       wideToggleHide: 'Hide full 4-panel sheet',
-      wideAltDark:
-        'Boorusphere dark mode showcase showing the feed grid, navigation drawer, full-screen viewer, and tags sheet',
-      wideAltLight:
-        'Boorusphere light mode showcase showing the feed grid, navigation drawer, full-screen viewer, and tags sheet',
+      wideAlt:
+        'Boorusphere 3.2.1 in four screens: the two-column thumbnail grid, the server drawer, the full-screen viewer, and the tags sheet',
       closeLightbox: 'Close screen preview',
       previousScreen: 'Previous screen',
       nextScreen: 'Next screen',
@@ -686,10 +683,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       lead: 'Tangkapan layar langsung dari build Android: grid timeline, drawer server, viewer layar penuh, dan lembar tag.',
       wideToggleShow: 'Tampilkan lembar 4 panel',
       wideToggleHide: 'Sembunyikan lembar 4 panel',
-      wideAltDark:
-        'Tampilan mode gelap Boorusphere: feed grid, drawer navigasi, viewer layar penuh, dan panel tag',
-      wideAltLight:
-        'Tampilan mode terang Boorusphere: feed grid, drawer navigasi, viewer layar penuh, dan panel tag',
+      wideAlt:
+        'Boorusphere 3.2.1 dalam empat layar: grid thumbnail dua kolom, drawer server, viewer layar penuh, dan lembar tag',
       closeLightbox: 'Tutup pratinjau layar',
       previousScreen: 'Layar sebelumnya',
       nextScreen: 'Layar berikutnya',
