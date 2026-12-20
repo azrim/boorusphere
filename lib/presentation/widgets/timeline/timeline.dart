@@ -19,6 +19,7 @@ import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/entity/content.dart';
 import 'package:boorusphere/presentation/utils/extensions/booru_rating.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/utils/extensions/images.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
@@ -911,6 +912,7 @@ class _ThumbnailImage extends ConsumerWidget {
           errorBuilder: (context, _, __) => const _Placeholder(isFailed: true),
           // A cache hit still shows the placeholder while the bytes decode.
           disablePlaceholderOnCacheHit: false,
+          minimumGifFrameDuration: kCodecGifFrameDuration,
           imageBuilder: shouldBlur
               ? (context, provider) => ImageFiltered(
                   imageFilter: _kExplicitBlur,

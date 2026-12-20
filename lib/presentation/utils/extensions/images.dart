@@ -5,6 +5,14 @@ import 'package:boorusphere/presentation/utils/entity/pixel_size.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 
+/// The floor a network image puts under an animated frame of 10 ms or less.
+///
+/// Zero keeps the timing the codec reports: such a frame lasts one display
+/// frame, as it always has here, rather than the 100 ms browsers stretch it
+/// to. It is part of the image provider's key, so every widget and provider —
+/// and an eviction, which must name the same key — passes it.
+const kCodecGifFrameDuration = Duration.zero;
+
 /// Resolves pixel dimensions of [url] from [mediaCache] when available,
 /// falling back to [CachedNetworkImageProvider].
 Future<PixelSize> resolveCachedPixelSize({
@@ -22,7 +30,11 @@ Future<PixelSize> resolveCachedPixelSize({
   } on Object catch (_) {
     // Fall through to the network provider when the local file cannot decode.
   }
-  return CachedNetworkImageProvider(url, headers: headers).resolvePixelSize();
+  return CachedNetworkImageProvider(
+    url,
+    headers: headers,
+    minimumGifFrameDuration: kCodecGifFrameDuration,
+  ).resolvePixelSize();
 }
 
 extension ImageProviderExt<T> on ImageProvider {

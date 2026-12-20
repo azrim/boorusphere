@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/utils/extensions/images.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -67,6 +68,7 @@ class PostPlaceholderImage extends StatelessWidget {
       errorBuilder: (context, _, __) => const SizedBox.shrink(),
       // A cache hit still shows the placeholder while the bytes decode.
       disablePlaceholderOnCacheHit: false,
+      minimumGifFrameDuration: kCodecGifFrameDuration,
     );
   }
 }

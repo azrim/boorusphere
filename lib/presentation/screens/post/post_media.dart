@@ -21,6 +21,7 @@ import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/entity/content.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/utils/extensions/images.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/utils/gestures/single_pointer_vertical_drag_recognizer.dart';
 import 'package:boorusphere/presentation/utils/hooks/markmayneedrebuild.dart';
@@ -532,7 +533,10 @@ class _PostImage extends HookConsumerWidget {
       }
       try {
         await BooruCacheManager.instance.removeFile(url);
-        await CachedNetworkImageProvider(url).evict();
+        await CachedNetworkImageProvider(
+          url,
+          minimumGifFrameDuration: kCodecGifFrameDuration,
+        ).evict();
       } on Object catch (_) {}
       try {
         await ref
@@ -724,6 +728,7 @@ class _PostImage extends HookConsumerWidget {
                               fit: BoxFit.contain,
                               // A cache hit still shows the placeholder while the bytes decode.
                               disablePlaceholderOnCacheHit: false,
+                              minimumGifFrameDuration: kCodecGifFrameDuration,
                               imageBuilder: (context, provider) {
                                 stallTimer.value?.cancel();
                                 firstFrameSeen.value = true;

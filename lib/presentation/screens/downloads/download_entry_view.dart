@@ -11,6 +11,7 @@ import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/utils/extensions/images.dart';
 import 'package:boorusphere/presentation/widgets/confirm_destructive.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
 import 'package:boorusphere/presentation/widgets/row_subtitle.dart';
@@ -293,6 +294,7 @@ class DownloadImagePreview extends HookWidget {
         fit: BoxFit.cover,
         // A cache hit still shows the placeholder while the bytes decode.
         disablePlaceholderOnCacheHit: false,
+        minimumGifFrameDuration: kCodecGifFrameDuration,
       ),
     );
   }
