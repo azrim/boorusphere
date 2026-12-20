@@ -4,7 +4,7 @@ Visual, typographic, layout, motion, and accessibility conventions for `website/
 
 ## 1. Visual principles
 
-1. **Dark architectural default:** Launches on Obsidian `#121213` (`--bg`) with borderless tonal blocks.
+1. **Follows the system like the app:** A first visit opens in `Night` (Obsidian `#121213`) unless the system prefers light, which opens `Day`, matching the app's `ThemeMode.system` default. A mode picked on the site is stored and wins afterwards.
 2. **Borderless tonal blocks over heavy outlines:** In `Night` and `Day` modes, sections, cards, and segmented controls rely on tonal container contrast (`--surface-low`, `--surface-high`, `--bg`), while text inputs maintain `1px` `--line` borders (`>= 3.2:1` edge contrast).
 3. **Midnight OLED hairlines:** Pure `#000000` canvas and blocks use subtle `--midnight-low` / `--midnight-high` separation or crisp `1px` `--border` hairlines where shadows would disappear into black pixels.
 4. **Real product evidence:** Showcase captures, the 33 theme preview frames, the Tags Blocker artwork + metadata tags, and the preset server templates are sourced directly from the Android app and running emulator builds.
@@ -50,6 +50,15 @@ Solid vivid pastel backgrounds paired with deep ink (`#121213` body, tone-matche
 | `orange` | `#f78d2c` | `#471d00` |
 | `lime` | `#82d25d` | `#0c3b07` |
 | `sky` | `#73bde7` | `#08324d` |
+
+### Identity: motif, accent, and why each decoration stays
+
+- **Motif:** the spectrum wordmark. Each letter of `boorusphere` takes one hue from the app's own palette (`#BF9FF1`, `#7193ED`, `#F9C3D6`, `#E15E42`) and the feature tones below, so the logo reads as the app's colour system. In `Day` the same hues are darkened to at least `3.2:1` on every Day surface (`SPECTRUM_COLORS_DAY`).
+- **Accent:** one per route (`--route-*`). Purpose: wayfinding; the nav link, page heading and that page's primary action share the colour, so the active section is visible without reading. Inside a page, colour marks state (selected tab, active rule chip), never decoration.
+- **Pastel feature cards:** one card per real app capability, each tone reused by the screens deck so a feature keeps its colour across pages.
+- **Liquid glass:** scrolled subpage navbar only, so content scrolling under the bar stays legible; bypassed in `Midnight`.
+- **Backdrop blur:** dialog scrims only, to separate the modal from the page.
+- **Capsule chips:** used where the app itself uses chips (tags, rating, format, ABI); not as eyebrow labels.
 
 ## 3. Typography
 

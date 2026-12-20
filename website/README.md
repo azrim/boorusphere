@@ -6,7 +6,7 @@ Official static site for **Boorusphere**, the Android image board client, hosted
 
 - **Framework:** React 19 + TypeScript 5.8 + Vite 6
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`) with live CSS custom properties driven by React context
-- **Motion & UI:** `motion` (Framer Motion), Radix UI primitives (`@radix-ui/react-dialog`, `@radix-ui/react-accordion`, `@radix-ui/react-tabs`), `iconoir-react`
+- **Motion & UI:** `motion` (Framer Motion), Radix UI dialog (`@radix-ui/react-dialog`) for the mobile menu and lightboxes, `iconoir-react`
 - **Floating navbar refraction:** `@samasante/liquid-glass` (used strictly on the scrolled top navbar across subpages)
 
 ## Local development
@@ -29,9 +29,9 @@ Navigation uses client-side hash routing (`src/hooks/useActiveView.ts`) so GitHu
 | --- | --- | --- |
 | `#/` | `Hero` | Non-scrollable single-viewport landing stage with `FluidPillButton` CTAs, interactive token dock (`PALETTE`, `DARKNESS`, `GRID`, `ENGINES`), and live board readout |
 | `#/screens` | `ShowcaseDeck` | Choreographed fanned 3-card deck, toggleable 4-panel Day/Night showcase sheet, and keyboard-navigable lightbox (`ArrowLeft` / `ArrowRight` / `Escape` / outside-click) |
-| `#/features` | `Features` & `TagsBlockerWorkbench` | Six pastel feature cards with self-drawing SVG hover loops and `Patrick Hand` margin notes, plus the live Tags Blocker evaluator backed by 6 real Safebooru captures and `.metadata/*.json` tags |
+| `#/features` | `Features` & `TagsBlockerWorkbench` | Six pastel feature cards, plus a live Tags Blocker evaluator that reads a rule with the app's syntax (space = AND, `~tag` = either-or group, `-tag` = exclude) against 6 real Safebooru captures |
 | `#/themes` | `ThemeStudio` | Live Night / Midnight OLED / Day mode switcher, 11 curated palettes updating page tokens in real time, and 33 real Android Settings captures with zoom lightbox |
-| `#/boards` | `BoardsSection` | Interactive Zero-Config Scan Inspector displaying real `assets/servers.json` URL templates, 8 engine-family capability chips, search bar, and sliding category filters across 10 preset boards |
+| `#/boards` | `BoardsSection` | Preset lookup showing the real `assets/servers.json` URL templates (unknown hosts point to Scan in the app), 8 engine-family capability chips, search bar, and sliding category filters across 10 preset boards |
 | `#/install` | `InstallSection` | Direct APK selector (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) reading live release metadata, synced `versionCode` offset matrix, and expandable release highlights |
 | `#/faq` | `FaqSection` | Two-column independent accordion cards covering APK variants, `versionCode` upgrades, credentials, downloads, backups, and privacy |
 
@@ -39,16 +39,18 @@ Navigation uses client-side hash routing (`src/hooks/useActiveView.ts`) so GitHu
 
 ```
 website/
-  index.html                  # Document root, Parkinsans & Patrick Hand fonts, metadata
+  index.html                  # Document root, Parkinsans font, metadata, JSON-LD and no-JS fallback (`%RELEASE_*%` placeholders)
   package.json                # Package manifest and scripts
   pnpm-workspace.yaml         # Standalone pnpm workspace lock scope (esbuild build allow)
-  vite.config.ts              # Vite + React + Tailwind v4 configuration and manual chunks
+  vite.config.ts              # Vite + React + Tailwind v4, manual chunks, release.json injection
   public/
     CNAME                     # Custom domain record (boorusphere.cv)
+    404.html                  # Static not-found page GitHub Pages serves for unknown paths
     release.json              # Static release snapshot consumed by useLatestRelease
     images/
       logo.png, favicon.png
-      showcase-dark.png, showcase-light.png, screen-1.png..screen-4.png
+      showcase-dark.webp, showcase-light.webp, screen-1.webp..screen-4.webp (720x1600)
+      og-image.jpg            # 1200x630 social card
       themes/                 # 33 Android captures: {night,midnight,day}-{palette}.png
       blocker/                # 6 Safebooru JPEG captures (640px wide) for Tags Blocker
   src/
@@ -61,13 +63,13 @@ website/
       palettes.ts             # Boorusphere + 10 editor palettes & WCAG contrast solver
       boards.ts               # 10 preset servers (with real search/tags/post templates) + 8 engines
       blockerSamples.ts       # 6 Safebooru posts with verbatim Android metadata tags & presets
-      themeScreenshots.ts     # Maps (palette, mode) -> /images/themes/*.png
+      themeScreenshots.ts     # Maps (palette, mode) -> /images/themes/*.webp
       i18n.ts                 # Complete EN and ID copy dictionaries
     hooks/
       useActiveView.ts        # Hash router state (#/, #/screens, #/features, #/themes, #/boards, #/install, #/faq)
-      useLatestRelease.ts     # Reads /release.json with bundled v3.2.1 asset sizes as fallback
+      useLatestRelease.ts     # Reads /release.json; falls back to the release.json inlined at build time
     components/
-      ui/                     # Primitives: brand-wordmark, fluid-pill-button, liquid-glass-surface, sketch-arrow, button, accordion, dialog, tabs
+      ui/                     # Primitives: brand-wordmark, fluid-pill-button, liquid-glass-surface, button
       sections/               # Page views: Navbar, Hero, ShowcaseDeck, Features, TagsBlockerWorkbench, ThemeStudio, BoardsSection, InstallSection, FaqSection, Footer
 ```
 
@@ -75,4 +77,5 @@ website/
 
 - **No runtime GitHub API 403 errors:** The browser client fetches same-origin `/release.json` instead of calling unauthenticated `api.github.com` endpoints from visitors' browsers.
 - **Automated deployment:** [`.github/workflows/deploy-website.yml`](../.github/workflows/deploy-website.yml) runs on pushes touching `website/**`, whenever a new GitHub Release is `published`, or manually via `workflow_dispatch`. Before `vite build`, CI refreshes `website/public/release.json` via the GitHub Releases API authenticated with `secrets.GITHUB_TOKEN` (falling back safely to the committed snapshot if unavailable) and deploys `website/dist` to GitHub Pages.
+- **One version source:** `vite.config.ts` reads `public/release.json` at build time, so the JSON-LD `softwareVersion`, the no-JS arm64-v8a link and the fetch fallback follow the refreshed snapshot. The install highlights in `src/data/i18n.ts` are written by hand for `HIGHLIGHTS_VERSION`; until that constant and the list are updated, other releases show a link to their GitHub release notes instead.
 - **CI isolation:** `.github/workflows/ci.yml` ignores `website/**` so Flutter/Dart CI checks are unaffected by website commits.
