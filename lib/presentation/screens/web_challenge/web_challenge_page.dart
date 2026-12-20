@@ -189,10 +189,19 @@ class _WebChallengePageState extends ConsumerState<WebChallengePage> {
         final cookies = await _cookies.getCookies(origin);
         if (cookies.isEmpty) continue;
         seenTokens.addAll(_cookieTokens(cookies));
+        // The API client replays this set on every request to the host, so
+        // when Cloudflare left its own cookies only those travel: a login or
+        // preference cookie from the browser would otherwise be frozen at
+        // this value and win over the one the server later sets. A server
+        // that let the browser through without one keeps the whole set.
+        final challengeCookies = cookies
+            .where((it) => isClearanceCookieName(it.name))
+            .toList();
+        final carried = challengeCookies.isEmpty ? cookies : challengeCookies;
         await store.save(
           host: origin.host,
           userAgent: userAgent,
-          cookies: cookies.map((it) => '${it.name}=${it.value}').join('; '),
+          cookies: carried.map((it) => '${it.name}=${it.value}').join('; '),
         );
         saved++;
       }

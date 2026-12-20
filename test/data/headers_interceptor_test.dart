@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -257,6 +258,83 @@ void main() {
         throwsA(isA<DioException>()),
       );
       expect(calls, 1);
+    });
+
+    test('a challenge to a request that carried a session drops it', () async {
+      final repo = WebClearanceRepo(null);
+      await repo.save(
+        host: 'booru.test',
+        userAgent: 'browser',
+        cookies: 'cf_clearance=stale',
+      );
+      final client = AppDio(
+        cookieJar: CookieJar(),
+        envRepo: const FallbackEnvRepo(),
+        clearance: repo,
+        retryDelays: const [],
+      );
+      final agents = <Object?>[];
+      client.httpClientAdapter = _ScriptedAdapter((options) {
+        agents.add(options.headers['User-Agent']);
+        return ResponseBody.fromString(
+          '<html><title>Just a moment...</title></html>',
+          403,
+          headers: {
+            'cf-mitigated': ['challenge'],
+          },
+        );
+      });
+
+      await expectLater(
+        client.get<String>('https://booru.test/posts.json'),
+        throwsA(isA<DioException>()),
+      );
+      expect(repo.forHost('booru.test'), isNull);
+
+      await expectLater(
+        client.get<String>('https://booru.test/posts.json'),
+        throwsA(isA<DioException>()),
+      );
+      expect(agents.first, 'browser');
+      expect(agents.last, isNot('browser'));
+    });
+
+    test('a session saved while a stale request was out is kept', () async {
+      final repo = WebClearanceRepo(null);
+      await repo.save(
+        host: 'booru.test',
+        userAgent: 'browser',
+        cookies: 'cf_clearance=stale',
+      );
+      final client = AppDio(
+        cookieJar: CookieJar(),
+        envRepo: const FallbackEnvRepo(),
+        clearance: repo,
+        retryDelays: const [],
+      );
+      client.httpClientAdapter = _ScriptedAdapter((_) {
+        // The browser earns a new clearance before the old request answers.
+        unawaited(
+          repo.save(
+            host: 'booru.test',
+            userAgent: 'browser',
+            cookies: 'cf_clearance=fresh',
+          ),
+        );
+        return ResponseBody.fromString(
+          'Just a moment...',
+          403,
+          headers: {
+            'cf-mitigated': ['challenge'],
+          },
+        );
+      });
+
+      await expectLater(
+        client.get<String>('https://booru.test/posts.json'),
+        throwsA(isA<DioException>()),
+      );
+      expect(repo.forHost('booru.test')?.cookies, 'cf_clearance=fresh');
     });
 
     test('still retries a plain 503 upstream error', () async {

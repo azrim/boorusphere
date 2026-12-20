@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:boorusphere/utils/http/cloudflare.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -78,20 +79,73 @@ class WebClearanceRepo {
   /// The entry whose host is [host] or one of its parents, preferring the most
   /// specific one (the longest match), or null when nothing was solved for it.
   WebClearance? forHost(String host) {
+    final rule = ruleFor(host);
+    return rule == null ? null : _read()[rule];
+  }
+
+  /// The stored host whose entry [forHost] answers for [host], or null.
+  String? ruleFor(String host) {
     final target = host.toLowerCase();
     if (target.isEmpty) return null;
 
-    final entries = _read();
-    WebClearance? match;
-    var matchLength = -1;
-    for (final entry in entries.entries) {
-      final rule = entry.key.toLowerCase();
+    String? match;
+    for (final rule in _read().keys) {
       final applies = target == rule || target.endsWith('.$rule');
-      if (!applies || rule.length <= matchLength) continue;
-      match = entry.value;
-      matchLength = rule.length;
+      if (!applies || rule.length <= (match?.length ?? -1)) continue;
+      match = rule;
     }
     return match;
+  }
+
+  /// Drops the entry stored for [rule], as [ruleFor] names it.
+  ///
+  /// A request that carried the entry and was challenged again proves it
+  /// stale: replaying it only keeps the browser's agent on a host that no
+  /// longer accepts the pair, so the client goes back to its own agent until
+  /// the browser earns a new one.
+  ///
+  /// With [only], the entry is dropped only while it is still that session:
+  /// one saved after the stale request left is kept.
+  Future<void> forget(String rule, {WebClearance? only}) {
+    final key = rule.trim().toLowerCase();
+    if (only != null && _read()[key] != only) return Future.value();
+    return _forgetAll({key});
+  }
+
+  /// Drops every entry that belongs to none of [origins], compared by
+  /// registrable site so the CDN hosts a server's challenge also cleared stay
+  /// with it.
+  ///
+  /// Called when servers leave the list: an entry carries the browser's agent
+  /// and its cookies, and a server added again later must not inherit a
+  /// session solved for the one that was removed.
+  Future<void> retainSites(Iterable<Uri> origins) {
+    final sites = origins.where((it) => it.hasScheme && it.host.isNotEmpty);
+    final orphaned = _read().keys.where((rule) {
+      final ruleOrigin = Uri(scheme: 'https', host: rule);
+      return !sites.any((site) => sameClearanceSite(site, ruleOrigin));
+    }).toSet();
+    return _forgetAll(orphaned);
+  }
+
+  Future<void> _forgetAll(Set<String> rules) async {
+    if (rules.isEmpty) return;
+    final entries = _read();
+    for (final rule in rules) {
+      entries.remove(rule);
+      _memory.remove(rule);
+    }
+
+    final target = box;
+    if (target == null) return;
+    try {
+      final keys = target.keys
+          .where((it) => rules.contains('$it'.trim().toLowerCase()))
+          .toList();
+      if (keys.isNotEmpty) await target.deleteAll(keys);
+    } catch (e, stack) {
+      debugPrint('WebClearance: failed to drop $rules: $e\n$stack');
+    }
   }
 
   /// Remembers what the browser earned for [host].

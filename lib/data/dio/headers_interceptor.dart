@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:boorusphere/data/dio/headers_factory.dart';
 import 'package:boorusphere/data/repository/web_clearance/web_clearance_repo.dart';
 import 'package:boorusphere/domain/repository/env_repo.dart';
+import 'package:boorusphere/utils/http/cloudflare.dart';
 import 'package:boorusphere/utils/http/cookies.dart';
 import 'package:dio/dio.dart';
 
 const _jarCookieSnapshotKey = '_jar_cookie_snapshot';
 const _callerPassthroughCookieKey = '_caller_passthrough_cookie';
+const _clearanceRuleKey = '_web_clearance_rule';
 
 class _JarCookieSnapshot {
   const _JarCookieSnapshot(this.header);
@@ -103,9 +105,13 @@ class HeadersInterceptor extends Interceptor {
     // it. Sending that cookie under this app's own User-Agent is challenged
     // again, so the pair travels together.
     final passthrough = options.extra[_callerPassthroughCookieKey] as String?;
-    final session = clearance.forHost(options.uri.host);
+    final rule = clearance.ruleFor(options.uri.host);
+    final session = rule == null ? null : clearance.forHost(options.uri.host);
     if (session != null) {
       options.headers[HttpHeaders.userAgentHeader] = session.userAgent;
+      options.extra[_clearanceRuleKey] = (rule: rule, session: session);
+    } else {
+      options.extra.remove(_clearanceRuleKey);
     }
     if (passthrough != null || session != null) {
       final priorCookie = options.headers[HttpHeaders.cookieHeader];
@@ -122,5 +128,23 @@ class HeadersInterceptor extends Interceptor {
       }
     }
     super.onRequest(options, handler);
+  }
+
+  /// A challenge answered to a request that already carried a solved session
+  /// proves that session stale (expired, or bound to another address), so it
+  /// is dropped instead of being replayed on every later request.
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    // Only the entry this request carried is dropped: one the browser saved
+    // while the request was on the wire is the fresh answer to that challenge.
+    final carried = err.requestOptions.extra[_clearanceRuleKey];
+    if (carried is ({String rule, WebClearance session}) &&
+        isCloudflareChallenge(err)) {
+      await clearance.forget(carried.rule, only: carried.session);
+    }
+    super.onError(err, handler);
   }
 }

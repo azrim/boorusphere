@@ -229,6 +229,39 @@ void main() {
       },
     );
 
+    test('retainSites keeps the sessions of the servers still listed, CDN '
+        'hosts included, and drops the rest', () async {
+      final repo = WebClearanceRepo(null);
+      for (final host in ['danbooru.donmai.us', 'cdn.donmai.us', 'e621.net']) {
+        await repo.save(host: host, userAgent: 'agent', cookies: 'cf_x=1');
+      }
+
+      await repo.retainSites([Uri.parse('https://safebooru.donmai.us')]);
+
+      expect(repo.forHost('danbooru.donmai.us'), isNotNull);
+      expect(repo.forHost('cdn.donmai.us'), isNotNull);
+      expect(repo.forHost('e621.net'), isNull);
+    });
+
+    test('retainSites removes the dropped entries from the box', () async {
+      final box = await Hive.openBox<String>('${WebClearanceRepo.key}_retain');
+      await WebClearanceRepo(
+        box,
+      ).save(host: 'e621.net', userAgent: 'agent', cookies: 'cf_x=1');
+
+      await WebClearanceRepo(box).retainSites(const []);
+
+      expect(box.isEmpty, isTrue);
+      expect(WebClearanceRepo(box).forHost('e621.net'), isNull);
+    });
+
+    test('isClearanceCookieName keeps only the Cloudflare cookies', () {
+      expect(isClearanceCookieName('cf_clearance'), isTrue);
+      expect(isClearanceCookieName('__cf_bm'), isTrue);
+      expect(isClearanceCookieName('cf_chl_rc_m'), isTrue);
+      expect(isClearanceCookieName('_danbooru2_session'), isFalse);
+    });
+
     test('extractClearanceTokens reads non-empty cf_clearance values', () {
       expect(
         extractClearanceTokens('session=1; cf_clearance=stale_tok; __cf_bm=2'),

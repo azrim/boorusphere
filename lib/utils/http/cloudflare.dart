@@ -98,6 +98,12 @@ Set<Uri> candidateClearanceOrigins({
   return result;
 }
 
+/// Whether [name] is one of the cookies Cloudflare sets while a client passes
+/// its checks (`cf_clearance`, `__cf_bm`, the `cf_chl_*` flow cookies).
+bool isClearanceCookieName(String name) {
+  return name.startsWith('cf_') || name.startsWith('__cf');
+}
+
 /// Extracts non-empty `cf_clearance` token values from a `Cookie` header.
 Set<String> extractClearanceTokens(String? cookieHeader) {
   if (cookieHeader == null || cookieHeader.isEmpty) return const {};
