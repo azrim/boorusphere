@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import {
   ColorFilter,
   Download,
@@ -97,28 +97,22 @@ export function Hero({ release, onNavigate }: HeroProps) {
     }
   }
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.key === '1') handleDockClick('palette');
-      if (e.key === '2') handleDockClick('darkness');
-      if (e.key === '3') handleDockClick('grid');
-      if (e.key === '4') handleDockClick('engines');
-      if (e.key === 'Escape' && dockMode !== 'overview') {
-        setDockMode('overview');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  /** Digit shortcuts only apply while focus is inside the dock toolbar. */
+  function handleDockKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const shortcuts = {
+      '1': 'palette',
+      '2': 'darkness',
+      '3': 'grid',
+      '4': 'engines',
+    } as const;
+    const next = shortcuts[e.key as keyof typeof shortcuts];
+    if (next) {
+      e.preventDefault();
+      handleDockClick(next);
+    } else if (e.key === 'Escape' && dockMode !== 'overview') {
+      setDockMode('overview');
+    }
+  }
 
   const activeEngine = SUPPORTED_ENGINES[engineIdx];
   const isActive = dockMode !== 'overview';
@@ -305,6 +299,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
               transition={SPRING_FLUID}
               role="toolbar"
               aria-label={t.hero.dockNote}
+              onKeyDown={handleDockKeyDown}
               onMouseLeave={() => setHoveredDockId(null)}
               className="relative inline-flex items-center justify-center gap-1 rounded-full bg-[var(--surface)] p-1.5 [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)]"
             >
