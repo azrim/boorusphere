@@ -1,5 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:boorusphere/data/repository/booru/parser/danbooru_json_parser.dart';
+import 'package:boorusphere/data/repository/booru/utils/booru_scanner.dart';
+import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/utils/http/platform_client.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +34,55 @@ class _RecordingClient extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     requests.add(request);
     return http.StreamedResponse(Stream.value('ok'.codeUnits), 200);
+  }
+}
+
+const _onePost =
+    '[{"id":1,"file_url":"https://img.test/1.jpg",'
+    '"preview_file_url":"https://img.test/1-preview.jpg",'
+    '"tag_string":"cat","image_width":100,"image_height":100,"rating":"g"}]';
+
+/// What the Cronet client answers with after following redirects: the final
+/// hop's body, and that hop's address in [url].
+class _UrlResponse extends http.StreamedResponse
+    implements http.BaseResponseWithUrl {
+  _UrlResponse(
+    super.stream,
+    super.statusCode, {
+    required this.url,
+    super.headers,
+  });
+
+  @override
+  final Uri url;
+}
+
+/// Answers every request as if `a.test` had redirected it to `www.a.test`.
+class _RedirectingClient extends http.BaseClient {
+  final requests = <http.BaseRequest>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests.add(request);
+    final answeredFrom = request.url.replace(host: 'www.a.test');
+    final String body;
+    final String type;
+    switch (answeredFrom.path) {
+      case '/posts.json':
+        body = _onePost;
+        type = 'application/json';
+      case '/posts/100':
+        body = '<html><head><title>Post #100</title></head></html>';
+        type = 'text/html';
+      default:
+        return _UrlResponse(const Stream.empty(), 404, url: answeredFrom);
+    }
+    return _UrlResponse(
+      Stream.value(utf8.encode(body)),
+      200,
+      url: answeredFrom,
+      headers: {'content-type': type, 'set-cookie': 'sid=1; Path=/'},
+    );
   }
 }
 
@@ -68,4 +122,113 @@ void main() {
       expect(secure.requests.map((it) => it.url.path), ['/2.jpg']);
     });
   });
+
+  group('CronetDioAdapter', () {
+    test(
+      'reports the address a redirected request was answered from',
+      () async {
+        final dio = Dio()
+          ..httpClientAdapter = CronetDioAdapter(_RedirectingClient());
+
+        final res = await dio.get<String>('https://a.test/posts.json');
+
+        expect(res.data, contains('"id":1'));
+        expect(res.redirects, hasLength(1));
+        expect(res.realUri.toString(), 'https://www.a.test/posts.json');
+      },
+    );
+
+    test(
+      'reports no redirect when the request was answered in place',
+      () async {
+        final dio = Dio()
+          ..httpClientAdapter = CronetDioAdapter(_RecordingClient());
+
+        final res = await dio.get<String>('https://a.test/posts.json');
+
+        expect(res.data, 'ok');
+        expect(res.redirects, isEmpty);
+        expect(res.realUri.toString(), 'https://a.test/posts.json');
+      },
+    );
+
+    test('passes the request headers and redirect policy on', () async {
+      final client = _RecordingClient();
+      final dio = Dio()..httpClientAdapter = CronetDioAdapter(client);
+
+      await dio.get<String>(
+        'https://a.test/posts.json',
+        options: Options(
+          headers: {
+            'Authorization': 'Basic eDp5',
+            'X-List': ['a', 'b'],
+          },
+          followRedirects: false,
+        ),
+      );
+
+      final sent = client.requests.single;
+      expect(sent.headers['authorization'], 'Basic eDp5');
+      expect(sent.headers['x-list'], 'a, b');
+      expect(sent.followRedirects, isFalse);
+    });
+
+    test('a scan stores the origin that answered', () async {
+      final dio = Dio()
+        ..httpClientAdapter = CronetDioAdapter(_RedirectingClient());
+
+      final result = await BooruScanner(
+        parsers: [DanbooruJsonParser()],
+        client: dio,
+      ).scan(const Server(homepage: 'https://a.test'));
+
+      expect(result.searchParserId, DanbooruJsonParser().id);
+      expect(result.apiAddress, 'https://www.a.test');
+      expect(result.homepage, 'https://www.a.test');
+    });
+
+    test('a cancel aborts the request', () async {
+      final client = _HangingClient();
+      final dio = Dio()..httpClientAdapter = CronetDioAdapter(client);
+      final cancel = CancelToken();
+
+      final pending = dio.get<String>(
+        'https://a.test/posts.json',
+        cancelToken: cancel,
+      );
+      await client.sent.future.timeout(const Duration(seconds: 1));
+      cancel.cancel();
+
+      await expectLater(
+        pending,
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.cancel,
+          ),
+        ),
+      );
+      await client.aborted.future.timeout(const Duration(seconds: 1));
+    });
+  });
+}
+
+/// Never answers; records when the request's abort trigger fires.
+class _HangingClient extends http.BaseClient {
+  final sent = Completer<void>();
+  final aborted = Completer<void>();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    if (request case http.Abortable(:final abortTrigger?)) {
+      unawaited(
+        abortTrigger.whenComplete(() {
+          if (!aborted.isCompleted) aborted.complete();
+        }),
+      );
+    }
+    sent.complete();
+    return Completer<http.StreamedResponse>().future;
+  }
 }

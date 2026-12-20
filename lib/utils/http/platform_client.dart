@@ -1,11 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:boorusphere/utils/logger.dart';
+import 'package:cronet_http/cronet_http.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:http/http.dart' as http;
-import 'package:native_dio_adapter/native_dio_adapter.dart';
 
 /// The Chromium network stack the app's HTTPS requests go through.
 ///
@@ -51,7 +52,9 @@ HttpClientAdapter createPlatformAdapter() {
   final engine = appCronetEngine;
   if (engine == null) return IOHttpClientAdapter();
   return SchemeRoutingAdapter(
-    secure: CronetAdapter(engine, closeEngine: false),
+    secure: CronetDioAdapter(
+      CronetClient.fromCronetEngine(engine, closeEngine: false),
+    ),
     plain: IOHttpClientAdapter(),
   );
 }
@@ -113,4 +116,116 @@ class SchemeRoutingClient extends http.BaseClient {
     secure.close();
     plain.close();
   }
+}
+
+/// A dio adapter over a `package:http` client such as Cronet's.
+///
+/// The client follows redirects itself and reports only the address the
+/// answer came from, so that address is handed to dio as the one redirect
+/// record: [Response.realUri] then names the host that answered, which the
+/// server scan stores as the board's origin and the cookie manager files the
+/// answer's cookies under. The intermediate hops are not reported, so the
+/// record carries a nominal 302.
+///
+/// `receiveTimeout` between body chunks is applied by dio itself; here the
+/// connect and receive timeouts together bound the wait for the headers.
+class CronetDioAdapter implements HttpClientAdapter {
+  CronetDioAdapter(this.client);
+
+  final http.Client client;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    // Completing this aborts the request: on cancel, on a timeout, when the
+    // body is done, or when dio closes the body early. The native request is
+    // released once nothing can abort it any more.
+    final finished = Completer<void>();
+    void finish() {
+      if (!finished.isCompleted) finished.complete();
+    }
+
+    final request =
+        http.AbortableRequest(
+            options.method,
+            options.uri,
+            abortTrigger: cancelFuture == null
+                ? finished.future
+                : Future.any([cancelFuture, finished.future]),
+          )
+          ..followRedirects = options.followRedirects
+          ..maxRedirects = options.maxRedirects;
+    options.headers.forEach((name, value) {
+      if (value == null) return;
+      request.headers[options.preserveHeaderCase ? name : name.toLowerCase()] =
+          value is Iterable ? value.join(', ') : '$value';
+    });
+    if (requestStream != null) {
+      final body = BytesBuilder(copy: false);
+      await requestStream.forEach(body.add);
+      request.bodyBytes = body.takeBytes();
+    }
+
+    final timeout =
+        (options.connectTimeout ?? Duration.zero) +
+        (options.receiveTimeout ?? Duration.zero);
+    final http.StreamedResponse response;
+    try {
+      final sent = client.send(request);
+      response = timeout == Duration.zero
+          ? await sent
+          : await sent.timeout(
+              timeout,
+              onTimeout: () => throw DioException.receiveTimeout(
+                timeout: timeout,
+                requestOptions: options,
+              ),
+            );
+    } catch (_) {
+      finish();
+      rethrow;
+    }
+
+    final stream = response.stream
+        .map((chunk) => chunk is Uint8List ? chunk : Uint8List.fromList(chunk))
+        .transform(
+          StreamTransformer<Uint8List, Uint8List>.fromHandlers(
+            handleDone: (sink) {
+              finish();
+              sink.close();
+            },
+            handleError: (error, stack, sink) {
+              finish();
+              sink.addError(error, stack);
+            },
+          ),
+        );
+
+    final answeredFrom = response is http.BaseResponseWithUrl
+        ? (response as http.BaseResponseWithUrl).url
+        : null;
+    return ResponseBody(
+      stream,
+      response.statusCode,
+      statusMessage: response.reasonPhrase,
+      isRedirect: response.isRedirect,
+      redirects: [
+        if (answeredFrom != null && answeredFrom != options.uri)
+          RedirectRecord(HttpStatus.found, request.method, answeredFrom),
+      ],
+      onClose: finish,
+      headers: {
+        for (final header in response.headers.entries)
+          options.preserveHeaderCase ? header.key : header.key.toLowerCase(): [
+            header.value,
+          ],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) => client.close();
 }
