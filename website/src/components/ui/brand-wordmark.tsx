@@ -1,36 +1,25 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useTheme } from '@/context/ThemeContext';
 import { SILK_EASE, SPRING_TACTILE } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
+/**
+ * One hue per letter. The values live in index.css (--spectrum-1 to 10,
+ * darker under [data-mode="day"]), so a prerendered page paints the right
+ * set for the stored mode before scripts run.
+ */
 export const SPECTRUM_COLORS = [
-  '#bf9ff1', // b - Lavender
-  '#7193ed', // o - Periwinkle
-  '#f9c3d6', // o - Pink
-  '#e15e42', // r - Coral
-  '#f78d2c', // u - Orange
-  '#ffc700', // s - Amber
-  '#82d25d', // p - Lime
-  '#15ad70', // h - Emerald
-  '#68d0ca', // e - Teal
-  '#73bde7', // r - Sky
-  '#bf9ff1', // e - Lavender
-];
-
-/** The same hues darkened to at least 3.2:1 against every Day surface. */
-export const SPECTRUM_COLORS_DAY = [
-  '#9a67e9',
-  '#547de9',
-  '#ec3d7a',
-  '#df5537',
-  '#cc6608',
-  '#a17d00',
-  '#4b9329',
-  '#129460',
-  '#2d918b',
-  '#228ac5',
-  '#9a67e9',
+  'var(--spectrum-1)', // b - Lavender
+  'var(--spectrum-2)', // o - Periwinkle
+  'var(--spectrum-3)', // o - Pink
+  'var(--spectrum-4)', // r - Coral
+  'var(--spectrum-5)', // u - Orange
+  'var(--spectrum-6)', // s - Amber
+  'var(--spectrum-7)', // p - Lime
+  'var(--spectrum-8)', // h - Emerald
+  'var(--spectrum-9)', // e - Teal
+  'var(--spectrum-10)', // r - Sky
+  'var(--spectrum-1)', // e - Lavender
 ];
 
 const LETTERS = 'boorusphere'.split('');
@@ -59,13 +48,10 @@ export function BrandWordmark({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const reducedMotion = useReducedMotion();
 
-  const { mode } = useTheme();
   const colors =
     overrideColors && overrideColors.length > 0
       ? overrideColors
-      : mode === 'day'
-        ? SPECTRUM_COLORS_DAY
-        : SPECTRUM_COLORS;
+      : SPECTRUM_COLORS;
 
   return (
     <motion.span

@@ -80,6 +80,17 @@
     --tertiary: #f9c3d6;
     --error: #e67962;
 
+    --spectrum-1: #bf9ff1;
+    --spectrum-2: #7193ed;
+    --spectrum-3: #f9c3d6;
+    --spectrum-4: #e15e42;
+    --spectrum-5: #f78d2c;
+    --spectrum-6: #ffc700;
+    --spectrum-7: #82d25d;
+    --spectrum-8: #15ad70;
+    --spectrum-9: #68d0ca;
+    --spectrum-10: #73bde7;
+
     --route-screens: #bf9ff1;
     --on-route-screens: #121213;
     --route-features: #7193ed;
@@ -144,6 +155,17 @@
   }
 
   [data-mode="day"] {
+    /* Wordmark hues darkened to at least 3.2:1 on every Day surface. */
+    --spectrum-1: #9a67e9;
+    --spectrum-2: #547de9;
+    --spectrum-3: #ec3d7a;
+    --spectrum-4: #df5537;
+    --spectrum-5: #cc6608;
+    --spectrum-6: #a17d00;
+    --spectrum-7: #4b9329;
+    --spectrum-8: #129460;
+    --spectrum-9: #2d918b;
+    --spectrum-10: #228ac5;
     --bg: #f6f6f4;
     --surface-low: #eeeeec;
     --surface: #ecece9;
