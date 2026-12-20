@@ -112,7 +112,7 @@ export function BoardsSection() {
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
                 transition={SPRING_GENTLE}
-                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-boards will-change-transform"
+                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-boards"
               >
                 {t.boards.heading}
               </motion.h2>
@@ -213,7 +213,7 @@ export function BoardsSection() {
                 </motion.button>
               </form>
 
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`${inspectedHost}-${lookupCount}`}
                   initial={{ opacity: 0, y: 6 }}
@@ -320,7 +320,7 @@ export function BoardsSection() {
               </div>
 
               <div className="mt-2 min-h-7">
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" initial={false}>
                   <motion.p
                     key={activeEngineNoteKey}
                     initial={{ opacity: 0, y: 4 }}

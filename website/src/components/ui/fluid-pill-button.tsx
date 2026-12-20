@@ -97,7 +97,7 @@ export function FluidPillButton({
             opacity: hovered ? 0 : 1,
           }}
           transition={SPRING_FLUID}
-          className="inline-block will-change-transform"
+          className="inline-block"
         >
           {label}
         </motion.span>
@@ -108,7 +108,7 @@ export function FluidPillButton({
             opacity: hovered ? 1 : 0,
           }}
           transition={SPRING_FLUID}
-          className="absolute inset-0 inline-block will-change-transform"
+          className="absolute inset-0 inline-block"
         >
           {label}
         </motion.span>

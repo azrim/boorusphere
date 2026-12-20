@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import {
   type PaletteId,
   type ResolvedThemeTokens,
@@ -6,6 +6,7 @@ import {
   PALETTES,
   resolveThemeTokens,
 } from '@/data/palettes';
+import { createStoredValue } from '@/lib/storedValue';
 
 interface ThemeContextValue {
   mode: ThemeMode;
@@ -17,19 +18,6 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const MODE_KEY = 'boorusphere-mode';
-const PALETTE_KEY = 'boorusphere-palette';
-
-function readStoredMode(): ThemeMode {
-  try {
-    const val = localStorage.getItem(MODE_KEY);
-    if (val === 'day' || val === 'night' || val === 'midnight') return val;
-  } catch {
-    // Ignore storage access errors.
-  }
-  return systemMode();
-}
-
 /** A first visit follows the system appearance, as the app does by default. */
 function systemMode(): ThemeMode {
   return typeof window !== 'undefined' &&
@@ -38,41 +26,27 @@ function systemMode(): ThemeMode {
     : 'night';
 }
 
-function readStoredPalette(): PaletteId {
-  try {
-    const val = localStorage.getItem(PALETTE_KEY);
-    if (val && PALETTES.some((p) => p.id === val)) {
-      return val as PaletteId;
-    }
-  } catch {
-    // Ignore storage access errors.
-  }
-  return 'default';
-}
+const modeStore = createStoredValue<ThemeMode>(
+  'boorusphere-mode',
+  (raw) =>
+    raw === 'day' || raw === 'night' || raw === 'midnight' ? raw : systemMode(),
+  'night',
+);
+
+const paletteStore = createStoredValue<PaletteId>(
+  'boorusphere-palette',
+  (raw) =>
+    raw && PALETTES.some((p) => p.id === raw) ? (raw as PaletteId) : 'default',
+  'default',
+);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>(readStoredMode);
-  const [palette, setPaletteState] = useState<PaletteId>(readStoredPalette);
+  const mode = modeStore.useValue();
+  const palette = paletteStore.useValue();
+  const setMode = modeStore.set;
+  const setPalette = paletteStore.set;
 
   const tokens = useMemo(() => resolveThemeTokens(palette, mode), [palette, mode]);
-
-  const setMode = (next: ThemeMode) => {
-    setModeState(next);
-    try {
-      localStorage.setItem(MODE_KEY, next);
-    } catch {
-      // Ignore storage access errors.
-    }
-  };
-
-  const setPalette = (next: PaletteId) => {
-    setPaletteState(next);
-    try {
-      localStorage.setItem(PALETTE_KEY, next);
-    } catch {
-      // Ignore storage access errors.
-    }
-  };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -100,7 +74,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({ mode, setMode, palette, setPalette, tokens }),
-    [mode, palette, tokens],
+    [mode, palette, tokens, setMode, setPalette],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

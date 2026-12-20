@@ -324,7 +324,7 @@ export function TagsBlockerWorkbench() {
 
       {/* Real Android emulator Safebooru artwork grid */}
       <div className="mt-4">
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence mode="popLayout" initial={false}>
           {displayedPosts.length === 0 ? (
             <motion.div
               key="blocker-empty-state"
@@ -354,7 +354,7 @@ export function TagsBlockerWorkbench() {
               transition={SPRING_FLUID}
               className="grid gap-3 sm:grid-cols-2"
             >
-              <AnimatePresence mode="popLayout">
+              <AnimatePresence mode="popLayout" initial={false}>
                 {displayedPosts.map(({ post, blocked, matchedTags }) => (
                   <motion.div
                     key={post.id}

@@ -271,7 +271,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
               transition={SPRING_FLUID}
               className="hidden shrink-0 items-center overflow-hidden rounded-full bg-[var(--surface)] px-4 py-2.5 text-left font-mono text-xs tabular-nums text-[var(--text)] [[data-mode=midnight]_&]:bg-midnight-low [[data-mode=midnight]_&]:border [[data-mode=midnight]_&]:border-[var(--border)] sm:flex sm:w-[310px]"
             >
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 {dockMode === 'grid' ? (
                   <motion.div
                     key={`grid-${gridDensity}`}
@@ -346,7 +346,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
                   const pillPalette = MODE_COLORS[item.id];
                   return (
                     <div key={item.id} className="relative flex items-center">
-                      <AnimatePresence>
+                      <AnimatePresence initial={false}>
                         {isHovered && !active && (
                           <motion.span
                             initial={{ opacity: 0, y: 6, scale: 0.92 }}

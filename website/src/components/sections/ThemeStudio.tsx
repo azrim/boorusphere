@@ -66,7 +66,7 @@ export function ThemeStudio() {
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
                 transition={SPRING_GENTLE}
-                className="font-display text-[clamp(2rem,3.5vw,3.2rem)] font-extrabold leading-[1.05] tracking-tight text-route-themes will-change-transform"
+                className="font-display text-[clamp(2rem,3.5vw,3.2rem)] font-extrabold leading-[1.05] tracking-tight text-route-themes"
               >
                 {t.themes.heading}
               </motion.h2>
@@ -213,7 +213,7 @@ export function ThemeStudio() {
                         </span>
                       </div>
 
-                      <AnimatePresence mode="wait">
+                      <AnimatePresence mode="wait" initial={false}>
                         {selected && (
                           <motion.span
                             initial={{ scale: 0, opacity: 0 }}
@@ -235,7 +235,7 @@ export function ThemeStudio() {
               </div>
 
               <div className="mt-3 min-h-[3.5rem]">
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" initial={false}>
                   {tokens.isDarkOnlyFallback && (
                     <motion.p
                       key="dark-only-note"
@@ -290,7 +290,7 @@ export function ThemeStudio() {
                 transformStyle: 'preserve-3d',
               }}
               aria-label={`${t.themes.previewExpandLabel}: ${screenshotAlt}`}
-              className="group relative cursor-pointer rounded-[30px] bg-phone-bezel p-2 shadow-[var(--shadow-phone)] ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] will-change-transform"
+              className="group relative cursor-pointer rounded-[30px] bg-phone-bezel p-2 shadow-[var(--shadow-phone)] ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               <div className="relative aspect-[9/16] h-[min(64svh,490px)] w-auto overflow-hidden rounded-[22px] bg-[var(--bg)]">
                 <AnimatePresence mode="wait" initial={false}>
@@ -304,7 +304,7 @@ export function ThemeStudio() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 1.005 }}
                     transition={SPRING_FLUID}
-                    className="h-full w-full object-cover will-change-transform"
+                    className="h-full w-full object-cover"
                   />
                 </AnimatePresence>
               </div>
@@ -331,7 +331,7 @@ export function ThemeStudio() {
 
       {/* Full-size theme screenshot lightbox (supports outside click & Escape) */}
       <DialogPrimitive.Root open={lightboxOpen} onOpenChange={setLightboxOpen}>
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {lightboxOpen && (
             <DialogPrimitive.Portal forceMount>
               <DialogPrimitive.Overlay asChild forceMount>

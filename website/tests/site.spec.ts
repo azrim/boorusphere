@@ -110,3 +110,54 @@ test('the not-found page works without JavaScript', async ({ browser }) => {
   );
   await context.close();
 });
+
+test('each route is prerendered with its content', async ({ request }) => {
+  for (const route of ROUTES) {
+    const html = await (await request.get(route.path)).text();
+    const root = html.slice(html.indexOf('<div id="root">'));
+    expect(root.length, route.path).toBeGreaterThan(2000);
+    if (route.path !== '/') {
+      expect(root, route.path).toContain(route.heading);
+    }
+  }
+});
+
+test('the install page offers the APK without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/install/');
+  await expect(
+    page.getByRole('heading', { name: 'install on android' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /Download arm64-v8a/ }),
+  ).toHaveAttribute('href', /arm64-v8a\.apk$/);
+  await context.close();
+});
+
+test('stored Day mode and Indonesian hydrate without errors', async ({ browser }) => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    localStorage.setItem('boorusphere-mode', 'day');
+    localStorage.setItem('boorusphere-lang', 'id');
+    localStorage.setItem('boorusphere-palette', 'dracula');
+  });
+  const page = await context.newPage();
+  const problems: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text());
+  });
+  page.on('pageerror', (e) => problems.push(e.message));
+  for (const path of ['/', '/screens/', '/install/']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'day');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(
+    page.getByRole('heading', { name: 'pasang di android' }),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
+  await context.close();
+});
+

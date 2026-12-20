@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Expand, NavArrowLeft, NavArrowRight, Xmark } from 'iconoir-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -35,21 +35,21 @@ const DECK_STYLES = {
   },
 };
 
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+function subscribeDesktop(onChange: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
+
+/** Desktop on the server and during hydration, then the real width. */
 function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(min-width: 768px)').matches
-      : true,
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => true,
   );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  return isDesktop;
 }
 
 type DeckCardSpec = SiteCopy['showcase']['deckCards'][number];
@@ -147,7 +147,7 @@ function ShowcaseDeckCard({
           rotateY: tilt.rotateY,
           transformStyle: 'preserve-3d',
         }}
-        className="group relative flex cursor-pointer flex-col justify-between rounded-[24px] p-5 text-left will-change-transform md:min-h-[25rem]"
+        className="group relative flex cursor-pointer flex-col justify-between rounded-[24px] p-5 text-left md:min-h-[25rem]"
       >
         <div className="flex items-center justify-end">
           <motion.span
@@ -269,7 +269,7 @@ export function ShowcaseDeck() {
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}
               transition={{ ...SPRING_GENTLE, delay: 0.22 }}
-              className="type-section text-route-screens will-change-transform"
+              className="type-section text-route-screens"
             >
               {t.showcase.heading}
             </motion.h2>
@@ -326,7 +326,7 @@ export function ShowcaseDeck() {
           </div>
         </div>
 
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {showWide && (
             <motion.div
               key="wide-showcase-panel"
@@ -355,7 +355,7 @@ export function ShowcaseDeck() {
           if (!open) setActiveScreenId(null);
         }}
       >
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {activeScreen && (
             <DialogPrimitive.Portal forceMount>
               <DialogPrimitive.Overlay asChild forceMount>
@@ -453,7 +453,7 @@ export function ShowcaseDeck() {
                             scale: 0.96,
                           }}
                           transition={SPRING_FLUID}
-                          className="max-h-[58dvh] w-auto rounded-xl object-contain will-change-transform"
+                          className="max-h-[58dvh] w-auto rounded-xl object-contain"
                         />
                       </AnimatePresence>
 

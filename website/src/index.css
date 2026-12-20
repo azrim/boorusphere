@@ -68,17 +68,17 @@
     --surface: #1b1b1d;
     --surface-high: #232326;
     --surface-highest: #2f2f33;
-    --border: #2b2b2c;
-    --line: #6b6b72;
+    --border: #4e4e4f;
+    --line: #7d7d80;
     --text: #f1f1f4;
     --muted: #a8a8ad;
     --accent: #bf9ff1;
-    --on-accent: #121213;
+    --on-accent: #111111;
     --accent-text: #bf9ff1;
-    --accent-soft: #2b2238;
+    --accent-soft: #383144;
     --secondary: #7193ed;
     --tertiary: #f9c3d6;
-    --error: #e15e42;
+    --error: #e67962;
 
     --route-screens: #bf9ff1;
     --on-route-screens: #121213;
@@ -122,7 +122,45 @@
     --hatch-border: rgba(225, 94, 66, 0.45);
   }
 
+  /* Default-palette tokens per mode, matching resolveThemeTokens, so a
+   * prerendered page paints in the stored mode before scripts run. */
+  [data-mode="midnight"] {
+    --bg: #000000;
+    --surface-low: #000000;
+    --surface: #000000;
+    --surface-high: #000000;
+    --surface-highest: #141418;
+    --border: #464646;
+    --line: #67676a;
+    --text: #f1f1f4;
+    --muted: #a8a8ad;
+    --accent: #bf9ff1;
+    --on-accent: #111111;
+    --accent-text: #bf9ff1;
+    --accent-soft: #2a2335;
+    --secondary: #7193ed;
+    --tertiary: #f9c3d6;
+    --error: #e15e42;
+  }
+
   [data-mode="day"] {
+    --bg: #f6f6f4;
+    --surface-low: #eeeeec;
+    --surface: #ecece9;
+    --surface-high: #e4e4e0;
+    --surface-highest: #d9d9d4;
+    --border: #b1b1ac;
+    --line: #71716d;
+    --text: #121213;
+    --muted: #525256;
+    --accent: #644ac9;
+    --on-accent: #ffffff;
+    --accent-text: #6047c1;
+    --accent-soft: #e2deee;
+    --secondary: #3758ba;
+    --tertiary: #a3144d;
+    --error: #a7331f;
+
     --route-screens: #5b37a8;
     --on-route-screens: #f6f6f4;
     --route-features: #244bb5;
@@ -256,32 +294,6 @@
     transparent 9px
   );
   border-inline: 1px solid var(--hatch-border);
-}
-
-.noscript-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
-  font-family: var(--font-sans);
-  line-height: 1.6;
-  color: var(--text);
-}
-
-.noscript-main h1 {
-  margin: 0 0 1rem;
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.noscript-main h2 {
-  margin: 2rem 0 0.5rem;
-  font-size: 1.25rem;
-  font-weight: 800;
-}
-
-.noscript-link {
-  color: var(--accent-text);
 }
 
 .no-scrollbar {

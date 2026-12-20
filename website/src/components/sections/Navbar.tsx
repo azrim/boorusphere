@@ -85,7 +85,7 @@ function NavTextLink({
                 opacity: lifted ? 0 : 1,
               }}
               transition={{ ...CHAR_SPRING, delay: idx * 0.02 }}
-              className="inline-block will-change-transform"
+              className="inline-block"
             >
               {char}
             </motion.span>
@@ -96,7 +96,7 @@ function NavTextLink({
                 opacity: lifted ? 1 : 0,
               }}
               transition={{ ...CHAR_SPRING, delay: idx * 0.02 }}
-              className="absolute inset-0 inline-block font-semibold will-change-transform"
+              className="absolute inset-0 inline-block font-semibold"
               style={{ color: link.color }}
             >
               {char}
@@ -179,7 +179,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
               scale: brandHovered ? 1.14 : 1,
             }}
             transition={SPRING_TACTILE}
-            className="h-6 w-auto object-contain will-change-transform"
+            className="h-6 w-auto object-contain"
           />
           <BrandWordmark
             size="nav"
@@ -281,7 +281,7 @@ export function Navbar({ releaseTag, activeView, onNavigate }: NavbarProps) {
             </motion.button>
           </DialogPrimitive.Trigger>
 
-          <AnimatePresence>
+          <AnimatePresence initial={false}>
             {menuOpen && (
               <DialogPrimitive.Portal forceMount>
                 <DialogPrimitive.Overlay asChild forceMount>

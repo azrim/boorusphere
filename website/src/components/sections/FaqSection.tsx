@@ -35,7 +35,7 @@ export function FaqSection() {
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}
               transition={SPRING_GENTLE}
-              className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-faq will-change-transform"
+              className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-faq"
             >
               {t.faq.heading}
             </motion.h2>

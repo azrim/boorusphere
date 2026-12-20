@@ -22,7 +22,6 @@ const snapshot = JSON.parse(
   assets?: SnapshotAsset[];
 };
 const releaseVersion = snapshot.tag_name.replace(/^v/, '');
-const arm64Asset = snapshot.assets?.find((a) => a.name.includes('arm64-v8a'));
 const releaseSnapshot = {
   tag_name: snapshot.tag_name,
   html_url: snapshot.html_url,
@@ -125,12 +124,7 @@ export default defineConfig({
       name: 'release-placeholders',
       transformIndexHtml: (html) =>
         html
-          .replaceAll('%RELEASE_VERSION%', releaseVersion)
-          .replaceAll(
-            '%RELEASE_ARM64_URL%',
-            arm64Asset?.browser_download_url ??
-              'https://github.com/azrim/boorusphere/releases/latest',
-          ),
+          .replaceAll('%RELEASE_VERSION%', releaseVersion),
     },
     routePages(),
   ],

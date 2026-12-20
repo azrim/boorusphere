@@ -88,7 +88,7 @@ export function Features() {
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}
               transition={SPRING_GENTLE}
-              className="type-section text-route-features will-change-transform"
+              className="type-section text-route-features"
             >
               {t.features.heading}
             </motion.h2>

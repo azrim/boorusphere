@@ -143,7 +143,7 @@ export function Footer({ onNavigate }: FooterProps) {
             aria-live="polite"
             className="mt-1.5 flex h-5 items-center justify-center"
           >
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               {copied && (
                 <motion.span
                   key="copied-feedback"

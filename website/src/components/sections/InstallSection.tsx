@@ -47,6 +47,8 @@ export function InstallSection({
         year: 'numeric',
         month: 'short',
         day: 'numeric',
+        // Fixed zone: the prerender and the browser must print the same day.
+        timeZone: 'UTC',
       }).format(new Date(release.publishedAt))
     : null;
 
@@ -69,7 +71,7 @@ export function InstallSection({
                 initial={{ y: '105%', opacity: 0 }}
                 animate={{ y: '0%', opacity: 1 }}
                 transition={SPRING_GENTLE}
-                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-install will-change-transform"
+                className="font-display text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.05] tracking-tight text-route-install"
               >
                 {t.install.heading}
               </motion.h2>
@@ -191,7 +193,7 @@ export function InstallSection({
               </div>
 
               {/* Flat ABI detail panel separated by hairline (single containment layer) */}
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeAbiSpec.key}
                   role="tabpanel"

@@ -163,7 +163,7 @@ export function BrandWordmark({
                       isWaveActive && dist === null ? idx * 0.022 : 0,
                   }
             }
-            className="inline-block will-change-transform"
+            className="inline-block"
           >
             {char}
           </motion.span>

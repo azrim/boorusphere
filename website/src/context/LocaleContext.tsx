@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { COPY, type Locale, type SiteCopy } from '@/data/i18n';
+import { createStoredValue } from '@/lib/storedValue';
 
 interface LocaleContextValue {
   locale: Locale;
@@ -9,29 +10,15 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-const LANG_KEY = 'boorusphere-lang';
-
-function readStoredLocale(): Locale {
-  try {
-    const val = localStorage.getItem(LANG_KEY);
-    if (val === 'en' || val === 'id') return val;
-  } catch {
-    // Ignore storage access errors.
-  }
-  return 'en';
-}
+const localeStore = createStoredValue<Locale>(
+  'boorusphere-lang',
+  (raw) => (raw === 'id' ? 'id' : 'en'),
+  'en',
+);
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
-
-  const setLocale = (next: Locale) => {
-    setLocaleState(next);
-    try {
-      localStorage.setItem(LANG_KEY, next);
-    } catch {
-      // Ignore storage access errors.
-    }
-  };
+  const locale = localeStore.useValue();
+  const setLocale = localeStore.set;
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -39,7 +26,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({ locale, setLocale, t: COPY[locale] }),
-    [locale],
+    [locale, setLocale],
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;

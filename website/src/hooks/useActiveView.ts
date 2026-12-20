@@ -26,13 +26,13 @@ function parseViewFromPath(pathname: string): ViewId {
   return VIEW_IDS.find((id) => id === segment) ?? 'home';
 }
 
-/** Reads the view, rewriting a legacy hash URL to its path first. */
-function readView(): ViewId {
+/** The path an old `#/route` link should load, if the URL carries one. */
+export function legacyHashTarget(): string | null {
   const legacy = LEGACY_HASHES[window.location.hash.trim().toLowerCase()];
-  if (legacy) {
-    window.history.replaceState(null, '', viewPath(legacy));
-    return legacy;
-  }
+  return legacy ? viewPath(legacy) : null;
+}
+
+function readView(): ViewId {
   return parseViewFromPath(window.location.pathname);
 }
 
@@ -40,9 +40,9 @@ export function viewHref(view: ViewId): string {
   return viewPath(view);
 }
 
-export function useActiveView() {
+export function useActiveView(initialView: ViewId = 'home') {
   const [view, setView] = useState<ViewId>(() =>
-    typeof window !== 'undefined' ? readView() : 'home',
+    typeof window !== 'undefined' ? readView() : initialView,
   );
 
   useEffect(() => {
