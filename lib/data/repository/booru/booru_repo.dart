@@ -1,11 +1,10 @@
-import 'dart:convert';
-
 import 'package:boorusphere/data/repository/booru/entity/booru_error.dart';
 import 'package:boorusphere/data/repository/booru/entity/page_option.dart';
 import 'package:boorusphere/data/repository/booru/entity/parsed_page.dart';
 import 'package:boorusphere/data/repository/booru/entity/tag_info.dart';
 import 'package:boorusphere/data/repository/booru/parser/booru_parser.dart';
 import 'package:boorusphere/data/repository/booru/utils/booru_auth.dart';
+import 'package:boorusphere/data/repository/booru/utils/booru_payload.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/domain/repository/imageboards_repo.dart';
 import 'package:boorusphere/presentation/provider/booru/suggestion_state.dart';
@@ -62,8 +61,8 @@ class BooruRepo implements ImageboardRepo {
     return configured;
   }
 
-  Future<Response> _request(String url, BooruParser parser) async {
-    final res = await client.get<List<int>>(
+  Future<Response<List<int>>> _fetch(String url, BooruParser parser) {
+    return client.get<List<int>>(
       url,
       options: Options(
         validateStatus: (it) => it == 200,
@@ -71,24 +70,17 @@ class BooruRepo implements ImageboardRepo {
         headers: _headersFor(parser),
       ),
     );
+  }
 
-    // Manually decode bytes to handle malformed UTF-8
-    final bytes = res.data ?? <int>[];
-    final decoded = utf8.decode(bytes, allowMalformed: true);
+  void _logJsonError(Object? error) {
+    if (error != null) _log.w('JSON decode failed: $error');
+  }
 
-    // Parse JSON if applicable
-    dynamic data;
-    final trimmed = decoded.trim();
-    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-      try {
-        data = json.decode(decoded);
-      } catch (e) {
-        _log.w('JSON decode failed: $e');
-        data = decoded;
-      }
-    } else {
-      data = decoded;
-    }
+  Future<Response> _request(String url, BooruParser parser) async {
+    final res = await _fetch(url, parser);
+    final payload = await decodeBooruPayloadOffUi(res.data ?? const <int>[]);
+    _logJsonError(payload.jsonError);
+    final data = payload.data;
 
     // Some engines refuse to answer without credentials while still reporting
     // success. There is no status code to read in that case, and the body is
@@ -191,33 +183,39 @@ class BooruRepo implements ImageboardRepo {
         page: index,
         includeCredentials: _credentialsInQuery(auth),
       );
-      final res = await _request(searchUrl, auth);
-
-      if (parser.canParsePage(res)) {
-        _log.i('getPage(${server.name}): using ${parser.id}_parser');
-        return parser.parsePage(server, res);
-      }
-
-      parser = parsers.firstWhere(
-        (it) => it.canParsePage(res),
-        orElse: NoParser.new,
+      final res = await _fetch(searchUrl, auth);
+      final resolution = await resolveBooruPageOffUi(
+        parsers: parsers.toList(growable: false),
+        configured: parser,
+        server: server,
+        bytes: res.data ?? const <int>[],
       );
+      _logJsonError(resolution.jsonError);
 
-      if (parser.id.isNotEmpty) {
-        _log.i(
-          'getPage(${server.name}): parser resolved, now using ${parser.id}_parser',
-        );
-        return parser.parsePage(server, res);
+      switch (resolution.verdict) {
+        case BooruPageVerdict.configured:
+          _log.i('getPage(${server.name}): using ${parser.id}_parser');
+          return resolution.page;
+        case BooruPageVerdict.resolved:
+          _log.i(
+            'getPage(${server.name}): parser resolved, now using ${resolution.parserId}_parser',
+          );
+          return resolution.page;
+        // No parser recognised the payload. An empty result is still a valid
+        // answer; anything else means the server sent something we cannot
+        // read (interstitial page, proxy error, changed API), which must not
+        // be reported to the user as "no results". Only the parsers know what
+        // an empty result looks like for the engine that answered.
+        case BooruPageVerdict.empty:
+          return const ParsedPage.empty();
+        case BooruPageVerdict.unparsable:
+          _log.w('getPage(${server.name}): no parser matched the response');
+          throw BooruError.unparsable;
+        // Some engines refuse to answer without credentials while still
+        // reporting success; the body is the only sign of it.
+        case BooruPageVerdict.authRequired:
+          throw BooruError.authRequired;
       }
-
-      // No parser recognised the payload. An empty result is still a valid
-      // answer; anything else means the server sent something we cannot read
-      // (interstitial page, proxy error, changed API), which must not be
-      // reported to the user as "no results". Only the parsers know what an
-      // empty result looks like for the engine that answered.
-      if (_isEmptyPayload(res)) return const ParsedPage.empty();
-      _log.w('getPage(${server.name}): no parser matched the response');
-      throw BooruError.unparsable;
     } on FormatException catch (_) {
       _log.w('getPage(${server.name}): UTF-8 decode error, returning empty');
       return const ParsedPage.empty();
@@ -234,17 +232,7 @@ class BooruRepo implements ImageboardRepo {
     }
   }
 
-  /// Whether [res] is an empty result rather than a payload no parser reads.
-  ///
-  /// The shape of an empty result belongs to the engine, so the parsers answer
-  /// it: a bare empty string and an empty list are empty by construction, and
-  /// everything else is offered to every registered parser.
-  bool _isEmptyPayload(Response res) {
-    final data = res.data;
-    if (data is String && data.trim().isEmpty) return true;
-    if (data is List) return data.isEmpty;
-    return parsers.any((it) => it.isEmptyPayload(res));
-  }
+  bool _isEmptyPayload(Response res) => isEmptyBooruPayload(parsers, res);
 
   /// The parser that answers tag descriptions for this server.
   ///

@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/booru/entity/booru_error.dart';
 import 'package:boorusphere/data/repository/booru/entity/page_option.dart';
+import 'package:boorusphere/data/repository/booru/utils/booru_payload.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/data/repository/server/user_server_repo.dart';
 import 'package:boorusphere/domain/provider.dart';
@@ -12,6 +15,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../presentation/state/app_version_test.dart';
 import '../../utils/dio.dart';
+import '../../utils/fake_data.dart';
 import '../../utils/hive.dart';
 import '../../utils/mocktail.dart';
 import '../../utils/riverpod.dart';
@@ -274,6 +278,46 @@ void main() async {
           .getSuggestion('book');
 
       expect(suggestions, isEmpty);
+    });
+
+    test('a page past the offload threshold is read on a worker', () async {
+      final ref = await createRef();
+      addTearDown(ref.dispose);
+      final adapter = DioAdapterMock(ref.read(dioProvider));
+
+      final server = _danbooruServer(searchParserId: 'Danbooru.json');
+      ref.setupTestFor(imageboardRepoProvider(server));
+
+      // The fixture repeated with distinct ids, so the body is large enough to
+      // leave the UI isolate and the de-dup guard keeps every copy.
+      final entries =
+          jsonDecode(getFixture('danbooru/posts.json').readAsStringSync())
+              as List;
+      final repeated = [
+        for (var round = 0; round < 4; round++)
+          for (final entry in entries)
+            {...entry as Map, 'id': (entry['id'] as int) + round * 100000000},
+      ];
+      final body = jsonEncode(repeated);
+      expect(utf8.encode(body).length, greaterThan(kBooruOffloadThreshold));
+
+      when(() => adapter.fetch(any(), any(), any())).thenAnswer(
+        (_) async => ResponseBody.fromString(
+          body,
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        ),
+      );
+
+      final posts = await ref
+          .read(imageboardRepoProvider(server))
+          .getPage(option, 1);
+
+      expect(posts.length, (option.limit - 2) * 4);
+      expect(posts.first.id, 6402984);
+      expect(posts.first.serverId, 'Danbooru');
     });
   });
 }
