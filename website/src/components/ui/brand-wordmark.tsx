@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { useTheme } from '@/context/ThemeContext';
 import { SILK_EASE, SPRING_TACTILE } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +16,21 @@ export const SPECTRUM_COLORS = [
   '#68d0ca', // e - Teal
   '#73bde7', // r - Sky
   '#bf9ff1', // e - Lavender
+];
+
+/** The same hues darkened to at least 3.2:1 against every Day surface. */
+export const SPECTRUM_COLORS_DAY = [
+  '#9a67e9',
+  '#547de9',
+  '#ec3d7a',
+  '#df5537',
+  '#cc6608',
+  '#a17d00',
+  '#4b9329',
+  '#129460',
+  '#2d918b',
+  '#228ac5',
+  '#9a67e9',
 ];
 
 const LETTERS = 'boorusphere'.split('');
@@ -43,10 +59,13 @@ export function BrandWordmark({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const reducedMotion = useReducedMotion();
 
+  const { mode } = useTheme();
   const colors =
     overrideColors && overrideColors.length > 0
       ? overrideColors
-      : SPECTRUM_COLORS;
+      : mode === 'day'
+        ? SPECTRUM_COLORS_DAY
+        : SPECTRUM_COLORS;
 
   return (
     <motion.span

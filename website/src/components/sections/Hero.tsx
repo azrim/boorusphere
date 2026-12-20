@@ -21,7 +21,7 @@ import {
   SPRING_TACTILE,
   useMagnetic,
 } from '@/lib/motion';
-import { BrandWordmark, SPECTRUM_COLORS } from '@/components/ui/brand-wordmark';
+import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { FluidPillButton } from '@/components/ui/fluid-pill-button';
 import { cn } from '@/lib/utils';
 
@@ -128,7 +128,7 @@ export function Hero({ release, onNavigate }: HeroProps) {
         ]
       : dockMode === 'darkness'
         ? [tokens.text, tokens.accentText, tokens.muted]
-        : SPECTRUM_COLORS;
+        : undefined;
 
   const readoutText =
     dockMode === 'palette'
