@@ -14,6 +14,7 @@ import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/empty_state.dart';
 import 'package:boorusphere/utils/http/cloudflare.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -269,7 +270,11 @@ class _WebChallengePageState extends ConsumerState<WebChallengePage> {
           .getPage(const PageOption(limit: 1), 0);
       return true;
     } catch (err) {
-      return !isCloudflareChallenge(err);
+      if (isCloudflareChallenge(err)) return false;
+      // A request that got no answer never reached the check, so it proves
+      // nothing either way; the page stays open for another pass.
+      if (err is DioException && err.response == null) return false;
+      return true;
     }
   }
 
