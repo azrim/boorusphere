@@ -484,7 +484,68 @@ void main() {
         expect(capture.edited?.apiKey, 'key-123');
       },
     );
+
+    testWidgets('stays open when the edit cannot be written', (tester) async {
+      // Leaving before the write settled read as saved, while a failed write
+      // left the old values in the list.
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const preset = Server(
+        id: 'Rule34',
+        homepage: 'https://rule34.xxx',
+        apiAddr: 'https://api.rule34.xxx',
+        searchUrl:
+            'index.php?page=dapi&s=post&q=index&tags={tags}&pid={page-id}&limit={post-limit}&json=1',
+        tagSuggestionUrl: 'autocomplete.php?q={tag-part}',
+        postUrl: 'index.php?page=post&s=view&id={post-id}',
+      );
+      final router = _MockStackRouter();
+      when(router.maybePop).thenAnswer((_) async => true);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            envRepoProvider.overrideWithValue(FakeEnvRepo()),
+            settingsRepoProvider.overrideWithValue(UserSettingsRepo(null)),
+            booruParsersProvider.overrideWithValue([DanbooruJsonParser()]),
+            serverStateProvider.overrideWith(_UnwritableServerState.new),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: StackRouterScope(
+                controller: router,
+                stateHash: 0,
+                child: const ServerEditorPage(server: preset),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // The pinned Save is wired after the first frame.
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, t.save));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      verifyNever(router.maybePop);
+      expect(find.text(t.error.unknown), findsOneWidget);
+    });
   });
+}
+
+/// A server list whose box refuses the write.
+class _UnwritableServerState extends ServerState {
+  @override
+  Iterable<Server> build() => [];
+
+  @override
+  Future<void> edit(Server old, Server updated) async {
+    throw Exception('server box unwritable');
+  }
 }
 
 /// One Danbooru post, which is all the scan needs to recognise an engine.

@@ -11,10 +11,12 @@ import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/app_surfaces.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/block_checkbox_tile.dart';
 import 'package:boorusphere/presentation/widgets/field_decoration.dart';
 import 'package:boorusphere/presentation/widgets/section_label.dart';
 import 'package:boorusphere/presentation/widgets/section_surface.dart';
+import 'package:boorusphere/utils/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -221,7 +223,7 @@ class _ServerEditor extends HookConsumerWidget {
           server: current.value,
           showSaveButton: false,
           saveTrigger: saveTrigger,
-          onSubmitted: (newServer) {
+          onSubmitted: (newServer) async {
             // The address fields live in this page's form, so the details
             // form below can validate itself without ever seeing them.
             if (formKey.currentState?.validate() != true) {
@@ -243,18 +245,28 @@ class _ServerEditor extends HookConsumerWidget {
             }
 
             final serverPod = ref.read(serverStateProvider.notifier);
-            serverPod.edit(
-              server,
-              newServer.copyWith(
-                homepage: normalizeServerAddress(homepage.text),
-                alias: alias.text.trim(),
-                apiAddr: useApiAddr.value
-                    ? normalizeServerAddress(apiAddr.text)
-                    : '',
-              ),
-            );
+            // The page stays until the entry is written: leaving first would
+            // read as saved while a failed write left the old values behind.
+            try {
+              await serverPod.edit(
+                server,
+                newServer.copyWith(
+                  homepage: normalizeServerAddress(homepage.text),
+                  alias: alias.text.trim(),
+                  apiAddr: useApiAddr.value
+                      ? normalizeServerAddress(apiAddr.text)
+                      : '',
+                ),
+              );
+            } catch (e, stack) {
+              mainLog.e('Servers: failed to edit ${server.key}', e, stack);
+              if (!context.mounted) return;
+              showToast(context, context.t.error.unknown);
+              return;
+            }
 
-            context.router.maybePop();
+            if (!context.mounted) return;
+            await context.router.maybePop();
           },
         ),
       ],
