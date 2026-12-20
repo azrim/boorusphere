@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
+import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -28,9 +29,19 @@ class PostPlaceholderImage extends StatelessWidget {
   Widget build(BuildContext context) {
     // The placeholder is drawn full-bleed, so the screen bounds the decode:
     // a booru preview decoded at source resolution costs megabytes for an
-    // image that can never be shown larger than the viewport.
-    final cacheWidth = (context.mqSize.width * context.mqDpr).round();
-    final cacheHeight = (context.mqSize.height * context.mqDpr).round();
+    // image that can never be shown larger than the viewport. Both sides are
+    // given, so they follow the post's ratio inside the screen; a decode asked
+    // for at the screen's ratio would stretch a preview larger than the
+    // screen. No disk size is asked for: the timeline already stored this
+    // preview as served, and a sized disk read would decode it twice more and
+    // store a PNG copy beside it.
+    final screenWidth = context.mqSize.width * context.mqDpr;
+    final screenHeight = context.mqSize.height * context.mqDpr;
+    final ratio = post.aspectRatio;
+    final fitsWidth = ratio >= screenWidth / screenHeight;
+    final cacheWidth = (fitsWidth ? screenWidth : screenHeight * ratio).round();
+    final cacheHeight = (fitsWidth ? screenWidth / ratio : screenHeight)
+        .round();
 
     return CachedNetworkImage(
       key: ValueKey(
@@ -41,8 +52,6 @@ class PostPlaceholderImage extends StatelessWidget {
       fit: BoxFit.contain,
       memCacheWidth: cacheWidth,
       memCacheHeight: cacheHeight,
-      maxWidthDiskCache: cacheWidth,
-      maxHeightDiskCache: cacheHeight,
       imageBuilder: shouldBlur
           ? (context, provider) => ImageFiltered(
               imageFilter: _blurFilter,

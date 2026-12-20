@@ -273,7 +273,9 @@ class DownloadImagePreview extends HookWidget {
   Widget build(BuildContext context) {
     // Decode at the size the thumbnail is drawn at: a booru preview is
     // several megapixels, and a row that keeps the full decode in memory
-    // costs megabytes for a 42 dp square.
+    // costs megabytes for a 42 dp square. The decode is sized from the bytes
+    // as stored; a sized disk read would decode them twice more and store a
+    // PNG copy beside the original.
     final cacheWidth = (size * context.mqDpr).round();
 
     return ClipRRect(
@@ -288,7 +290,6 @@ class DownloadImagePreview extends HookWidget {
         httpHeaders: headers,
         width: size,
         memCacheWidth: cacheWidth,
-        maxWidthDiskCache: cacheWidth,
         fit: BoxFit.cover,
       ),
     );
