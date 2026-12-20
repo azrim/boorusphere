@@ -27,7 +27,15 @@ function readStoredMode(): ThemeMode {
   } catch {
     // Ignore storage access errors.
   }
-  return 'night';
+  return systemMode();
+}
+
+/** A first visit follows the system appearance, as the app does by default. */
+function systemMode(): ThemeMode {
+  return typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-color-scheme: light)').matches
+    ? 'day'
+    : 'night';
 }
 
 function readStoredPalette(): PaletteId {

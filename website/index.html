@@ -199,7 +199,12 @@
     <script>
       (function () {
         try {
-          var mode = localStorage.getItem('boorusphere-mode') || 'night';
+          var mode = localStorage.getItem('boorusphere-mode');
+          if (mode !== 'day' && mode !== 'night' && mode !== 'midnight') {
+            mode = window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'day'
+              : 'night';
+          }
           var lang = localStorage.getItem('boorusphere-lang') || 'en';
           if (lang === 'id' || lang === 'en') {
             document.documentElement.lang = lang;
