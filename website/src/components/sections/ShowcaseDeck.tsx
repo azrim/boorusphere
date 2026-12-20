@@ -432,7 +432,7 @@ export function ShowcaseDeck() {
                         whileTap={{ scale: 0.92 }}
                         transition={SPRING_TACTILE}
                         onClick={() => stepScreen(-1)}
-                        aria-label="Previous screen"
+                        aria-label={t.showcase.previousScreen}
                         className="absolute left-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-high)] text-[var(--text)] shadow-md"
                       >
                         <NavArrowLeft aria-hidden="true" className="h-5 w-5" />
@@ -472,7 +472,7 @@ export function ShowcaseDeck() {
                         whileTap={{ scale: 0.92 }}
                         transition={SPRING_TACTILE}
                         onClick={() => stepScreen(1)}
-                        aria-label="Next screen"
+                        aria-label={t.showcase.nextScreen}
                         className="absolute right-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-high)] text-[var(--text)] shadow-md"
                       >
                         <NavArrowRight aria-hidden="true" className="h-5 w-5" />

@@ -63,6 +63,8 @@ export interface SiteCopy {
     wideAltDark: string;
     wideAltLight: string;
     closeLightbox: string;
+    previousScreen: string;
+    nextScreen: string;
     deckCards: {
       id: string;
       status: string;
@@ -255,7 +257,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       subtitle:
         'Your boorus. One quiet app. An Android image board client with automatic engine scanning, ten curated editor palettes, and local-first privacy.',
       primaryCta: 'Download APK',
-      secondaryCta: 'Explore screens',
+      secondaryCta: 'See the screenshots',
       dockNote: 'try the app tokens live',
       dockClose: 'Reset interactive stage',
       dockModes: [
@@ -297,6 +299,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       wideAltLight:
         'Boorusphere light mode showcase showing the feed grid, navigation drawer, full-screen viewer, and tags sheet',
       closeLightbox: 'Close screen preview',
+      previousScreen: 'Previous screen',
+      nextScreen: 'Next screen',
       deckCards: [
         {
           id: 'feed',
@@ -693,7 +697,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       subtitle:
         'Semua booru kamu. Satu aplikasi tenang. Klien image board Android dengan pemindai engine otomatis, sepuluh palet editor kurasi, dan privasi penuh di perangkat.',
       primaryCta: 'Unduh APK',
-      secondaryCta: 'Lihat layar',
+      secondaryCta: 'Lihat tangkapan layar',
       dockNote: 'coba token aplikasi langsung',
       dockClose: 'Reset panggung interaktif',
       dockModes: [
@@ -735,6 +739,8 @@ export const COPY: Record<Locale, SiteCopy> = {
       wideAltLight:
         'Tampilan mode terang Boorusphere: feed grid, drawer navigasi, viewer layar penuh, dan panel tag',
       closeLightbox: 'Tutup pratinjau layar',
+      previousScreen: 'Layar sebelumnya',
+      nextScreen: 'Layar berikutnya',
       deckCards: [
         {
           id: 'feed',
