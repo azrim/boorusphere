@@ -1,7 +1,7 @@
 export type Locale = 'en' | 'id';
 
 /** The release the bundled install highlights describe. */
-export const HIGHLIGHTS_VERSION = '3.2.1';
+export const HIGHLIGHTS_VERSION = '3.3.0';
 
 export type PastelCardTone =
   | 'lavender'
@@ -538,10 +538,10 @@ export const COPY: Record<Locale, SiteCopy> = {
       highlightsToggleClose: 'Hide release highlights',
       releaseNotesLink: 'Read the release notes on GitHub',
       highlights: [
-        'Downloads run on Android WorkManager with split progress notifications and safer pause/resume handling.',
-        'Haptics acknowledge commits, selections, and lock errors behind a single toggle in Settings.',
-        'Screen-capture blocking defaults to off so screenshots work out of the box while remaining toggleable.',
-        'Unified tap-to-toggle viewer chrome across images and video, plus complete Indonesian and Filipino locales.',
+        'Glass chrome: the search bar floats over the grid as a glass capsule, and the viewer controls are clear lens glass over the artwork.',
+        'Thumbnails carry the rating as a corner tab and the score, format, and size on one readable placard.',
+        'Faster feeds: requests travel over HTTP/2, large pages parse off the UI thread, and the grid places tiles from their known heights.',
+        'Settings filed under a hub of categories, plus a favorites select mode with batch save and undoable removal.',
       ],
       versionCodeTitle: 'Match your APK variant when updating',
       stepsTitle: 'Installing from the APK',
@@ -957,10 +957,10 @@ export const COPY: Record<Locale, SiteCopy> = {
       highlightsToggleClose: 'Sembunyikan catatan rilis',
       releaseNotesLink: 'Baca catatan rilis di GitHub',
       highlights: [
-        'Unduhan memakai Android WorkManager dengan notifikasi progres terpisah serta penanganan jeda dan lanjutkan yang lebih aman.',
-        'Umpan balik haptik untuk aksi pilih, simpan, dan kesalahan kunci lewat satu sakelar di Pengaturan.',
-        'Pemblokiran screenshot kini nonaktif secara bawaan agar tangkapan layar langsung berfungsi, dan tetap bisa diaktifkan di Privasi.',
-        'Kontrol viewer seragam antara gambar dan video, serta terjemahan bahasa Indonesia dan Filipino yang lengkap.',
+        'Chrome kaca: bilah pencarian melayang di atas grid sebagai kapsul kaca, dan kontrol viewer berupa kaca bening di atas gambar.',
+        'Thumbnail menampilkan rating sebagai tab di sudut, serta skor, format, dan ukuran dalam satu plakat yang mudah dibaca.',
+        'Feed lebih cepat: request lewat HTTP/2, halaman besar diurai di luar thread UI, dan grid menata tile dari tinggi yang sudah diketahui.',
+        'Pengaturan dikelompokkan dalam satu hub kategori, serta mode pilih di favorit untuk simpan massal dan hapus yang bisa dibatalkan.',
       ],
       versionCodeTitle: 'Samakan varian APK saat memperbarui',
       stepsTitle: 'Memasang dari APK',
