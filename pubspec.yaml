@@ -133,6 +133,10 @@ flutter:
     - assets/fonts/OFL-Poppins.txt
     - assets/fonts/OFL-NotoSansThai.txt
 
+  # The viewer's lens glass, run as a backdrop filter.
+  shaders:
+    - shaders/media_lens.frag
+
   # One family for the whole app. Static instances are bundled instead of a
   # variable font so the weight a style asks for is the weight that renders.
   fonts:

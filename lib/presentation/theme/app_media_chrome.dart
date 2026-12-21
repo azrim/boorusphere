@@ -17,10 +17,12 @@ const double _kScrimSoftAlpha = 0.38;
 /// is small and has no gradient helping it.
 const double _kPlateAlpha = 0.70;
 
-/// The tint of a frosted glass pane over artwork. The blur softens the image
+/// The tint of a glass pane over artwork. The glass bends or blurs the image
 /// behind it but cannot darken a white page, so the tint alone still has to
-/// hold a light label above 4.5:1 over pure white.
-const double _kGlassAlpha = 0.68;
+/// hold a light label above 4.5:1 over pure white: at this weight it gives
+/// about 5.7:1 before the lens's body shade pulls the white down further,
+/// which is the margin the frosted fallback, without that shade, relies on.
+const double _kGlassAlpha = 0.60;
 
 /// The lit rim along a glass pane's upper edge, and the sheen that falls from
 /// it. Both stay light enough that a label in the pane's middle keeps its

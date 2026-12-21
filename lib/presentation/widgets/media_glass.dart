@@ -1,7 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -20,7 +23,35 @@ const double _kGlassThickness = 8;
 /// an edge catching light rather than a highlight competing with the artwork.
 const double _kGlassLight = 0.3;
 
-/// A pane of frosted glass laid over artwork: the post viewer's bars.
+/// The lens shader's optics, in logical pixels: the band along the edge where
+/// the artwork bends, the deepest the bend reaches at the rim, and the width
+/// of the lit rim. The band never runs deeper than the pane's corner.
+const double _kLensBand = 12;
+const double _kLensBend = 18;
+const double _kLensRimWidth = 1.5;
+
+/// The lens's lit rim: an edge catching light, faint enough that a label
+/// beside it keeps its contrast.
+const double _kLensRimLight = 0.32;
+
+/// The clear material barely lifts the colour it shows: the artwork through
+/// the pane keeps its own colour.
+const double _kLensSaturation = 1.1;
+
+/// How far the lens pulls a bright backdrop down, the dimming the clear
+/// material takes over bright content: dark artwork passes untouched and a
+/// white page loses this much of itself.
+const double _kLensBodyShade = 0.28;
+
+/// A pane of glass laid over artwork: the post viewer's bars.
+///
+/// The bars are the clear glass set over photos and video: no frost and no
+/// blur, the artwork bending along the rim, a lit edge, and bright artwork
+/// pulled down under the tint. Each pane is one backdrop filter running the
+/// lens shader over its own pixels, and the panes under one
+/// [GlassBackdropGroup] share one read of the screen. On a renderer that
+/// cannot run a shader as a filter the pane draws the lightweight frosted
+/// glass instead.
 ///
 /// The pane takes the [AppMediaChrome.glass] tint, dark in every theme, since
 /// what sits on it is the chrome's light foreground. With blur turned off in
@@ -49,6 +80,7 @@ class MediaGlass extends ConsumerWidget {
       rimLow: chrome.glassRimLow,
       sheen: chrome.glassSheen,
       borderRadius: borderRadius,
+      lens: true,
       child: child,
     );
   }
@@ -131,10 +163,11 @@ class GlassOpacity extends InheritedWidget {
       oldWidget.opacity != opacity;
 }
 
-/// The glass itself: the lightweight liquid-glass shader, which blurs and
-/// saturates what is behind it, a [tint] over that, and the shader's own rim
-/// shading and specular light. Panes under one [GlassBackdropGroup] share a
-/// single read of the screen behind them.
+/// The glass itself: the clear lens when [lens] is set, otherwise the
+/// lightweight liquid-glass shader, which blurs and saturates what is behind
+/// it, a [tint] over that, and the shader's own rim shading and specular
+/// light. Panes under one [GlassBackdropGroup] share a single read of the
+/// screen behind them.
 ///
 /// The glass is a layer of its own beneath [child], so the shader never
 /// samples the controls' own layers. With blur turned off the pane is the
@@ -150,10 +183,15 @@ class GlassPane extends StatelessWidget {
     required this.sheen,
     required this.borderRadius,
     this.opacity = 1,
+    this.lens = false,
   });
 
   final Widget child;
   final bool blur;
+
+  /// Whether the pane draws the clear lens, which bends the backdrop along
+  /// the rim, instead of the lightweight frosted glass.
+  final bool lens;
   final Color tint;
   final Color rim;
   final Color rimLow;
@@ -198,6 +236,24 @@ class GlassPane extends StatelessWidget {
       );
     }
 
+    if (lens && ui.ImageFilter.isShaderFilterSupported) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              clipper: _GlassClipper(borderRadius),
+              child: _Lens(
+                tint: tint,
+                radius: borderRadius.topLeft.x,
+                presence: presence,
+              ),
+            ),
+          ),
+          content,
+        ],
+      );
+    }
+
     // The tint is composited as is (clear body), not luminance-matched to the
     // backdrop: the chrome's foreground relies on the tint for its contrast.
     // The shader draws its own rim and specular light, so [rim], [rimLow] and
@@ -226,6 +282,205 @@ class GlassPane extends StatelessWidget {
         content,
       ],
     );
+  }
+}
+
+/// The lens program, loaded once for every pane.
+Future<ui.FragmentProgram>? _lensProgram;
+
+/// The viewer's lens glass: one backdrop filter running the lens shader over
+/// the pane, sharing its group's read of the backdrop. Until the shader has
+/// loaded the pane shows its bare tint.
+class _Lens extends StatefulWidget {
+  const _Lens({
+    required this.tint,
+    required this.radius,
+    required this.presence,
+  });
+
+  final Color tint;
+  final double radius;
+  final double presence;
+
+  @override
+  State<_Lens> createState() => _LensState();
+}
+
+class _LensState extends State<_Lens> {
+  ui.FragmentProgram? _program;
+
+  @override
+  void initState() {
+    super.initState();
+    final load = _lensProgram ??= ui.FragmentProgram.fromAsset(
+      'shaders/media_lens.frag',
+    );
+    load.then((program) {
+      if (mounted) setState(() => _program = program);
+    }, onError: (Object _) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final program = _program;
+    if (program == null) {
+      return ColoredBox(
+        color: widget.tint.withValues(alpha: widget.tint.a * widget.presence),
+      );
+    }
+    return _LensFilter(
+      program: program,
+      tint: widget.tint,
+      radius: widget.radius,
+      presence: widget.presence,
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      backdropKey: GlassBackdropGroup.keyOf(context),
+    );
+  }
+}
+
+class _LensFilter extends LeafRenderObjectWidget {
+  const _LensFilter({
+    required this.program,
+    required this.tint,
+    required this.radius,
+    required this.presence,
+    required this.devicePixelRatio,
+    required this.backdropKey,
+  });
+
+  final ui.FragmentProgram program;
+  final Color tint;
+  final double radius;
+  final double presence;
+  final double devicePixelRatio;
+  final BackdropKey? backdropKey;
+
+  @override
+  _RenderLensFilter createRenderObject(BuildContext context) =>
+      _RenderLensFilter(program.fragmentShader())
+        ..tint = tint
+        ..radius = radius
+        ..presence = presence
+        ..devicePixelRatio = devicePixelRatio
+        ..backdropKey = backdropKey;
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLensFilter renderObject,
+  ) {
+    renderObject
+      ..tint = tint
+      ..radius = radius
+      ..presence = presence
+      ..devicePixelRatio = devicePixelRatio
+      ..backdropKey = backdropKey;
+  }
+}
+
+class _RenderLensFilter extends RenderBox {
+  _RenderLensFilter(this._shader);
+
+  final ui.FragmentShader _shader;
+  final LayerHandle<BackdropFilterLayer> _layer =
+      LayerHandle<BackdropFilterLayer>();
+
+  Color _tint = const Color(0x00000000);
+  set tint(Color value) {
+    if (value == _tint) return;
+    _tint = value;
+    markNeedsPaint();
+  }
+
+  double _radius = 0;
+  set radius(double value) {
+    if (value == _radius) return;
+    _radius = value;
+    markNeedsPaint();
+  }
+
+  double _presence = 1;
+  set presence(double value) {
+    if (value == _presence) return;
+    _presence = value;
+    markNeedsPaint();
+  }
+
+  double _devicePixelRatio = 1;
+  set devicePixelRatio(double value) {
+    if (value == _devicePixelRatio) return;
+    _devicePixelRatio = value;
+    markNeedsPaint();
+  }
+
+  BackdropKey? _backdropKey;
+  set backdropKey(BackdropKey? value) {
+    if (value == _backdropKey) return;
+    _backdropKey = value;
+    markNeedsPaint();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_presence <= 0) {
+      _layer.layer = null;
+      return;
+    }
+    // The shader works in the backdrop's pixels, which start at the screen's
+    // origin: the pane's place there is read on every paint, so a pane that
+    // slides in keeps its bend on its own edge.
+    final dpr = _devicePixelRatio;
+    final origin = localToGlobal(Offset.zero) * dpr;
+    final width = size.width * dpr;
+    final height = size.height * dpr;
+    final radius = _radius * dpr;
+    final shortSide = size.shortestSide * dpr;
+    final cornerRadius = radius < shortSide / 2 ? radius : shortSide / 2;
+    final band = _kLensBand * dpr;
+
+    var i = 0;
+    void put(double value) => _shader.setFloat(i++, value);
+    put(0);
+    put(0);
+    put(origin.dx);
+    put(origin.dy);
+    put(width);
+    put(height);
+    put(cornerRadius);
+    put(band < cornerRadius ? band : cornerRadius);
+    put(_kLensBend * dpr);
+    put(_tint.r);
+    put(_tint.g);
+    put(_tint.b);
+    put(_tint.a);
+    put(_kLensSaturation);
+    put(_kLensBodyShade);
+    put(_kLensRimLight);
+    put(_kLensRimWidth * dpr);
+    put(_presence.clamp(0.0, 1.0));
+
+    final layer = _layer.layer ??= BackdropFilterLayer();
+    layer
+      ..filter = ui.ImageFilter.shader(_shader)
+      ..backdropKey = _backdropKey;
+    context.pushLayer(layer, (context, offset) {}, offset);
+  }
+
+  @override
+  void dispose() {
+    _layer.layer = null;
+    _shader.dispose();
+    super.dispose();
   }
 }
 
