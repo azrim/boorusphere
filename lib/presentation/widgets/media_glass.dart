@@ -59,6 +59,14 @@ class MediaGlass extends ConsumerWidget {
 /// that the colour behind still shows through.
 const double _kSurfaceGlassAlpha = 0.76;
 
+/// The [SurfaceGlass.opacity] below which a pane drops its frost and keeps
+/// only its thinned tint and rim. Thinned that far, the frost is too faint to
+/// read, while its blur would still cost a pass of its own every frame: the
+/// blur scales with the pane's presence, so it no longer matches the full
+/// panes' blur it could otherwise share, and a blur that small runs at full
+/// resolution.
+const double _kSurfaceFrostMinOpacity = 0.5;
+
 /// A pane of frosted glass in the page's own tone: the app's chrome that
 /// floats over the grid (the search bar, the post menu).
 ///
@@ -79,7 +87,8 @@ class SurfaceGlass extends ConsumerWidget {
   final Widget child;
   final BorderRadius borderRadius;
 
-  /// See [GlassPane.opacity].
+  /// See [GlassPane.opacity]. Below [_kSurfaceFrostMinOpacity] the pane
+  /// keeps its tint and rim but no frost.
   final double opacity;
 
   @override
@@ -88,7 +97,7 @@ class SurfaceGlass extends ConsumerWidget {
     final dark = scheme.brightness == Brightness.dark;
     final blur = ref.watch(uiSettingStateProvider.select((ui) => ui.blur));
     return GlassPane(
-      blur: blur,
+      blur: blur && opacity >= _kSurfaceFrostMinOpacity,
       tint: blur
           ? scheme.surface.withValues(alpha: _kSurfaceGlassAlpha)
           : scheme.surface,

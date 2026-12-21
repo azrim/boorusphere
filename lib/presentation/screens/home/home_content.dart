@@ -43,6 +43,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassBackdropGroup;
 
 class HomeContent extends HookConsumerWidget {
   const HomeContent({super.key});
@@ -406,276 +408,287 @@ class HomeContent extends HookConsumerWidget {
 
     if (servers.isEmpty) return const FirstRunView();
 
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        // Under the open search panel the grid is not visible, so it must not
-        // be reachable either: TalkBack would read and activate cards the
-        // reader cannot see.
-        ExcludeSemantics(
-          excluding: searchBar.isOpen,
-          child: RefreshIndicator(
-            onRefresh: ref.read(pageStateProvider.notifier).load,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              controller: scrollController,
-              slivers: [
-                if (!isNewSearch)
-                  SliverSafeArea(
-                    sliver: SliverPadding(
-                      padding: const EdgeInsets.all(DesignTokens.spacingMd),
-                      sliver: Timeline(posts: filteredPosts),
+    // The chrome floating over the grid (the search bar, the page pill,
+    // back to top) reads the grid once for all its panes, and panes with the
+    // same blur share the one blurred copy.
+    return GlassBackdropGroup(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Under the open search panel the grid is not visible, so it must not
+          // be reachable either: TalkBack would read and activate cards the
+          // reader cannot see.
+          ExcludeSemantics(
+            excluding: searchBar.isOpen,
+            child: RefreshIndicator(
+              onRefresh: ref.read(pageStateProvider.notifier).load,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                controller: scrollController,
+                slivers: [
+                  if (!isNewSearch)
+                    SliverSafeArea(
+                      sliver: SliverPadding(
+                        padding: const EdgeInsets.all(DesignTokens.spacingMd),
+                        sliver: Timeline(posts: filteredPosts),
+                      ),
                     ),
-                  ),
-                if (!isNewSearch && feedMode == FeedMode.infinite)
-                  SliverToBoxAdapter(
-                    child: _InfiniteFooter(
-                      loading: isLoading,
-                      hasPosts: hasVisiblePosts,
-                      hasNext: data.hasNext,
-                      limitReached: data.limitReached,
+                  if (!isNewSearch && feedMode == FeedMode.infinite)
+                    SliverToBoxAdapter(
+                      child: _InfiniteFooter(
+                        loading: isLoading,
+                        hasPosts: hasVisiblePosts,
+                        hasNext: data.hasNext,
+                        limitReached: data.limitReached,
+                      ),
                     ),
-                  ),
-                if (!isNewSearch)
-                  SliverPadding(
-                    padding: EdgeInsets.only(
-                      bottom: barHeight + DesignTokens.spacingLg,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: allHidden
-                          ? _NothingVisible(
-                              filtering: filtering,
-                              onShowAll: () {
-                                final settings = ref.read(
-                                  contentSettingStateProvider.notifier,
-                                );
-                                unawaited(settings.setHideFavorited(false));
-                                unawaited(settings.setHideDownloaded(false));
-                              },
-                              onManageBlocked: () => unawaited(
-                                context.router.push(const TagsBlockerRoute()),
+                  if (!isNewSearch)
+                    SliverPadding(
+                      padding: EdgeInsets.only(
+                        bottom: barHeight + DesignTokens.spacingLg,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: allHidden
+                            ? _NothingVisible(
+                                filtering: filtering,
+                                onShowAll: () {
+                                  final settings = ref.read(
+                                    contentSettingStateProvider.notifier,
+                                  );
+                                  unawaited(settings.setHideFavorited(false));
+                                  unawaited(settings.setHideDownloaded(false));
+                                },
+                                onManageBlocked: () => unawaited(
+                                  context.router.push(const TagsBlockerRoute()),
+                                ),
+                              )
+                            // One operation, one progress signal: a step with the
+                            // grid on screen is already reported by the paging
+                            // pill, so only a load with nothing to show gets the
+                            // placeholder grid.
+                            : HomeStatus(
+                                skeletonWhenLoading: data.posts.isEmpty,
                               ),
-                            )
-                          // One operation, one progress signal: a step with the
-                          // grid on screen is already reported by the paging
-                          // pill, so only a load with nothing to show gets the
-                          // placeholder grid.
-                          : HomeStatus(skeletonWhenLoading: data.posts.isEmpty),
+                      ),
+                    )
+                  else
+                    // A new search has no grid yet; its placeholder keeps the
+                    // grid's own top inset, below the status bar.
+                    const SliverFillRemaining(
+                      child: SafeArea(bottom: false, child: HomeStatus()),
                     ),
-                  )
-                else
-                  // A new search has no grid yet; its placeholder keeps the
-                  // grid's own top inset, below the status bar.
-                  const SliverFillRemaining(
-                    child: SafeArea(bottom: false, child: HomeStatus()),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        const _EdgeShadow(),
-        // Selection mode owns the bottom of the screen: the bar would only be
-        // covered by the action bar while staying reachable for TalkBack. The
-        // swap is a handover, not a cut, because the action bar takes exactly
-        // the place the bar held.
-        Positioned.fill(
-          child: AnimatedSwitcher(
-            duration: context.motionFadeDuration(AppMotion.durationMicro),
-            switchInCurve: AppMotion.curveEnter,
-            switchOutCurve: AppMotion.curveExit,
-            transitionBuilder: _handoverTransition,
-            child: hasSelection
-                ? const SizedBox.shrink(key: ValueKey('search-hidden'))
-                : const SearchScreen(key: ValueKey('search')),
+          const _EdgeShadow(),
+          // Selection mode owns the bottom of the screen: the bar would only be
+          // covered by the action bar while staying reachable for TalkBack. The
+          // swap is a handover, not a cut, because the action bar takes exactly
+          // the place the bar held.
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: context.motionFadeDuration(AppMotion.durationMicro),
+              switchInCurve: AppMotion.curveEnter,
+              switchOutCurve: AppMotion.curveExit,
+              transitionBuilder: _handoverTransition,
+              child: hasSelection
+                  ? const SizedBox.shrink(key: ValueKey('search-hidden'))
+                  : const SearchScreen(key: ValueKey('search')),
+            ),
           ),
-        ),
-        ValueListenableBuilder<bool>(
-          valueListenable: canBackToTop,
-          builder: (context, canBack, child) {
-            final visible =
-                canBack && !hasSelection && !searchBar.isOpen && !showHint;
-            return Positioned(
-              right: DesignTokens.spacingMd,
-              bottom: barHeight + DesignTokens.spacingSm,
-              child: ChromeVisibility(
-                visible: visible,
-                direction: ChromeHidingDirection.toBottom,
-                scale: true,
-                travelFraction: 0.25,
-                glass: true,
-                child: child!,
-              ),
-            );
-          },
-          child: _BackToTopButton(
-            onTap: () {
-              if (context.reducedMotion) {
-                scrollController.jumpTo(0);
-                return;
-              }
-              unawaited(
-                scrollController.animateTo(
-                  0,
-                  duration: AppMotion.durationLong,
-                  curve: AppMotion.curveEnter,
+          ValueListenableBuilder<bool>(
+            valueListenable: canBackToTop,
+            builder: (context, canBack, child) {
+              final visible =
+                  canBack && !hasSelection && !searchBar.isOpen && !showHint;
+              return Positioned(
+                right: DesignTokens.spacingMd,
+                bottom: barHeight + DesignTokens.spacingSm,
+                child: ChromeVisibility(
+                  visible: visible,
+                  direction: ChromeHidingDirection.toBottom,
+                  scale: true,
+                  travelFraction: 0.25,
+                  glass: true,
+                  child: child!,
                 ),
               );
             },
+            child: _BackToTopButton(
+              onTap: () {
+                if (context.reducedMotion) {
+                  scrollController.jumpTo(0);
+                  return;
+                }
+                unawaited(
+                  scrollController.animateTo(
+                    0,
+                    duration: AppMotion.durationLong,
+                    curve: AppMotion.curveEnter,
+                  ),
+                );
+              },
+            ),
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: barHeight + DesignTokens.spacingSm,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // The hint sits above the pill rather than in its slot, so
-              // paging stays reachable while the hint is on screen. The slot
-              // is dropped for good once the hint has been read: a hidden
-              // ChromeVisibility still occupies its height.
-              if (!hintSeen.value) ...[
-                ChromeVisibility(
-                  visible: showHint,
-                  direction: ChromeHidingDirection.toBottom,
-                  scale: true,
-                  travelFraction: 0.35,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: DesignTokens.spacingMd,
-                      ),
-                      child: _LongPressHint(
-                        onDismiss: () {
-                          hintSeen.value = true;
-                          unawaited(
-                            settingsRepo.put(Setting.uiLongPressHintSeen, true),
-                          );
-                        },
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: barHeight + DesignTokens.spacingSm,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The hint sits above the pill rather than in its slot, so
+                // paging stays reachable while the hint is on screen. The slot
+                // is dropped for good once the hint has been read: a hidden
+                // ChromeVisibility still occupies its height.
+                if (!hintSeen.value) ...[
+                  ChromeVisibility(
+                    visible: showHint,
+                    direction: ChromeHidingDirection.toBottom,
+                    scale: true,
+                    travelFraction: 0.35,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: DesignTokens.spacingMd,
+                        ),
+                        child: _LongPressHint(
+                          onDismiss: () {
+                            hintSeen.value = true;
+                            unawaited(
+                              settingsRepo.put(
+                                Setting.uiLongPressHintSeen,
+                                true,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: DesignTokens.spacingSm),
-              ],
-              ChromeVisibility(
-                visible: showPagination,
-                direction: ChromeHidingDirection.toBottom,
-                travelFraction: 0.3,
-                glass: true,
-                child: Center(
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: isScrolling,
-                    builder: (context, scrolling, _) =>
-                        TweenAnimationBuilder<double>(
-                          tween: Tween(end: scrolling ? 0.3 : 1),
-                          duration: context.motionFadeDuration(
-                            AppMotion.durationMicro,
-                          ),
-                          curve: AppMotion.curveEnter,
-                          builder: (context, opacity, _) => _PaginationPill(
-                            opacity: opacity,
-                            pageIndex: data.pageIndex,
-                            hasPrev: data.hasPrev,
-                            hasNext: data.hasNext,
-                            loading: isLoading,
-                            onPrev: () => unawaited(
-                              ref.read(pageStateProvider.notifier).prevPage(),
+                  const SizedBox(height: DesignTokens.spacingSm),
+                ],
+                ChromeVisibility(
+                  visible: showPagination,
+                  direction: ChromeHidingDirection.toBottom,
+                  travelFraction: 0.3,
+                  glass: true,
+                  child: Center(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: isScrolling,
+                      builder: (context, scrolling, _) =>
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(end: scrolling ? 0.3 : 1),
+                            duration: context.motionFadeDuration(
+                              AppMotion.durationMicro,
                             ),
-                            onNext: () => unawaited(
-                              ref.read(pageStateProvider.notifier).nextPage(),
+                            curve: AppMotion.curveEnter,
+                            builder: (context, opacity, _) => _PaginationPill(
+                              opacity: opacity,
+                              pageIndex: data.pageIndex,
+                              hasPrev: data.hasPrev,
+                              hasNext: data.hasNext,
+                              loading: isLoading,
+                              onPrev: () => unawaited(
+                                ref.read(pageStateProvider.notifier).prevPage(),
+                              ),
+                              onNext: () => unawaited(
+                                ref.read(pageStateProvider.notifier).nextPage(),
+                              ),
                             ),
                           ),
-                        ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        // Selection action bar
-        Positioned(
-          bottom:
-              MediaQuery.viewPaddingOf(context).bottom + DesignTokens.spacingMd,
-          left: DesignTokens.spacingMd,
-          right: DesignTokens.spacingMd,
-          child: AnimatedSwitcher(
-            duration: context.motionFadeDuration(AppMotion.durationMicro),
-            switchInCurve: AppMotion.curveEnter,
-            switchOutCurve: AppMotion.curveExit,
-            transitionBuilder: _handoverTransition,
-            child: hasSelection
-                ? _SelectionActionBar(
-                    key: const ValueKey('selection'),
-                    selectedCount: selectedCount,
-                    progress: downloadProgress,
-                    onDownload: () {
-                      final selection = ref.read(postSelectionProvider);
-                      unawaited(
-                        runBatchDownload(
-                          context,
-                          ref,
-                          posts: filteredPosts
-                              .where((post) => selection.contains(post.id))
-                              .toList(),
-                          progress: downloadProgress,
-                        ),
-                      );
-                    },
-                    onFavorite: () async {
-                      // Batch favorite: add selected posts to favorites. Only the
-                      // ones that were not already saved are undoable, so Undo
-                      // never removes something the user saved earlier.
-                      final selection = ref.read(postSelectionProvider);
-                      final favorites = ref.read(
-                        favoritePostStateProvider.notifier,
-                      );
-                      final selectedPosts = filteredPosts
-                          .where((post) => selection.contains(post.id))
-                          .toList();
-                      final added = selectedPosts
-                          .where((post) => !favorites.isFavorite(post))
-                          .toList();
-                      for (final post in added) {
-                        await favorites.save(post);
-                      }
-                      if (context.mounted) {
-                        showToast(
-                          context,
-                          context.t.batch.favorited(n: added.length),
-                          // The batch is one action, so its undo gets the same
-                          // bounded window as every other destructive result. The
-                          // toast outlives this page, but not the moment it
-                          // belongs to.
-                          duration: added.isEmpty
-                              ? DesignTokens.durationSnackbar
-                              : DesignTokens.durationUndo,
-                          actionLabel: added.isEmpty ? null : context.t.undo,
-                          // The toast lives in the root messenger, so it survives
-                          // this page being popped. Undo therefore has to use the
-                          // keepAlive notifier captured above instead of this
-                          // widget's ref, which is disposed with the page.
-                          onAction: added.isEmpty
-                              ? null
-                              : () {
-                                  for (final post in added) {
-                                    favorites.remove(post);
-                                  }
-                                },
+          // Selection action bar
+          Positioned(
+            bottom:
+                MediaQuery.viewPaddingOf(context).bottom +
+                DesignTokens.spacingMd,
+            left: DesignTokens.spacingMd,
+            right: DesignTokens.spacingMd,
+            child: AnimatedSwitcher(
+              duration: context.motionFadeDuration(AppMotion.durationMicro),
+              switchInCurve: AppMotion.curveEnter,
+              switchOutCurve: AppMotion.curveExit,
+              transitionBuilder: _handoverTransition,
+              child: hasSelection
+                  ? _SelectionActionBar(
+                      key: const ValueKey('selection'),
+                      selectedCount: selectedCount,
+                      progress: downloadProgress,
+                      onDownload: () {
+                        final selection = ref.read(postSelectionProvider);
+                        unawaited(
+                          runBatchDownload(
+                            context,
+                            ref,
+                            posts: filteredPosts
+                                .where((post) => selection.contains(post.id))
+                                .toList(),
+                            progress: downloadProgress,
+                          ),
                         );
-                      }
-                      if (context.mounted) {
+                      },
+                      onFavorite: () async {
+                        // Batch favorite: add selected posts to favorites. Only the
+                        // ones that were not already saved are undoable, so Undo
+                        // never removes something the user saved earlier.
+                        final selection = ref.read(postSelectionProvider);
+                        final favorites = ref.read(
+                          favoritePostStateProvider.notifier,
+                        );
+                        final selectedPosts = filteredPosts
+                            .where((post) => selection.contains(post.id))
+                            .toList();
+                        final added = selectedPosts
+                            .where((post) => !favorites.isFavorite(post))
+                            .toList();
+                        for (final post in added) {
+                          await favorites.save(post);
+                        }
+                        if (context.mounted) {
+                          showToast(
+                            context,
+                            context.t.batch.favorited(n: added.length),
+                            // The batch is one action, so its undo gets the same
+                            // bounded window as every other destructive result. The
+                            // toast outlives this page, but not the moment it
+                            // belongs to.
+                            duration: added.isEmpty
+                                ? DesignTokens.durationSnackbar
+                                : DesignTokens.durationUndo,
+                            actionLabel: added.isEmpty ? null : context.t.undo,
+                            // The toast lives in the root messenger, so it survives
+                            // this page being popped. Undo therefore has to use the
+                            // keepAlive notifier captured above instead of this
+                            // widget's ref, which is disposed with the page.
+                            onAction: added.isEmpty
+                                ? null
+                                : () {
+                                    for (final post in added) {
+                                      favorites.remove(post);
+                                    }
+                                  },
+                          );
+                        }
+                        if (context.mounted) {
+                          ref.read(postSelectionProvider.notifier).clear();
+                        }
+                      },
+                      onClear: () {
                         ref.read(postSelectionProvider.notifier).clear();
-                      }
-                    },
-                    onClear: () {
-                      ref.read(postSelectionProvider.notifier).clear();
-                    },
-                  )
-                : const SizedBox.shrink(key: ValueKey('selection-hidden')),
+                      },
+                    )
+                  : const SizedBox.shrink(key: ValueKey('selection-hidden')),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
