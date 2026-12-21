@@ -180,8 +180,20 @@ class Timeline extends ConsumerWidget {
     // boundary wrappers: the masonry render object ignores keep-alives and
     // every item is already wrapped in a RepaintBoundary below, so the
     // wrappers are pure overhead. (`count` exposes neither flag.)
+    //
+    // A sliver layout builder runs again whenever its constraints change, and
+    // the scroll offset is one of them, so it runs on every frame of a
+    // scroll. The grid depends on the cross-axis extent alone: the grid built
+    // for an extent is handed back as the same widget until the extent
+    // changes, so a scroll frame neither rebuilds the grid nor relays out
+    // every visible tile.
+    double? builtExtent;
+    Widget? builtGrid;
     return SliverLayoutBuilder(
       builder: (context, constraints) {
+        final extent = constraints.crossAxisExtent;
+        if (builtGrid != null && extent == builtExtent) return builtGrid!;
+        builtExtent = extent;
         // Columns, tile width and decode size all come from the extent this
         // sliver is actually handed, which already excludes the caller's grid
         // padding. Counting columns from the screen width instead made the
@@ -201,7 +213,7 @@ class Timeline extends ConsumerWidget {
         // Unkeyed, so a change in the column count (the grid button, a
         // rotation) re-places the tiles in the new columns and keeps the
         // first visible one where it was, instead of starting a new grid.
-        return SliverMasonryGrid(
+        return builtGrid = SliverMasonryGrid(
           gridDelegate: SliverSimpleGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
           ),
