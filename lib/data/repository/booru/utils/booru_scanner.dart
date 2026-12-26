@@ -11,7 +11,7 @@ import 'package:boorusphere/utils/logger.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_smart_retry/dio_smart_retry.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:logging/logging.dart';
 
@@ -143,12 +143,7 @@ class BooruScanner {
     required BooruParser parser,
     required _ScanType type,
   }) async {
-    final loadQuery = switch (type) {
-      _ScanType.post => parser.postUrl,
-      _ScanType.search => parser.searchQuery,
-      _ScanType.suggestion => parser.suggestionQuery,
-    };
-
+    final loadQuery = _query(parser, type);
     if (loadQuery.isEmpty || _cancelToken.isCancelled) {
       return _ScanResult.empty;
     }
@@ -294,12 +289,18 @@ class BooruScanner {
     }
   }
 
-  Stream<_ScanResult> _performScans(
+  String _query(BooruParser parser, _ScanType type) => switch (type) {
+    _ScanType.post => parser.postUrl,
+    _ScanType.search => parser.searchQuery,
+    _ScanType.suggestion => parser.suggestionQuery,
+  };
+
+  Future<_ScanResult> _performScans(
     String host, {
     required Server server,
     required _ScanType type,
     String preferEngine = '',
-  }) async* {
+  }) async {
     /// Where a candidate belongs in the ordering [results] are picked from.
     ///
     /// The post pass asks every engine's page route against one host, and a
@@ -318,36 +319,54 @@ class BooruScanner {
       return parserId.fileNameNoExt == preferEngine ? 0 : 1;
     }
 
-    final results = <_ScanResult>[];
-    final requests = parsers.mapIndexed((i, parser) async {
-      if (i > 0) {
-        await Future.delayed(Duration(milliseconds: i * 100));
-      }
-      return _scan(server, host: host, parser: parser, type: type);
-    });
-
-    await for (final result in Future.wait(requests).asStream()) {
-      for (final scanResult in result) {
-        if (scanResult != _ScanResult.empty) {
-          results.add(scanResult);
-        }
-
-        yield _ScanResult.empty;
-      }
+    int rank(String a, String b) {
+      final engine = engineRank(a).compareTo(engineRank(b));
+      return engine != 0 ? engine : a.fileExt.compareTo(b.fileExt);
     }
 
-    results.sort((a, b) {
-      // A parser that read its own probe keeps query and reader from the
-      // same engine; a fallback result pairs one engine's query with
-      // another's reader, and letting that win is what put a label on the
-      // notice the probe could not stand behind.
-      final byMatch = (a.matched ? 0 : 1).compareTo(b.matched ? 0 : 1);
-      if (byMatch != 0) return byMatch;
-      final byEngine = engineRank(a.parserId).compareTo(engineRank(b.parserId));
-      return byEngine != 0
-          ? byEngine
-          : a.parserId.fileExt.compareTo(b.parserId.fileExt);
-    });
+    // Stable ties follow parser registration order. A direct match beats
+    // every fallback, but higher-priority requests in flight still get a vote.
+    final candidates = parsers
+        .where((p) => _query(p, type).isNotEmpty)
+        .toList();
+    mergeSort(candidates, compare: (a, b) => rank(a.id, b.id));
+    final token = _cancelToken;
+    final done = Completer<void>();
+    void finish() {
+      if (!done.isCompleted) done.complete();
+    }
+
+    unawaited(token.whenCancel.then((_) => finish()));
+    final results = await Future.wait(
+      candidates.mapIndexed((i, parser) async {
+        if (i > 0) {
+          final start = Completer<void>();
+          final timer = Timer(Duration(milliseconds: i * 100), start.complete);
+          try {
+            await Future.any([start.future, done.future]);
+          } finally {
+            timer.cancel();
+          }
+        }
+        if (done.isCompleted || token.isCancelled) return _ScanResult.empty;
+        final result = await _scan(
+          server,
+          host: host,
+          parser: parser,
+          type: type,
+        );
+        if (result.matched) finish();
+        return result;
+      }),
+    );
+    if (token.isCancelled) throw token.cancelError!;
+    mergeSort(
+      results,
+      compare: (a, b) {
+        if (a.matched != b.matched) return a.matched ? -1 : 1;
+        return rank(a.parserId, b.parserId);
+      },
+    );
     final firstFound = results.firstWhere(
       (it) => it.query.isNotEmpty && it.parserId.isNotEmpty,
       orElse: () =>
@@ -361,7 +380,7 @@ class BooruScanner {
     }
 
     _uilog();
-    yield firstFound;
+    return firstFound;
   }
 
   Future<Server> scan(Server server) async {
@@ -372,6 +391,8 @@ class BooruScanner {
       apiAddr: server.apiAddr.isEmpty ? '' : api,
     );
 
+    _cancelToken.cancel();
+    final token = _cancelToken = CancelToken();
     _isScanning.value = true;
     _observedFailure = ScanFailureReason.none;
     _failureReason.value = ScanFailureReason.none;
@@ -379,25 +400,21 @@ class BooruScanner {
 
     try {
       _uilog('Scanning search query...');
-      _cancelToken = CancelToken();
-      final search = _performScans(api, server: data, type: _ScanType.search);
-      await for (var ev in search) {
-        if (ev == _ScanResult.empty && isScanning.value) {
-          continue;
-        }
-
-        data = data.copyWith(
-          searchParserId: ev.parserId,
-          searchUrl: ev.query,
-          apiAddr: ev.origin,
-        );
-      }
+      final search = await _performScans(
+        api,
+        server: data,
+        type: _ScanType.search,
+      );
+      data = data.copyWith(
+        searchParserId: search.parserId,
+        searchUrl: search.query,
+        apiAddr: search.origin,
+      );
 
       if (data.searchParserId.isEmpty) {
         _failureReason.value = _observedFailure == ScanFailureReason.none
             ? ScanFailureReason.noEngine
             : _observedFailure;
-        _isScanning.value = false;
         return data.copyWith(
           apiAddr: data.apiAddr == data.homepage ? '' : data.apiAddr,
           id: data.id.isEmpty ? home.toUri().host : data.id,
@@ -405,57 +422,37 @@ class BooruScanner {
       }
 
       _uilog('Scanning suggestion query...');
-      final suggestion = _performScans(
+      final engine = data.searchParserId.fileNameNoExt;
+      final suggestion = await _performScans(
         api,
         server: data,
         type: _ScanType.suggestion,
+        preferEngine: engine,
       );
-      await for (var ev in suggestion) {
-        if (ev == _ScanResult.empty && isScanning.value) {
-          continue;
+      // Suggestions share the search endpoint and cannot follow a redirect
+      // to a different origin without breaking search.
+      if (suggestion.parserId.isNotEmpty) {
+        if (suggestion.origin != data.apiAddr) {
+          _uilog(
+            'suggestion host ${suggestion.origin} differs from the api address',
+          );
+        } else {
+          data = data.copyWith(
+            suggestionParserId: suggestion.parserId,
+            tagSuggestionUrl: suggestion.query,
+          );
         }
-
-        // The suggestion pass is asked against the address the search pass
-        // proved, so all it gets to decide is which parser reads the
-        // completion answer. Its origin is written nowhere: `apiAddr` serves
-        // search as well, so a tag endpoint that redirects out of the api host
-        // would move every post request to a server that never proved it
-        // answers them. A route that only exists on such a foreign host is not
-        // representable in this model at all, so it is dropped instead of half
-        // configured — suggestions stay off while the search that works stays.
-        if (ev.parserId.isEmpty) continue;
-        if (ev.origin != data.apiAddr) {
-          _uilog('suggestion host ${ev.origin} differs from the api address');
-          continue;
-        }
-
-        data = data.copyWith(
-          suggestionParserId: ev.parserId,
-          tagSuggestionUrl: ev.query,
-        );
       }
 
       _uilog('Scanning web post query...');
-      final post = _performScans(
+      final post = await _performScans(
         home,
         server: data,
         type: _ScanType.post,
-        preferEngine: data.searchParserId.fileNameNoExt,
+        preferEngine: engine,
       );
-      await for (var ev in post) {
-        if (ev == _ScanResult.empty && isScanning.value) {
-          continue;
-        }
-
-        // The post pass writes two things the user typed, so an answer that
-        // found nothing must not write them at all: an empty post page makes
-        // every post link resolve to the site root without an error anywhere,
-        // and the probe host is not the homepage of a site that redirected.
-        if (ev.parserId.isEmpty) {
-          continue;
-        }
-
-        data = data.copyWith(postUrl: ev.query, homepage: ev.origin);
+      if (post.parserId.isNotEmpty) {
+        data = data.copyWith(postUrl: post.query, homepage: post.origin);
       }
 
       // The probe is Scan mode's only way to learn the post address, and a
@@ -473,14 +470,12 @@ class BooruScanner {
         }
       }
 
-      _isScanning.value = false;
       return data.copyWith(
         apiAddr: data.apiAddr == data.homepage ? '' : data.apiAddr,
         id: data.id.isEmpty ? home.toUri().host : data.id,
       );
-    } catch (e) {
-      _isScanning.value = false;
-      rethrow;
+    } finally {
+      if (identical(_cancelToken, token)) _isScanning.value = false;
     }
   }
 

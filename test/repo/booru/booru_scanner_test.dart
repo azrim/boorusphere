@@ -50,6 +50,35 @@ void main() async {
 
     tearDownAll(ref.dispose);
 
+    test('direct search match skips pending lower-ranked probes', () async {
+      final adapter = _RecordingAdapter(_danbooruOnePost);
+      final scanner = BooruScanner(
+        parsers: [const NoParser(), DanbooruJsonParser(), GelbooruXmlParser()],
+        client: Dio()..httpClientAdapter = adapter,
+      );
+      final result = await scanner.scan(
+        const Server(homepage: 'https://board.test'),
+      );
+      expect(result.searchParserId, DanbooruJsonParser().id);
+      expect(
+        scanner.logs.value.where((it) => it.contains('checking search::')),
+        hasLength(1),
+      );
+    });
+
+    test('stopping a scan cancels queued probes', () async {
+      final adapter = _RecordingAdapter('[]');
+      final scanner = BooruScanner(
+        parsers: parsers,
+        client: Dio()..httpClientAdapter = adapter,
+      );
+      final result = scanner.scan(const Server(homepage: 'https://board.test'));
+      await scanner.stop();
+      await expectLater(result, throwsA(isA<DioException>()));
+      expect(scanner.isScanning.value, isFalse);
+      expect(adapter.requests.length, lessThanOrEqualTo(1));
+    });
+
     test('Danbooru', () async {
       const host = 'https://danbooru.test';
       adapter
