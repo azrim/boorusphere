@@ -36,6 +36,7 @@ class SearchBarController extends ChangeNotifier {
 
   Timer? _textTimer;
   bool _open = false;
+  late String _lastText = initial;
 
   bool get isOpen => _open;
   String get value => textEditingController.value.text;
@@ -53,8 +54,9 @@ class SearchBarController extends ChangeNotifier {
   /// character.
   static const _debounce = Duration(milliseconds: 300);
 
-  _fetch() {
-    if (!isOpen) return;
+  void _fetch() {
+    if (!isOpen || _lastText == value) return;
+    _lastText = value;
     _textTimer?.cancel();
     if (value.trim().isEmpty) {
       ref.read(suggestionStateProvider.notifier).get('');
@@ -137,6 +139,8 @@ class SearchBarController extends ChangeNotifier {
   }
 
   void open() {
+    _textTimer?.cancel();
+    _lastText = value;
     _open = true;
     // Reopening lands the caret at the end of the query: appending a tag is
     // the common edit, and a caret left mid-word corrupts the tag under it

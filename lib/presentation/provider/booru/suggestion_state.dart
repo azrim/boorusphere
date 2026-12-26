@@ -47,6 +47,7 @@ class SuggestionState extends _$SuggestionState {
   final SearchSession session;
 
   String? _lastWord;
+  final _inFlight = <(Server, String), Future<void>>{};
 
   @override
   FetchResult<Iterable<Suggestion>> build() {
@@ -96,6 +97,23 @@ class SuggestionState extends _$SuggestionState {
     // Claim the word before the request so a slower answer for an older
     // prefix is dropped instead of replacing the list the reader is looking at.
     _lastWord = word;
+    final key = (server, word);
+    final pending = _inFlight[key];
+    if (pending != null) {
+      state = FetchResult.loading(state.data);
+      return pending;
+    }
+    final request = _fetch(server, word);
+    _inFlight[key] = request;
+    try {
+      await request;
+    } finally {
+      final _ = _inFlight.remove(key);
+    }
+  }
+
+  Future<void> _fetch(Server server, String word) async {
+    final cache = ref.read(suggestionCacheProvider);
     state = FetchResult.loading(state.data);
     try {
       final res = await ref

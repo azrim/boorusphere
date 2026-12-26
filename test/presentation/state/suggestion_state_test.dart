@@ -104,6 +104,26 @@ ProviderContainer _container(ImageboardRepo repo, {TagsBlockerState? blocker}) {
 }
 
 void main() {
+  test(
+    'joins outstanding requests for the same word after another prefix',
+    () async {
+      final repo = _FakeRepo(const {
+        'cat': [Suggestion('cat', 1)],
+      });
+      final container = _container(repo);
+      addTearDown(container.dispose);
+      final suggestions = container.read(suggestionStateProvider.notifier);
+      final requests = [
+        suggestions.get('cat'),
+        suggestions.get('dog'),
+        suggestions.get('cat'),
+      ];
+      expect(repo.calls, 2);
+      repo.gate.complete();
+      await Future.wait(requests);
+      expect(container.read(suggestionStateProvider).data.single.name, 'cat');
+    },
+  );
   test('an answer that lands after the bar closed does not throw', () async {
     final repo = _FakeRepo(const {
       'cat': [Suggestion('cat', 1)],
