@@ -40,15 +40,9 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
     }
 
     private fun reconcileStaleTasks() {
-        val stale = taskDao.loadAllTasks().filter {
-            it.status == NativeDownloadStatus.RUNNING ||
-                it.status == NativeDownloadStatus.ENQUEUED
-        }
+        val stale = taskDao.loadActiveTasks()
         if (stale.isEmpty()) return
-        // One query for every download, on the platform thread that answers
-        // this call: a wait per task would stack up for a queued batch. A
-        // query that does not answer in time leaves the rows as they are for
-        // the next start instead of reading every task as lost.
+        // One bounded WorkManager query for the active batch on the serial queue.
         val workStates = runCatching {
             WorkManager.getInstance(appContext)
                 .getWorkInfosByTag(DownloadWorker.WORK_TAG)
@@ -138,6 +132,12 @@ class NativeDownloaderImpl(context: Context) : NativeDownloader {
     override fun loadTasks(): List<NativeDownloadTask> {
         return taskDao.loadAllTasks().map { it.toPigeon() }
     }
+
+    override fun loadTask(taskId: String): NativeDownloadTask? =
+        taskDao.loadTask(taskId)?.toPigeon()
+
+    override fun loadTasksById(taskIds: List<String>): List<NativeDownloadTask> =
+        taskDao.loadTasksById(taskIds).map { it.toPigeon() }
 
     override fun loadApkTasks(): List<NativeDownloadTask> {
         return taskDao.loadApkTasks().map { it.toPigeon() }

@@ -105,6 +105,7 @@ class _FakeVersionRepo implements VersionRepo {
 
 class _FakeNativeDownloader extends NativeDownloader {
   final Map<String, NativeDownloadTask> tasks = {};
+  final requestedBatches = <List<String>>[];
   final List<({String taskId, bool shouldDeleteContent})> removed = [];
   final List<EnqueueDownloadRequest> enqueued = [];
   final List<DownloadNotificationRequest> notifications = [];
@@ -159,6 +160,18 @@ class _FakeNativeDownloader extends NativeDownloader {
 
   @override
   Future<List<NativeDownloadTask>> loadTasks() async => tasks.values.toList();
+
+  @override
+  Future<NativeDownloadTask?> loadTask(String taskId) async => tasks[taskId];
+
+  @override
+  Future<List<NativeDownloadTask>> loadTasksById(List<String> taskIds) async {
+    requestedBatches.add(taskIds);
+    return taskIds
+        .map((id) => tasks[id])
+        .whereType<NativeDownloadTask>()
+        .toList();
+  }
 
   @override
   Future<List<NativeDownloadTask>> loadApkTasks() async => tasks.values
@@ -310,6 +323,40 @@ void main() {
   });
 
   Downloader downloader() => container.read(downloaderProvider);
+
+  test(
+    'catch-up queries only unsettled native ids and skips empty batches',
+    () async {
+      final progress = container.read(downloadProgressStateProvider.notifier);
+      for (final id in ['cache_1', 'batch_2', 'worker']) {
+        await progress.update(
+          DownloadProgress(id: id, status: DownloadStatus.downloading),
+        );
+      }
+      await progress.update(
+        const DownloadProgress(
+          id: 'complete',
+          status: DownloadStatus.downloaded,
+        ),
+      );
+      native.seedTask(
+        id: 'worker',
+        status: NativeDownloadStatus.failed,
+        url: 'https://example.test/1.jpg',
+        fileName: '1.jpg',
+        savedDir: storage.path,
+      );
+      await downloader().catchUp();
+      expect(
+        container.read(downloadProgressByIdProvider)['worker']!.status,
+        DownloadStatus.failed,
+      );
+      await downloader().catchUp();
+      expect(native.requestedBatches, [
+        ['worker'],
+      ]);
+    },
+  );
 
   group('Downloader.claimFileName', () {
     test('creates missing server subfolder before probing filename', () {

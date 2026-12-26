@@ -59,6 +59,12 @@ class DownloadTaskDbHelper private constructor(context: Context) :
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(SQL_CREATE_ENTRIES)
+        createTaskIndexes(db)
+    }
+
+    private fun createTaskIndexes(db: SQLiteDatabase) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS task_by_id ON $TABLE_NAME ($COL_TASK_ID)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS task_by_status ON $TABLE_NAME ($COL_STATUS)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -77,6 +83,7 @@ class DownloadTaskDbHelper private constructor(context: Context) :
                 "ALTER TABLE $TABLE_NAME ADD COLUMN $COL_ALLOW_CELLULAR TINYINT DEFAULT 1"
             )
         }
+        if (oldVersion < 5) createTaskIndexes(db)
     }
 
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -85,7 +92,7 @@ class DownloadTaskDbHelper private constructor(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "download_tasks.db"
-        const val DATABASE_VERSION = 4
+        const val DATABASE_VERSION = 5
         const val TABLE_NAME = "task"
 
         const val COL_TASK_ID = "task_id"
@@ -188,43 +195,34 @@ class DownloadTaskDao(private val dbHelper: DownloadTaskDbHelper) {
     }
 
     @Synchronized
-    fun loadAllTasks(): List<DownloadTaskRecord> {
-        val db = dbHelper.readableDatabase
-        val cursor = db.query(
-            DownloadTaskDbHelper.TABLE_NAME,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-        )
-        val result = ArrayList<DownloadTaskRecord>()
-        cursor.use {
-            while (it.moveToNext()) {
-                result.add(parseCursor(it))
-            }
-        }
-        return result
-    }
+    fun loadAllTasks(): List<DownloadTaskRecord> = queryTasks(null, null)
 
     @Synchronized
-    fun loadApkTasks(): List<DownloadTaskRecord> {
-        val db = dbHelper.readableDatabase
-        val cursor = db.query(
-            DownloadTaskDbHelper.TABLE_NAME,
-            null,
-            "${DownloadTaskDbHelper.COL_FILE_NAME} LIKE ?",
-            arrayOf("%.apk"),
-            null,
-            null,
-            null,
+    fun loadActiveTasks(): List<DownloadTaskRecord> = queryTasks(
+        "${DownloadTaskDbHelper.COL_STATUS} IN (?, ?)",
+        arrayOf(NativeDownloadStatus.RUNNING.raw.toString(), NativeDownloadStatus.ENQUEUED.raw.toString()),
+    )
+
+    @Synchronized
+    fun loadTasksById(ids: List<String>): List<DownloadTaskRecord> =
+        ids.distinct().chunked(500).flatMap { batch ->
+            val placeholders = batch.joinToString(",") { "?" }
+            queryTasks("${DownloadTaskDbHelper.COL_TASK_ID} IN ($placeholders)", batch.toTypedArray())
+        }
+
+    @Synchronized
+    fun loadApkTasks(): List<DownloadTaskRecord> = queryTasks(
+        "${DownloadTaskDbHelper.COL_FILE_NAME} LIKE ?",
+        arrayOf("%.apk"),
+    )
+
+    private fun queryTasks(selection: String?, args: Array<String>?): List<DownloadTaskRecord> {
+        val cursor = dbHelper.readableDatabase.query(
+            DownloadTaskDbHelper.TABLE_NAME, null, selection, args, null, null, null,
         )
         val result = ArrayList<DownloadTaskRecord>()
         cursor.use {
-            while (it.moveToNext()) {
-                result.add(parseCursor(it))
-            }
+            while (it.moveToNext()) result.add(parseCursor(it))
         }
         return result
     }

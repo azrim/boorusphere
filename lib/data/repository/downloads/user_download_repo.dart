@@ -372,10 +372,11 @@ Future<void> _adaptEntryDest(Box<DownloadEntry> box) async {
   if (box.isEmpty) {
     return;
   }
-  final downloadPath = await _downloadDir();
+  String? downloadPath;
   final newEntries = <MapEntry<String, DownloadEntry>>[];
   for (final entry in box.values) {
     if (path.isAbsolute(entry.dest)) {
+      downloadPath ??= await _downloadDir();
       final newDest = path.relative(entry.dest, from: downloadPath);
       newEntries.add(MapEntry(entry.id, entry.copyWith(dest: newDest)));
       continue;
@@ -388,12 +389,15 @@ Future<void> _adaptEntryDest(Box<DownloadEntry> box) async {
     if (!entry.dest.contains('%')) continue;
     final decoded = _restoreDest(decodeComponentSafely(entry.dest));
     if (decoded == null || decoded == entry.dest) continue;
+    downloadPath ??= await _downloadDir();
     final literal = File(path.join(downloadPath, entry.dest));
     final present = File(path.join(downloadPath, decoded));
-    if (literal.existsSync() || !present.existsSync()) continue;
+    // Shared storage may be mounted on a slow external volume.
+    // ignore: avoid_slow_async_io
+    if (await literal.exists() || !await present.exists()) continue;
     newEntries.add(MapEntry(entry.id, entry.copyWith(dest: decoded)));
   }
-  await box.putAll(Map.fromEntries(newEntries));
+  if (newEntries.isNotEmpty) await box.putAll(Map.fromEntries(newEntries));
 }
 
 /// Whether the task is the update APK. Those belong to the updater, which

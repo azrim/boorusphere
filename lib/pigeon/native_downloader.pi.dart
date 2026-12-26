@@ -444,6 +444,44 @@ class NativeDownloader {
     return (pigeonVar_replyValue! as List<Object?>).cast<NativeDownloadTask>();
   }
 
+  Future<NativeDownloadTask?> loadTask(String taskId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.boorusphere.NativeDownloader.loadTask$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[taskId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as NativeDownloadTask?;
+  }
+
+  Future<List<NativeDownloadTask>> loadTasksById(List<String> taskIds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.boorusphere.NativeDownloader.loadTasksById$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[taskIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<NativeDownloadTask>();
+  }
+
   Future<List<NativeDownloadTask>> loadApkTasks() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.boorusphere.NativeDownloader.loadApkTasks$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

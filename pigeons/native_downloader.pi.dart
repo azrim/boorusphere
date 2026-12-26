@@ -76,22 +76,37 @@ class DownloadNotificationRequest {
 
 @HostApi()
 abstract class NativeDownloader {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void initialize();
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   String? enqueue(EnqueueDownloadRequest request);
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   List<NativeDownloadTask> loadTasks();
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  NativeDownloadTask? loadTask(String taskId);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  List<NativeDownloadTask> loadTasksById(List<String> taskIds);
+
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   List<NativeDownloadTask> loadApkTasks();
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void cancel(String taskId);
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void pause(String taskId);
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   String? resume(String taskId);
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   String? retry(String taskId);
 
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void remove(String taskId, bool shouldDeleteContent);
 
   bool open(String taskId);
