@@ -68,12 +68,7 @@ class FavoritesPage extends ConsumerWidget {
     final session = this.session ?? SearchSession(serverId: savedServerId);
 
     return ProviderScope(
-      overrides: [
-        searchSessionProvider.overrideWith((ref) => session),
-        // Selection is a layer of state like the search bar's: a scope per
-        // page keeps the ids of another feed from carrying over.
-        postSelectionProvider.overrideWith(PostSelectionNotifier.new),
-      ],
+      overrides: [searchSessionProvider.overrideWith((ref) => session)],
       child: tabs.isEmpty ? const _EmptyView() : _Pager(tabs),
     );
   }
@@ -118,7 +113,19 @@ class _Pager extends StatelessWidget {
         body: TabBarView(
           children: [
             for (final tab in tabs)
-              _Content(server: tab.server, posts: tab.posts),
+              ProviderScope(
+                key: ValueKey(tab.server.id),
+                overrides: [
+                  // Post ids and scroll indices are local to one server tab.
+                  postSelectionProvider.overrideWith(PostSelectionNotifier.new),
+                  timelineControllerProvider.overrideWith(
+                    (ref) => TimelineController(
+                      scrollController: AutoScrollController(),
+                    ),
+                  ),
+                ],
+                child: _Content(posts: tab.posts),
+              ),
           ],
         ),
         // One server's favorites need no switcher: a strip holding a single
@@ -182,17 +189,14 @@ class _Pager extends StatelessWidget {
 }
 
 class _Content extends HookConsumerWidget {
-  const _Content({required this.posts, required this.server});
+  const _Content({required this.posts});
 
   final Iterable<Post> posts;
-  final Server server;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final timelineController = ref.watch(timelineControllerProvider);
     final selection = ref.watch(postSelectionProvider);
-    // Only this tab's posts count: the selection is page-wide, and a tab
-    // that does not hold the picked ids has nothing to act on.
     final selectedPosts = [
       for (final post in posts)
         if (selection.contains(post.id)) post,
@@ -206,81 +210,68 @@ class _Content extends HookConsumerWidget {
     );
     useEffect(() => downloadProgress.dispose, [downloadProgress]);
 
-    return ProviderScope(
-      overrides: [
-        // One controller per tab. A controller shared by every tab shares its
-        // tag map too: a neighbouring tab built during a cancelled swipe would
-        // overwrite the visible tab's indices, and the viewer could no longer
-        // scroll the feed it was opened from.
-        timelineControllerProvider.overrideWith(
-          (ref) => TimelineController(scrollController: AutoScrollController()),
-        ),
-      ],
-      child: Stack(
-        children: [
-          CustomScrollView(
-            controller: timelineController.scrollController,
-            slivers: [
-              SliverSafeArea(
-                sliver: SliverPadding(
-                  padding: const EdgeInsets.all(DesignTokens.spacingMd),
-                  sliver: Timeline(posts: posts),
-                ),
-              ),
-            ],
-          ),
-          Positioned(
-            top: DesignTokens.spacingMd,
-            left: DesignTokens.spacingMd,
-            right: DesignTokens.spacingMd,
-            child: ChromeVisibility(
-              visible: selectedPosts.isNotEmpty,
-              direction: ChromeHidingDirection.toTop,
-              child: _SelectionActionBar(
-                selectedCount: selectedPosts.length,
-                progress: downloadProgress,
-                onDownload: () => unawaited(
-                  runBatchDownload(
-                    context,
-                    ref,
-                    posts: selectedPosts,
-                    progress: downloadProgress,
-                  ),
-                ),
-                onUnfavorite: () async {
-                  if (selectedPosts.isEmpty) return;
-                  final favorites = ref.read(
-                    favoritePostStateProvider.notifier,
-                  );
-                  // Raised before the rows leave: the removal empties the
-                  // selection under the bar, and the undo has to outlive
-                  // both anyway.
-                  showToast(
-                    context,
-                    context.t.batch.unfavorited(n: selectedPosts.length),
-                    duration: DesignTokens.durationUndo,
-                    actionLabel: context.t.undo,
-                    onAction: () {
-                      for (final post in selectedPosts) {
-                        favorites.save(post);
-                      }
-                    },
-                  );
-                  for (final post in selectedPosts) {
-                    await favorites.remove(post);
-                  }
-                  if (context.mounted) {
-                    ref.read(postSelectionProvider.notifier).clear();
-                  }
-                },
-                onClear: () {
-                  ref.read(postSelectionProvider.notifier).clear();
-                },
+    return Stack(
+      children: [
+        CustomScrollView(
+          controller: timelineController.scrollController,
+          slivers: [
+            SliverSafeArea(
+              sliver: SliverPadding(
+                padding: const EdgeInsets.all(DesignTokens.spacingMd),
+                sliver: Timeline(posts: posts),
               ),
             ),
+          ],
+        ),
+        Positioned(
+          top: DesignTokens.spacingMd,
+          left: DesignTokens.spacingMd,
+          right: DesignTokens.spacingMd,
+          child: ChromeVisibility(
+            visible: selectedPosts.isNotEmpty,
+            direction: ChromeHidingDirection.toTop,
+            child: _SelectionActionBar(
+              selectedCount: selectedPosts.length,
+              progress: downloadProgress,
+              onDownload: () => unawaited(
+                runBatchDownload(
+                  context,
+                  ref,
+                  posts: selectedPosts,
+                  progress: downloadProgress,
+                ),
+              ),
+              onUnfavorite: () async {
+                if (selectedPosts.isEmpty) return;
+                final favorites = ref.read(favoritePostStateProvider.notifier);
+                // Raised before the rows leave: the removal empties the
+                // selection under the bar, and the undo has to outlive
+                // both anyway.
+                showToast(
+                  context,
+                  context.t.batch.unfavorited(n: selectedPosts.length),
+                  duration: DesignTokens.durationUndo,
+                  actionLabel: context.t.undo,
+                  onAction: () {
+                    for (final post in selectedPosts) {
+                      favorites.save(post);
+                    }
+                  },
+                );
+                for (final post in selectedPosts) {
+                  await favorites.remove(post);
+                }
+                if (context.mounted) {
+                  ref.read(postSelectionProvider.notifier).clear();
+                }
+              },
+              onClear: () {
+                ref.read(postSelectionProvider.notifier).clear();
+              },
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
