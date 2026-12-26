@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
@@ -314,6 +315,50 @@ void main() {
         ],
       );
     }
+
+    test('settings-only backup never reads excluded repositories', () async {
+      final container = ProviderContainer(
+        overrides: [
+          sharedStorageHandleProvider.overrideWithValue(
+            _StubSharedStorageHandle(downloadPath: tempRoot.path),
+          ),
+          versionRepoProvider.overrideWithValue(_FakeVersionRepo()),
+          favoritePostRepoProvider.overrideWith(
+            (_) => throw StateError('favorites'),
+          ),
+          tagsBlockerRepoProvider.overrideWith(
+            (_) => throw StateError('blocked'),
+          ),
+          serverRepoProvider.overrideWith((_) => throw StateError('servers')),
+          searchHistoryRepoProvider.overrideWith(
+            (_) => throw StateError('history'),
+          ),
+          downloadsRepoProvider.overrideWith(
+            (_) => throw StateError('downloads'),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final file = await container
+          .read(dataBackupStateProvider.notifier)
+          .runScheduledBackup(
+            option: const BackupOption(
+              server: false,
+              blockedTags: false,
+              favoritePost: false,
+              searchHistory: false,
+            ),
+          );
+      expect(file, isNotNull);
+      final archive = ZipDecoder().decodeBytes(await file!.readAsBytes());
+      expect(
+        archive.files.map((it) => it.name),
+        unorderedEquals([
+          '${DataBackupState.appId}.json',
+          '${UserSettingsRepo.key}.json',
+        ]),
+      );
+    });
 
     test(
       'maybeRun backs up quietly and sends to Telegram when enabled',

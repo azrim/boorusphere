@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
@@ -118,8 +119,7 @@ class DataBackupState extends _$DataBackupState {
         '.backup-${DateTime.now().microsecondsSinceEpoch}',
       ),
     );
-    temp.createSync(recursive: true);
-    return temp;
+    return temp.create(recursive: true);
   }
 
   Future<Directory> _backupDir() async {
@@ -322,23 +322,6 @@ class DataBackupState extends _$DataBackupState {
       return;
     }
 
-    final decoder = ZipDecoder().decodeBytes(bytes);
-    const maxDecompressedSize = 100 * 1024 * 1024; // 100MB
-    final totalSize = decoder.files
-        .where((it) => it.isFile)
-        .fold<int>(0, (sum, file) => sum + file.size);
-    if (totalSize > maxDecompressedSize) {
-      state = restoreError;
-      return;
-    }
-    // The marker entry is what identifies the archive as ours; its content
-    // is not read, so a backup written by another build still restores.
-    final hasMarker = decoder.files.any((it) => it.name == '$appId.json');
-    if (!hasMarker) {
-      state = restoreError;
-      return;
-    }
-
     // The six stores an archive can carry, each with the reader that applies
     // its payload. A file whose name matches none of them is not ours to read.
     final stores = <String, (BackupStore, Future<int?> Function(String))>{
@@ -372,13 +355,13 @@ class DataBackupState extends _$DataBackupState {
     // what is written. A stand-in box (or the missing settings box) holds the
     // rows for this session only, and the restart this screen demands would
     // throw them away: the report would name stores that never survived.
-    final carried = <String>{
-      for (final file in decoder.files)
-        if (file.isFile && path.dirname(file.name) == '.')
-          path.basenameWithoutExtension(file.name),
-    };
-    final blocked = carried
-        .where(stores.containsKey)
+    final files = await _decodeStores(bytes, stores.keys.toSet());
+    if (files == null) {
+      state = restoreError;
+      return;
+    }
+    final blocked = files
+        .map((file) => file.key)
         .where(_storeUnavailable)
         .toList();
     if (blocked.isNotEmpty) {
@@ -395,12 +378,13 @@ class DataBackupState extends _$DataBackupState {
     final imported = <BackupStore, int>{};
     final failed = <BackupStore>[];
     try {
-      for (final json in decoder.files.where((it) => it.isFile)) {
-        // Only the entries the exporter wrote at the root are ours; a
-        // folder prefix means the archive was packed by something else.
-        if (path.dirname(json.name) != '.') continue;
-        final entry = stores[path.basenameWithoutExtension(json.name)];
-        if (entry == null) continue;
+      for (final file in files) {
+        final entry = stores[file.key]!;
+        final text = file.value;
+        if (text == null) {
+          failed.add(entry.$1);
+          continue;
+        }
 
         // A store answers null for a payload it does not recognize. That
         // store is left out of the report instead of being counted as done.
@@ -408,7 +392,7 @@ class DataBackupState extends _$DataBackupState {
         // it: the ones before are already on disk, and the report has to name
         // both outcomes instead of calling the whole file invalid.
         try {
-          final count = await entry.$2(utf8.decode(json.content));
+          final count = await entry.$2(text);
           if (count == null) {
             failed.add(entry.$1);
           } else {
@@ -555,51 +539,21 @@ class DataBackupState extends _$DataBackupState {
       return null;
     }
 
-    final server = ref.read(serverRepoProvider).export();
-    final blockedTags = ref.read(tagsBlockerRepoProvider).export();
-    final favoritePost = ref.read(favoritePostRepoProvider).export();
-    final setting = ref.read(settingsRepoProvider).export();
-    final searchHistory = ref.read(searchHistoryRepoProvider).export();
+    // Presence matters even for empty stores. A missing entry leaves the
+    // target untouched during restore, while an empty store clears it.
+    final entries = await Future.wait([
+      _metadata(),
+      if (option.server) ref.read(serverRepoProvider).export(),
+      if (option.blockedTags) ref.read(tagsBlockerRepoProvider).export(),
+      if (option.favoritePost) ref.read(favoritePostRepoProvider).export(),
+      if (option.setting) ref.read(settingsRepoProvider).export(),
+      if (option.searchHistory) ref.read(searchHistoryRepoProvider).export(),
+      if (option.downloadRecords) ref.read(downloadsRepoProvider).export(),
+    ]);
     final temp = await _tempDir();
     final zipPath = path.join(temp.path, 'data.zip');
     try {
-      final encoder = ZipFileEncoder()..create(zipPath);
-      var encoderClosed = false;
-      try {
-        final entries = [
-          _metadata(),
-          if (option.server) server,
-          if (option.blockedTags) blockedTags,
-          if (option.favoritePost) favoritePost,
-          if (option.setting) setting,
-          if (option.searchHistory) searchHistory,
-          // The archive carries the records, never the media: a library of a
-          // few gigabytes would neither fit the maximum size nor survive an
-          // upload. A restored record whose file is missing offers a redownload.
-          if (option.downloadRecords) ref.read(downloadsRepoProvider).export(),
-        ];
-
-        await Future.wait(
-          entries.map((entry) async {
-            final item = await entry;
-            // An empty store is still written: its presence is what tells a
-            // restore that the source had nothing there, instead of leaving the
-            // target's old data behind as if the choice had never been made.
-            final file = File('${temp.path}/${item.key}.json');
-            await file.writeAsString(jsonEncode(item.value));
-            return encoder.addFile(file);
-          }),
-        );
-
-        await encoder.close();
-        encoderClosed = true;
-      } finally {
-        if (!encoderClosed) {
-          try {
-            await encoder.close();
-          } catch (_) {}
-        }
-      }
+      await _encodeStores(zipPath, entries);
 
       // The archive is sealed as one blob, so the ZIP is built first and its
       // ciphertext is what gets published.
@@ -623,18 +577,18 @@ class DataBackupState extends _$DataBackupState {
       try {
         await payload.copy(backup.path);
       } on Object {
-        if (backup.existsSync()) {
-          try {
-            backup.deleteSync();
-          } catch (_) {}
+        try {
+          await backup.delete();
+        } on FileSystemException {
+          // A failed copy may leave no destination.
         }
         rethrow;
       }
-      _pruneBackups(dir, keep: backup);
+      await _pruneBackups(dir, keep: backup);
       await ref.read(sharedStorageHandleProvider).rescan();
       return backup;
     } finally {
-      if (temp.existsSync()) temp.deleteSync(recursive: true);
+      await temp.delete(recursive: true);
     }
   }
 
@@ -643,7 +597,7 @@ class DataBackupState extends _$DataBackupState {
   /// Only files this app named are considered, so a file the user dropped in
   /// the folder is never deleted. The timestamp in the name sorts
   /// chronologically, which is what makes "newest first" a plain string sort.
-  void _pruneBackups(Directory dir, {required File keep}) {
+  Future<void> _pruneBackups(Directory dir, {required File keep}) async {
     final settings = ref.read(settingsRepoProvider);
     // Defaults are not a policy: with the settings box unreadable, the delete
     // switch and the count below would be the app's fallbacks, not the user's
@@ -658,17 +612,19 @@ class DataBackupState extends _$DataBackupState {
     if (max <= 0) return;
 
     try {
-      final archives =
-          dir
-              .listSync()
-              .whereType<File>()
-              .where((it) => isArchiveName(path.basename(it.path)))
-              .where((it) => it.path != keep.path)
-              .toList()
-            ..sort((a, b) => b.path.compareTo(a.path));
+      final archives = await dir
+          .list(followLinks: false)
+          .where(
+            (it) =>
+                it is File &&
+                it.path != keep.path &&
+                isArchiveName(path.basename(it.path)),
+          )
+          .toList();
+      archives.sort((a, b) => b.path.compareTo(a.path));
 
       for (final file in archives.skip(max - 1)) {
-        file.deleteSync();
+        await file.delete();
       }
     } catch (e) {
       mainLog.w('DataBackupState: failed to prune old backups', e);
@@ -738,3 +694,48 @@ class DataBackupState extends _$DataBackupState {
             (bytes[2] == 0x05 && bytes[3] == 0x06));
   }
 }
+
+// Isolate entry points only capture the exported data and file paths.
+Future<void> _encodeStores(String zipPath, List<BackupItem> entries) =>
+    Isolate.run(() async {
+      final encoder = ZipFileEncoder()..create(zipPath);
+      try {
+        for (final item in entries) {
+          final file = File(
+            path.join(path.dirname(zipPath), '${item.key}.json'),
+          );
+          await file.writeAsString(jsonEncode(item.value));
+          await encoder.addFile(file);
+        }
+      } finally {
+        await encoder.close();
+      }
+    });
+
+typedef _StoreFile = MapEntry<String, String?>;
+
+Future<List<_StoreFile>?> _decodeStores(Uint8List bytes, Set<String> stores) =>
+    Isolate.run(() {
+      final files = ZipDecoder().decodeBytes(bytes).files;
+      const maxDecompressedSize = 100 * 1024 * 1024;
+      final size = files
+          .where((it) => it.isFile)
+          .fold<int>(0, (n, file) => n + file.size);
+      if (size > maxDecompressedSize ||
+          !files.any((it) => it.isFile && it.name == '$archiveAppId.json')) {
+        return null;
+      }
+      final decoded = <_StoreFile>[];
+      for (final file in files) {
+        if (!file.isFile || path.dirname(file.name) != '.') continue;
+        final key = path.basenameWithoutExtension(file.name);
+        if (!stores.contains(key)) continue;
+        try {
+          decoded.add(_StoreFile(key, utf8.decode(file.content)));
+        } on Object {
+          // Preserve partial restore reporting for malformed store payloads.
+          decoded.add(_StoreFile(key, null));
+        }
+      }
+      return decoded;
+    });
