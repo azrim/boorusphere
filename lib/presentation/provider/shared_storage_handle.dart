@@ -118,6 +118,17 @@ class SharedStorageHandle {
     return dir;
   }
 
+  Future<bool> readFileExists(String relativePath) async {
+    try {
+      // Visible rows can hit slow shared storage while the list is scrolling.
+      // ignore: avoid_slow_async_io
+      return await _resolveFile(relativePath).exists();
+    } on Object catch (e) {
+      mainLog.w('SharedStorageHandle: Failed to check file', e);
+      return false;
+    }
+  }
+
   bool fileExists(String relativePath) {
     try {
       final file = File(p.join(path, relativePath));

@@ -12,6 +12,7 @@ import 'package:boorusphere/presentation/provider/app_boot_state.dart';
 import 'package:boorusphere/presentation/provider/app_lock/app_lock_state.dart';
 import 'package:boorusphere/presentation/provider/app_updater.dart';
 import 'package:boorusphere/presentation/provider/data_backup/periodic_backup_runner.dart';
+import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
 import 'package:boorusphere/presentation/provider/download/downloader_handle.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
@@ -240,6 +241,7 @@ class Boorusphere extends HookConsumerWidget {
         onPause: lock.onAppPaused,
         onResume: () {
           lock.onAppResumed();
+          ref.read(downloadFileRevisionProvider.notifier).bump();
           unawaited(ref.read(periodicBackupRunnerProvider).maybeRun());
         },
       );

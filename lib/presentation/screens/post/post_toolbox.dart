@@ -1,10 +1,11 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
+import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
+import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
 import 'package:boorusphere/presentation/provider/favorite_post_state.dart';
-import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/routes/app_router.gr.dart';
 import 'package:boorusphere/presentation/screens/home/search_session.dart';
 import 'package:boorusphere/presentation/theme/app_haptics.dart';
@@ -224,8 +225,6 @@ class PostFavoriteButton extends HookConsumerWidget {
       return null;
     }, [isFav]);
 
-    final errorColor = Theme.of(context).colorScheme.error;
-
     // The toggle state belongs to the button's own node: left to merge
     // upward, it marks the page's semantics and reaches a screen reader as
     // a full-screen, unlabelled switch wrapped around every control.
@@ -244,7 +243,11 @@ class PostFavoriteButton extends HookConsumerWidget {
               final colorT = AppMotion.curveEnter
                   .transform(colorAnimator.value)
                   .clamp(0.0, 1.0);
-              final color = Color.lerp(chrome.foreground, errorColor, colorT);
+              final color = Color.lerp(
+                chrome.foreground,
+                chrome.favorite,
+                colorT,
+              );
               final scale = reduced || !popAnimator.isAnimating
                   ? 1.0
                   : popAnimator.value < 0.4
@@ -289,19 +292,23 @@ class PostDownloadButton extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Both lists are watched: the entry a control acts on is chosen from the
-    // progress timestamps, so a row that gains a newer timestamp has to
-    // reselect even when the entry list itself did not change.
-    final entries = ref.watch(downloadEntryStateProvider);
-    final progresses = ref.watch(downloadProgressStateProvider);
-    final entry = entries.getByPost(post, progressOf: progresses.getById);
-    final progress = progresses.getById(entry.id);
+    final candidates = ref.watch(
+      downloadsByPostProvider.select(
+        (it) => it[(post.serverId, post.id)] ?? const <DownloadEntry>[],
+      ),
+    );
+    final (entry, progress) = ref.watch(
+      downloadProgressByIdProvider.select((byId) {
+        DownloadProgress lookup(String id) => byId[id] ?? DownloadProgress.none;
+        final entry = candidates.getByPost(post, progressOf: lookup);
+        return (entry, lookup(entry.id));
+      }),
+    );
     final pending = useState(false);
-    // The record outlives the file: a download whose file was removed outside
-    // the app must still be startable from here.
-    final isDownloaded =
-        progress.status.isDownloaded &&
-        ref.watch(sharedStorageHandleProvider).fileExists(entry.dest);
+    final file = progress.status.isDownloaded
+        ? ref.watch(downloadedFileExistsProvider(entry.dest))
+        : null;
+    final isDownloaded = file?.value ?? false;
     // A queued or running download is still the only thing this control can
     // act on: the entry lives behind it, so a task that never settles would
     // otherwise leave the button disabled with no way back.
@@ -331,43 +338,47 @@ class PostDownloadButton extends HookConsumerWidget {
                 : 0,
           ),
         ),
-        IconButton(
-          padding: const EdgeInsets.all(DesignTokens.spacingMd),
-          color: AppMediaChrome.of(context).foreground,
-          tooltip: inFlight ? context.t.cancel : label,
-          icon: Icon(isDownloaded ? Icons.download_done : Icons.download),
-          onPressed: pending.value || isDownloaded
-              ? null
-              : () async {
-                  if (inFlight) {
-                    await ref.read(downloaderProvider).cancel(id: entry.id);
-                    return;
-                  }
-
-                  pending.value = true;
-                  try {
-                    final started = await DownloaderDialog.show(
-                      context,
-                      ref,
-                      post,
-                    );
-                    if (started == false && context.mounted) {
-                      showToast(context, context.t.downloads.failedToStart);
+        Semantics(
+          value: inFlight ? label : null,
+          child: IconButton(
+            padding: const EdgeInsets.all(DesignTokens.spacingMd),
+            color: AppMediaChrome.of(context).foreground,
+            tooltip: inFlight ? context.t.cancel : label,
+            icon: Icon(isDownloaded ? Icons.download_done : Icons.download),
+            onPressed:
+                pending.value || isDownloaded || (file?.isLoading ?? false)
+                ? null
+                : () async {
+                    if (inFlight) {
+                      await ref.read(downloaderProvider).cancel(id: entry.id);
+                      return;
                     }
-                  } finally {
-                    // The dialog does not mute the viewer behind it: a
-                    // slideshow step can change the page while it is open,
-                    // and this button dies with its page. The notifier is
-                    // disposed then, so only a still-mounted button clears
-                    // its own pending state.
-                    if (context.mounted) pending.value = false;
-                  }
-                },
-          // A control that ignores the tap must not wear the accent that
-          // means "this is the live action". The disabled tone comes from the
-          // media role set, not the scheme's own `onSurface`, because a light
-          // palette would hand a dark grey to a glyph sitting on black scrim.
-          disabledColor: AppMediaChrome.of(context).foregroundDisabled,
+
+                    pending.value = true;
+                    try {
+                      final started = await DownloaderDialog.show(
+                        context,
+                        ref,
+                        post,
+                      );
+                      if (started == false && context.mounted) {
+                        showToast(context, context.t.downloads.failedToStart);
+                      }
+                    } finally {
+                      // The dialog does not mute the viewer behind it: a
+                      // slideshow step can change the page while it is open,
+                      // and this button dies with its page. The notifier is
+                      // disposed then, so only a still-mounted button clears
+                      // its own pending state.
+                      if (context.mounted) pending.value = false;
+                    }
+                  },
+            // A control that ignores the tap must not wear the accent that
+            // means "this is the live action". The disabled tone comes from the
+            // media role set, not the scheme's own `onSurface`, because a light
+            // palette would hand a dark grey to a glyph sitting on black scrim.
+            disabledColor: AppMediaChrome.of(context).foregroundDisabled,
+          ),
         ),
       ],
     );

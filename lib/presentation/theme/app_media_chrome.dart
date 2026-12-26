@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+
+import 'package:boorusphere/presentation/theme/contrast.dart';
 import 'package:flutter/material.dart';
 
-/// The one alpha a scrim takes over artwork where text or a glyph sits on it.
-/// Over a pure white page the light foreground still clears 4.5:1 at this
-/// weight, so a title over the brightest art the booru serves stays readable.
+/// Minimum tint for a scrim that carries a label.
 const double _kScrimAlpha = 0.72;
 
 /// The middle stop of the timeline's overlay gradient, where the band has to
@@ -13,15 +14,10 @@ const double _kScrimMidAlpha = 0.18;
 /// lighter than a scrim because it covers the whole frame rather than an edge.
 const double _kScrimSoftAlpha = 0.38;
 
-/// The plate an on-image label sits on: stronger than a scrim, since the label
-/// is small and has no gradient helping it.
+/// Minimum tint for the plate behind a small label.
 const double _kPlateAlpha = 0.70;
 
-/// The tint of a glass pane over artwork. The glass bends or blurs the image
-/// behind it but cannot darken a white page, so the tint alone still has to
-/// hold a light label above 4.5:1 over pure white: at this weight it gives
-/// about 5.7:1 before the lens's body shade pulls the white down further,
-/// which is the margin the frosted fallback, without that shade, relies on.
+/// Minimum tint for a glass pane over artwork.
 const double _kGlassAlpha = 0.60;
 
 /// The lit rim along a glass pane's upper edge, and the sheen that falls from
@@ -47,6 +43,35 @@ const double _kDisabledAlpha = 0.38;
 const double _kLabelShadowAlpha = 0.50;
 const double _kLabelShadowStrongAlpha = 0.80;
 
+/// A white image is the brightest backdrop. Size the tint for the fallback
+/// renderer too, where the lens contributes no darkening. The plate and
+/// solid scrim also carry a highlight across their upper half.
+double _tintAlpha(Color dark, Color light, {Color? sheen}) {
+  bool readable(double alpha) {
+    final backdrop = Color.alphaBlend(
+      dark.withValues(alpha: alpha),
+      Colors.white,
+    );
+    final surface = sheen == null
+        ? backdrop
+        : Color.alphaBlend(sheen, backdrop);
+    return contrastRatio(light, surface) >= 4.55;
+  }
+
+  if (readable(_kGlassAlpha)) return _kGlassAlpha;
+  var low = _kGlassAlpha;
+  var high = 1.0;
+  for (var i = 0; i < 7; i++) {
+    final mid = (low + high) / 2;
+    if (readable(mid)) {
+      high = mid;
+    } else {
+      low = mid;
+    }
+  }
+  return high;
+}
+
 /// The paint of everything drawn *on top of* artwork: the post viewer's chrome,
 /// its gesture feedback, and the timeline's on-image overlays.
 ///
@@ -62,6 +87,7 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
   const AppMediaChrome({
     required this.stage,
     required this.foreground,
+    required this.favorite,
     required this.foregroundMuted,
     required this.foregroundDisabled,
     required this.scrim,
@@ -87,20 +113,35 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
         scheme.surface.computeLuminance() > scheme.onSurface.computeLuminance();
     final light = pageIsLight ? scheme.surface : scheme.onSurface;
     final dark = pageIsLight ? scheme.onSurface : scheme.surface;
+    final sheen = light.withValues(alpha: _kGlassSheenAlpha);
+    final solidAlpha = _tintAlpha(dark, light, sheen: sheen);
+    final glass = dark.withValues(alpha: _tintAlpha(dark, light));
+    final scrim = dark.withValues(alpha: math.max(_kScrimAlpha, solidAlpha));
+    final favorite = readableOnSurfaces(
+      scheme.error,
+      [
+        Color.alphaBlend(glass, Colors.white),
+        Color.alphaBlend(sheen, Color.alphaBlend(scrim, Colors.white)),
+        Colors.black,
+      ],
+      floor: 3.05,
+      step: 0.12,
+    );
 
     return AppMediaChrome(
       stage: dark,
       foreground: light,
+      favorite: favorite,
       foregroundMuted: light.withValues(alpha: _kMutedAlpha),
       foregroundDisabled: light.withValues(alpha: _kDisabledAlpha),
-      scrim: dark.withValues(alpha: _kScrimAlpha),
+      scrim: scrim,
       scrimMid: dark.withValues(alpha: _kScrimMidAlpha),
       scrimSoft: dark.withValues(alpha: _kScrimSoftAlpha),
-      plate: dark.withValues(alpha: _kPlateAlpha),
-      glass: dark.withValues(alpha: _kGlassAlpha),
+      plate: dark.withValues(alpha: math.max(_kPlateAlpha, solidAlpha)),
+      glass: glass,
       glassRim: light.withValues(alpha: _kGlassRimAlpha),
       glassRimLow: light.withValues(alpha: _kGlassRimLowAlpha),
-      glassSheen: light.withValues(alpha: _kGlassSheenAlpha),
+      glassSheen: sheen,
       track: light.withValues(alpha: _kTrackAlpha),
       labelShadow: dark.withValues(alpha: _kLabelShadowAlpha),
       labelShadowStrong: dark.withValues(alpha: _kLabelShadowStrongAlpha),
@@ -112,6 +153,9 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
 
   /// Glyphs and labels that sit on a scrim, a plate, or the stage.
   final Color foreground;
+
+  /// The filled heart on the viewer's glass or solid scrim.
+  final Color favorite;
 
   /// A secondary mark beside a primary one.
   final Color foregroundMuted;
@@ -162,6 +206,7 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
   AppMediaChrome copyWith({
     Color? stage,
     Color? foreground,
+    Color? favorite,
     Color? foregroundMuted,
     Color? foregroundDisabled,
     Color? scrim,
@@ -179,6 +224,7 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
     return AppMediaChrome(
       stage: stage ?? this.stage,
       foreground: foreground ?? this.foreground,
+      favorite: favorite ?? this.favorite,
       foregroundMuted: foregroundMuted ?? this.foregroundMuted,
       foregroundDisabled: foregroundDisabled ?? this.foregroundDisabled,
       scrim: scrim ?? this.scrim,
@@ -201,6 +247,7 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
     return AppMediaChrome(
       stage: Color.lerp(stage, other.stage, t)!,
       foreground: Color.lerp(foreground, other.foreground, t)!,
+      favorite: Color.lerp(favorite, other.favorite, t)!,
       foregroundMuted: Color.lerp(foregroundMuted, other.foregroundMuted, t)!,
       foregroundDisabled: Color.lerp(
         foregroundDisabled,
@@ -233,6 +280,7 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
     return other is AppMediaChrome &&
         other.stage == stage &&
         other.foreground == foreground &&
+        other.favorite == favorite &&
         other.foregroundMuted == foregroundMuted &&
         other.foregroundDisabled == foregroundDisabled &&
         other.scrim == scrim &&
@@ -252,6 +300,7 @@ class AppMediaChrome extends ThemeExtension<AppMediaChrome> {
   int get hashCode => Object.hashAll([
     stage,
     foreground,
+    favorite,
     foregroundMuted,
     foregroundDisabled,
     scrim,

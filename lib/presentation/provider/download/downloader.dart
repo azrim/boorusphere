@@ -1053,9 +1053,21 @@ class Downloader {
   /// terminal states a second chance; a row the app already settled is not
   /// touched, so its own answer stands.
   Future<void> catchUp() async {
+    bool unsettled(DownloadProgress progress) =>
+        progress.status.isPending ||
+        progress.status.isDownloading ||
+        progress.status.isPaused ||
+        progress.status.isEmpty;
+    final ids = ref
+        .read(downloadProgressStateProvider)
+        .where(unsettled)
+        .map((p) => p.id)
+        .where(_hasNativeTask)
+        .toList();
+    if (ids.isEmpty) return;
     final List<NativeDownloadTask> tasks;
     try {
-      tasks = await ref.read(nativeDownloaderProvider).loadTasks();
+      tasks = await ref.read(nativeDownloaderProvider).loadTasksById(ids);
     } catch (e, stack) {
       mainLog.e(
         'Downloads: failed to read the tasks for the catch-up',
@@ -1066,18 +1078,9 @@ class Downloader {
     }
 
     for (final task in tasks) {
-      final progress = ref
-          .read(downloadProgressStateProvider)
-          .getById(task.taskId);
-      if (progress.id.isEmpty) continue;
-      // Only a row still in flight can have missed its event; one that already
-      // settled is the app's last word on the download.
-      final inFlight =
-          progress.status.isPending ||
-          progress.status.isDownloading ||
-          progress.status.isPaused ||
-          progress.status.isEmpty;
-      if (!inFlight) continue;
+      // The entry may have settled while the native snapshot was in flight.
+      final progress = ref.read(downloadProgressByIdProvider)[task.taskId];
+      if (progress == null || !unsettled(progress)) continue;
 
       final status = downloadStatusOf(task.status);
       if (status.isDownloaded) {
@@ -1119,21 +1122,20 @@ class Downloader {
   /// retried is skipped without stopping the rest, and the count returned is
   /// the number of entries that really restarted.
   Future<int> retryAllFailed() async {
+    final statuses = ref.read(downloadStatusesProvider);
     final entries = ref
         .read(downloadEntryStateProvider)
         .whereNotReserved()
-        .where(
-          (it) => ref
-              .read(downloadProgressStateProvider)
-              .getById(it.id)
-              .status
-              .isFailed,
-        )
+        .where((entry) => statuses[entry.id]?.isFailed ?? false)
         .toList();
 
     var retried = 0;
     for (final entry in entries) {
       try {
+        if (ref.read(downloadStatusesProvider)[entry.id] !=
+            DownloadStatus.failed) {
+          continue;
+        }
         if (await retry(id: entry.id)) retried++;
       } catch (e, stack) {
         mainLog.e('Downloader: failed to retry ${entry.id}', e, stack);
@@ -1368,10 +1370,7 @@ class Downloader {
 
   Future<NativeDownloadTask?> _taskById(String id) async {
     try {
-      final tasks = await ref.read(nativeDownloaderProvider).loadTasks();
-      for (final task in tasks) {
-        if (task.taskId == id) return task;
-      }
+      return await ref.read(nativeDownloaderProvider).loadTask(id);
     } catch (e, stack) {
       mainLog.e('Downloader: failed to read the task $id', e, stack);
     }

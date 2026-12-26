@@ -1,9 +1,12 @@
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
+import 'package:boorusphere/data/repository/downloads/entity/download_status.dart';
 import 'package:boorusphere/domain/provider.dart';
+import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'download_state.g.dart';
@@ -167,6 +170,41 @@ class DownloadProgressState extends _$DownloadProgressState {
       rethrow;
     }
   }
+}
+
+/// A single lookup table shared by all mounted rows and the viewer.
+@Riverpod(keepAlive: true)
+Map<String, DownloadProgress> downloadProgressById(Ref ref) => {
+  for (final progress in ref.watch(downloadProgressStateProvider))
+    progress.id: progress,
+};
+
+/// A percentage or timestamp change leaves filters and the feed untouched.
+@riverpod
+class DownloadStatuses extends _$DownloadStatuses {
+  @override
+  Map<String, DownloadStatus> build() => {
+    for (final progress in ref.watch(downloadProgressStateProvider))
+      progress.id: progress.status,
+  };
+
+  @override
+  bool updateShouldNotify(
+    Map<String, DownloadStatus> previous,
+    Map<String, DownloadStatus> next,
+  ) => !mapEquals(previous, next);
+}
+
+@riverpod
+Map<(String, int), List<DownloadEntry>> downloadsByPost(Ref ref) => groupBy(
+  ref.watch(downloadEntryStateProvider),
+  (entry) => (entry.post.serverId, entry.post.id),
+);
+
+@riverpod
+Future<bool> downloadedFileExists(Ref ref, String dest) {
+  ref.watch(downloadFileRevisionProvider);
+  return ref.watch(sharedStorageHandleProvider).readFileExists(dest);
 }
 
 extension DownloadProgressesExt on Iterable<DownloadProgress> {

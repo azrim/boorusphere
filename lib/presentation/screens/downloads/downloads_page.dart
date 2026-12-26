@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
-import 'package:boorusphere/data/repository/downloads/entity/download_progress.dart';
 import 'package:boorusphere/data/repository/server/entity/server.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
@@ -24,15 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-/// Statuses of every tracked download as one comparable value. A percent tick
-/// leaves it unchanged, so a page watching it is not rebuilt per tick. Entries
-/// are sorted because a status update moves its row to the end of the list.
-String _statusSignature(List<DownloadProgress> progresses) {
-  final statuses = progresses.map((it) => '${it.id}:${it.status.name}').toList()
-    ..sort();
-  return statuses.join(';');
-}
-
 @RoutePage()
 class DownloadsPage extends HookConsumerWidget {
   const DownloadsPage({super.key, this.session});
@@ -49,12 +39,7 @@ class DownloadsPage extends HookConsumerWidget {
         .watch(downloadEntryStateProvider)
         .whereNotReserved()
         .toList();
-    // Percent ticks arrive several times a second per running download, and
-    // only a status change can move an entry in or out of the active filter.
-    // Keying the rebuild on the statuses keeps the list still while a file
-    // downloads; the values are then read fresh for the filter itself.
-    ref.watch(downloadProgressStateProvider.select(_statusSignature));
-    final downloadProgressState = ref.read(downloadProgressStateProvider);
+    final statuses = ref.watch(downloadStatusesProvider);
     final groupByServer = ref.watch(
       downloadSettingStateProvider.select((it) => it.groupByServer),
     );
@@ -62,16 +47,12 @@ class DownloadsPage extends HookConsumerWidget {
     List<DownloadEntry> filteredEntries = downloadEntries;
     if (filter.value != DownloadFilter.none) {
       filteredEntries = downloadEntries
-          .where(
-            (it) =>
-                downloadProgressState.getById(it.id).status ==
-                filter.value.toStatus(),
-          )
+          .where((it) => statuses[it.id] == filter.value.toStatus())
           .toList();
     }
-    final failedEntries = downloadEntries
-        .where((it) => downloadProgressState.getById(it.id).status.isFailed)
-        .toList();
+    final hasFailed = downloadEntries.any(
+      (it) => statuses[it.id]?.isFailed ?? false,
+    );
 
     return ProviderScope(
       overrides: [searchSessionProvider.overrideWith((ref) => session)],
@@ -115,7 +96,7 @@ class DownloadsPage extends HookConsumerWidget {
                 },
                 itemBuilder: (context) {
                   return [
-                    if (failedEntries.isNotEmpty)
+                    if (hasFailed)
                       PopupMenuItem(
                         value: 'retry-all-failed',
                         child: Text(context.t.downloads.retryAllFailed),
@@ -213,6 +194,7 @@ class DownloadsPage extends HookConsumerWidget {
                           );
                         },
                         itemBuilder: (item) => DownloadEntryView(
+                          key: ValueKey(item.id),
                           entry: item,
                           groupByServer: groupByServer,
                         ),

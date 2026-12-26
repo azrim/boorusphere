@@ -58,6 +58,30 @@ void main() {
         });
 
         test('$where keeps every on-image label readable', () {
+          // A high-contrast texture can place adjacent glyphs over either
+          // extreme or a saturated patch. The fallback has no lens shade.
+          for (final art in [
+            Colors.white,
+            Colors.black,
+            Colors.amber,
+            Colors.cyanAccent,
+            Colors.blueGrey,
+          ]) {
+            for (final surface in [
+              _over(chrome!.glass, art),
+              _over(chrome.glassSheen, _over(chrome.scrim, art)),
+              _over(chrome.glassSheen, _over(chrome.plate, art)),
+            ]) {
+              expect(
+                _contrast(chrome.foreground, surface),
+                greaterThanOrEqualTo(4.5),
+              );
+              expect(
+                _contrast(chrome.favorite, surface),
+                greaterThanOrEqualTo(3),
+              );
+            }
+          }
           expect(
             _contrast(chrome!.foreground, _over(chrome.scrim, chrome.stage)),
             greaterThanOrEqualTo(4.5),

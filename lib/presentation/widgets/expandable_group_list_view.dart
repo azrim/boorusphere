@@ -4,7 +4,7 @@ import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 
-class ExpandableGroupListView<T, E> extends StatelessWidget {
+class ExpandableGroupListView<T, E> extends StatefulWidget {
   const ExpandableGroupListView({
     super.key,
     required this.items,
@@ -23,59 +23,58 @@ class ExpandableGroupListView<T, E> extends StatelessWidget {
   final bool expanded;
 
   @override
-  Widget build(BuildContext context) {
-    // Grouped once per build: reading a getter that regrouped the whole list
-    // from inside itemBuilder made every rebuild O(visible rows × entries).
-    final grouped = ungroup ? null : groupBy(items, groupedBy);
-    final groupTheme = grouped == null
-        ? null
-        : context.theme.copyWith(dividerColor: Colors.transparent);
-
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: DesignTokens.controlHeightMin),
-      itemCount: grouped == null ? items.length : grouped.length,
-      itemBuilder: (context, index) {
-        if (grouped != null) {
-          final group = grouped.entries.atReverse(index);
-          return Theme(
-            data: groupTheme!,
-            child: ExpansionTile(
-              title: groupTitle(group.key),
-              initiallyExpanded: expanded,
-              expansionAnimationStyle: AnimationStyle(
-                duration: context.motionDuration(AppMotion.durationMedium),
-                reverseDuration: context.motionDuration(
-                  AppMotion.durationMicro,
-                ),
-                curve: AppMotion.curveEnter,
-                reverseCurve: AppMotion.curveExit,
-              ),
-              // Reads as a row of the grouped surface instead of Material's
-              // default tile: same inset as every other row, and no divider or
-              // elevation around the header.
-              tilePadding: const EdgeInsets.symmetric(
-                horizontal: DesignTokens.spacingCardInset,
-              ),
-              childrenPadding: EdgeInsets.zero,
-              shape: const Border(),
-              collapsedShape: const Border(),
-              textColor: context.colorScheme.onSurface,
-              collapsedTextColor: context.colorScheme.onSurface,
-              iconColor: context.colorScheme.onSurfaceVariant,
-              collapsedIconColor: context.colorScheme.onSurfaceVariant,
-              children: group.value.map(itemBuilder).toList(),
-            ),
-          );
-        }
-
-        return itemBuilder(items.atReverse(index));
-      },
-    );
-  }
+  State<ExpandableGroupListView<T, E>> createState() => _GroupListState<T, E>();
 }
 
-extension _IterableExt<T> on Iterable<T> {
-  T atReverse(int index) {
-    return elementAt(length - index - 1);
+class _GroupListState<T, E> extends State<ExpandableGroupListView<T, E>> {
+  final _expanded = <E, bool>{};
+
+  @override
+  Widget build(BuildContext context) {
+    const padding = EdgeInsets.only(bottom: DesignTokens.controlHeightMin);
+    final items = widget.items;
+    if (widget.ungroup) {
+      return ListView.builder(
+        padding: padding,
+        itemCount: items.length,
+        itemBuilder: (_, index) =>
+            widget.itemBuilder(items[items.length - index - 1]),
+      );
+    }
+    final groups = groupBy(items, widget.groupedBy);
+    return CustomScrollView(
+      slivers: [
+        for (final key in groups.keys.toList().reversed)
+          _group(key, groups[key]!),
+        const SliverPadding(padding: padding),
+      ],
+    );
+  }
+
+  Widget _group(E key, List<T> entries) {
+    final open = _expanded[key] ?? widget.expanded;
+    return SliverList.builder(
+      key: ValueKey(key),
+      itemCount: open ? entries.length + 1 : 1,
+      itemBuilder: (context, index) {
+        if (index > 0) return widget.itemBuilder(entries[index - 1]);
+        return Semantics(
+          expanded: open,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: DesignTokens.spacingCardInset,
+            ),
+            title: widget.groupTitle(key),
+            trailing: AnimatedRotation(
+              turns: open ? 0.5 : 0,
+              duration: context.motionDuration(AppMotion.durationMicro),
+              curve: AppMotion.curveEnter,
+              child: const Icon(Icons.expand_more),
+            ),
+            onTap: () => setState(() => _expanded[key] = !open),
+          ),
+        );
+      },
+    );
   }
 }

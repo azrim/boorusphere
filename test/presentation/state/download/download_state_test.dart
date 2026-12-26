@@ -123,6 +123,42 @@ void main() {
 
   tearDown(() => container.dispose());
 
+  test(
+    'percentage updates leave status listeners idle and roll back by id',
+    () async {
+      const running = DownloadProgress(
+        id: 'old',
+        status: DownloadStatus.downloading,
+      );
+      repo.seedProgress(running);
+      final changes = <DownloadStatus?>[];
+      container.listen(
+        downloadStatusesProvider,
+        (_, next) => changes.add(next['old']),
+      );
+      final progress = container.read(downloadProgressStateProvider.notifier);
+      await progress.update(running.copyWith(progress: 45));
+      expect(container.read(downloadProgressByIdProvider)['old']!.progress, 45);
+      await container.pump();
+      expect(changes, isEmpty);
+      await progress.update(
+        running.copyWith(status: DownloadStatus.downloaded),
+      );
+      await container.pump();
+      expect(changes, [DownloadStatus.downloaded]);
+      repo.failingProgressIds.add('old');
+      await expectLater(progress.update(running), throwsStateError);
+      expect(
+        container.read(downloadProgressByIdProvider)['old']!.status,
+        DownloadStatus.downloaded,
+      );
+      expect(
+        container.read(downloadStatusesProvider)['old'],
+        DownloadStatus.downloaded,
+      );
+    },
+  );
+
   group('DownloadEntryState.add', () {
     test('publishes the record before the box write', () async {
       const entry = DownloadEntry(id: 'new', dest: 'b.jpg');

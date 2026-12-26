@@ -7,7 +7,6 @@ import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dar
 import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/download/downloader.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
-import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/theme/app_typography.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
@@ -120,15 +119,15 @@ class DownloadEntryView extends HookConsumerWidget {
     // Scoped to this entry: watching the whole list rebuilt every row for each
     // percent tick of any running download.
     final progress = ref.watch(
-      downloadProgressStateProvider.select((it) => it.getById(entry.id)),
+      downloadProgressByIdProvider.select(
+        (it) => it[entry.id] ?? DownloadProgress.none,
+      ),
     );
-    // A stat per rebuild would run for every percent tick of a running
-    // download, so the answer is kept until the folder or the status changes.
-    final revision = ref.watch(downloadFileRevisionProvider);
-    final isFileExists = useMemoized(
-      () => ref.read(sharedStorageHandleProvider).fileExists(entry.dest),
-      [revision, entry.dest, progress.status],
-    );
+    final file = progress.status.isDownloaded
+        ? ref.watch(downloadedFileExistsProvider(entry.dest))
+        : null;
+    final isFileExists = file?.value ?? true;
+    final checking = file?.isLoading ?? false;
 
     return ListTile(
       // The stored name is a content hash, which identifies nothing to the
@@ -245,12 +244,14 @@ class DownloadEntryView extends HookConsumerWidget {
         ),
       ),
       leading: DownloadImagePreview(entry: entry, headers: headers),
-      trailing: _EntryPopupMenu(
-        entry: entry,
-        progress: progress,
-        isFileExists: isFileExists,
-      ),
-      onTap: !progress.status.isDownloaded || !isFileExists
+      trailing: checking
+          ? const SizedBox.shrink()
+          : _EntryPopupMenu(
+              entry: entry,
+              progress: progress,
+              isFileExists: isFileExists,
+            ),
+      onTap: checking || !progress.status.isDownloaded || !isFileExists
           ? null
           : () => ref.read(downloaderProvider).openFile(id: entry.id),
     );

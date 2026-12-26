@@ -13,6 +13,7 @@ import 'package:boorusphere/domain/repository/downloads_repo.dart';
 import 'package:boorusphere/domain/repository/version_repo.dart';
 import 'package:boorusphere/presentation/i18n/strings.g.dart';
 import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
+import 'package:boorusphere/presentation/provider/download/download_state.dart';
 import 'package:boorusphere/presentation/provider/server_data_state.dart';
 import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/screens/downloads/download_entry_view.dart';
@@ -120,6 +121,9 @@ void main() {
           _StubDownloadsRepo([entry], [progress]),
         ),
         sharedStorageHandleProvider.overrideWithValue(storage),
+        downloadedFileExistsProvider(
+          entry.dest,
+        ).overrideWith((ref) async => storage.fileExists(entry.dest)),
         serverStateProvider.overrideWith(_StubServerState.new),
         versionRepoProvider.overrideWithValue(_StubVersionRepo()),
         webClearanceRepoProvider.overrideWithValue(WebClearanceRepo(null)),
@@ -224,6 +228,8 @@ void main() {
         ),
       ),
     );
+
+    await tester.pump();
     await openMenu(tester);
 
     expect(find.text(t.downloads.deleteFile), findsOneWidget);
