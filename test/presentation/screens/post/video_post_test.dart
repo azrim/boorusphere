@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:boorusphere/data/provider.dart';
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/data/repository/media_cache/media_cache.dart';
+import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/screens/post/hooks/video_post.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -30,6 +31,9 @@ class _GatedMediaCache extends MediaCache {
       );
 
   final lookups = <String, List<Completer<File?>>>{};
+  final downloads = <String>[];
+  final cancellations = <String>[];
+  final transfer = Completer<File?>();
 
   Completer<File?> lookupCall(String url, int index) => lookups[url]![index];
 
@@ -41,7 +45,16 @@ class _GatedMediaCache extends MediaCache {
   }
 
   @override
-  Future<File?> cache(String url, Map<String, String> headers) async => null;
+  Future<File?> cache(String url, Map<String, String> headers) {
+    downloads.add(url);
+    return transfer.future;
+  }
+
+  @override
+  void cancel(String url) {
+    cancellations.add(url);
+    transfer.complete(null);
+  }
 }
 
 class _Probe extends HookConsumerWidget {
@@ -82,6 +95,7 @@ void main() {
     return ProviderScope(
       overrides: [
         mediaCacheProvider.overrideWithValue(cache),
+        postHeadersFactoryProvider.overrideWith((_, _) => const {}),
         if (cookieJar != null) cookieJarProvider.overrideWithValue(cookieJar),
       ],
       child: _Probe(post: post, seen: seen),
@@ -170,6 +184,42 @@ void main() {
     // An escaping error would leave the viewer on a loader with no retry.
     expect(seen.last.controller, isNull);
     expect(seen.last.hasError, true);
+  });
+
+  testWidgets('only stable playback fills the cache and leaving cancels it', (
+    tester,
+  ) async {
+    final cache = _GatedMediaCache();
+    final seen = <VideoPostSource>[];
+    final platform = FakeVideoPlayerPlatform();
+    final previous = VideoPlayerPlatform.instance;
+    VideoPlayerPlatform.instance = platform;
+    addTearDown(() => VideoPlayerPlatform.instance = previous);
+    await tester.pumpWidget(
+      harness(
+        cache: cache,
+        post: post(1, urlA),
+        seen: seen,
+        cookieJar: CookieJar(),
+      ),
+    );
+    cache.lookupCall(urlA, 0).complete(null);
+    await settle(tester);
+    final controller = seen.last.controller!;
+    await controller.initialize();
+    await tester.pump(const Duration(seconds: 3));
+    expect(cache.downloads, isEmpty);
+    await controller.play();
+    await tester.pump(const Duration(seconds: 1));
+    await controller.pause();
+    await tester.pump(const Duration(seconds: 2));
+    expect(cache.downloads, isEmpty);
+    await controller.play();
+    await tester.pump(const Duration(seconds: 3));
+    expect(cache.downloads, [urlA]);
+    await tester.pumpWidget(const SizedBox());
+    expect(cache.cancellations, [urlA]);
+    await drainRealAsync(tester);
   });
 
   testWidgets('a superseded controller is torn down on the platform', (

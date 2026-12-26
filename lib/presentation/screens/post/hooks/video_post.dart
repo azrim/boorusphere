@@ -83,15 +83,9 @@ class _VideoPostState extends HookState<VideoPostHandle, _VideoPostHook> {
   /// replaced) or after the widget is gone.
   int _generation = 0;
 
-  /// When this page started its background cache download, and how to stop
-  /// it. A viewer that leaves right after opening a clip should not keep the
-  /// transfer running for a video nobody is watching.
-  DateTime? _cacheStartedAt;
+  /// A short swipe or a player still buffering should consume only its stream.
   void Function()? _stopCache;
-
-  /// Downloads still running after this long are a video the user actually
-  /// watched, and finishing one makes the next visit instant.
-  static const _cacheCancelWindow = Duration(seconds: 2);
+  static const _stablePlayback = Duration(seconds: 2);
 
   /// Flags the source as failed so the viewer shows its retry banner.
   ///
@@ -194,12 +188,38 @@ class _VideoPostState extends HookState<VideoPostHandle, _VideoPostHook> {
       source = source.copyWith(controller: controller);
     });
 
-    // Cache the same bytes while they stream, so the next visit can start
-    // instantly. This never blocks playback; a failure only leaves this visit
-    // streaming from the server.
-    _cacheStartedAt = DateTime.now();
-    _stopCache = () => cache.cancel(mediaUrl);
-    unawaited(cache.cache(mediaUrl, headers));
+    Timer? delay;
+    var downloading = false;
+    void watchPlayback() {
+      final value = controller.value;
+      if (!value.isInitialized ||
+          !value.isPlaying ||
+          value.isBuffering ||
+          value.hasError) {
+        delay?.cancel();
+        delay = null;
+        return;
+      }
+      delay ??= Timer(_stablePlayback, () async {
+        if (!_stillCurrent(mediaUrl, generation)) return;
+        controller.removeListener(watchPlayback);
+        downloading = true;
+        try {
+          await cache.cache(mediaUrl, headers);
+        } catch (error, stack) {
+          mainLog.w('VideoPost: background cache failed', error, stack);
+        } finally {
+          downloading = false;
+        }
+      });
+    }
+
+    controller.addListener(watchPlayback);
+    _stopCache = () {
+      delay?.cancel();
+      controller.removeListener(watchPlayback);
+      if (downloading) cache.cancel(mediaUrl);
+    };
   }
 
   /// Whether this setup still owns the slot: [mediaUrl] still belongs to the
@@ -241,12 +261,7 @@ class _VideoPostState extends HookState<VideoPostHandle, _VideoPostHook> {
 
   void destroyController() {
     _generation++;
-    final startedAt = _cacheStartedAt;
-    if (startedAt != null &&
-        DateTime.now().difference(startedAt) < _cacheCancelWindow) {
-      _stopCache?.call();
-    }
-    _cacheStartedAt = null;
+    _stopCache?.call();
     _stopCache = null;
     unawaited(source.controller?.pause());
     source.controller?.dispose();
@@ -262,7 +277,9 @@ class _VideoPostState extends HookState<VideoPostHandle, _VideoPostHook> {
   @override
   void didUpdateHook(_VideoPostHook oldHook) {
     super.didUpdateHook(oldHook);
-    if (oldHook.active != hook.active || oldHook.post.id != hook.post.id) {
+    if (oldHook.active != hook.active ||
+        oldHook.post.id != hook.post.id ||
+        oldHook.post.content.url != hook.post.content.url) {
       destroyController();
       createController();
     }

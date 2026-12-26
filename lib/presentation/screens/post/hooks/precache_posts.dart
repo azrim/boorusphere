@@ -5,14 +5,13 @@ import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
-import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 void Function(int index, bool loadOriginal) usePrecachePosts(
   WidgetRef ref,
-  Iterable<Post> posts, {
+  List<Post> posts, {
   int range = 2,
 }) {
   return use(_PrecachePostsHook(ref, posts, range));
@@ -24,7 +23,7 @@ class _PrecachePostsHook extends Hook<_Precacher> {
   const _PrecachePostsHook(this.ref, this.posts, this.range);
 
   final WidgetRef ref;
-  final Iterable<Post> posts;
+  final List<Post> posts;
   final int range;
 
   @override
@@ -38,24 +37,20 @@ class _PrecachePostsState extends HookState<_Precacher, _PrecachePostsHook> {
 
   final _inFlight = <String>{};
 
-  Future<void> _precacheImagePost(Post post, bool og) async {
-    if (!(post.content.isPhoto || post.content.isGif) || !context.mounted) {
-      return;
-    }
-    final url = og ? post.originalFile : post.content.url;
-    if (url.isEmpty || _inFlight.contains(url)) return;
+  final _wanted = <String>{};
 
-    final mediaCache = hook.ref.read(mediaCacheProvider);
+  Future<void> _precacheImagePost(Post post, String url) async {
+    if (!_inFlight.add(url)) return;
     try {
-      final cached = await mediaCache
-          .lookup(url)
-          .timeout(const Duration(seconds: 2));
-      if (cached != null) return;
-    } on Object catch (_) {}
+      final mediaCache = hook.ref.read(mediaCacheProvider);
+      try {
+        final cached = await mediaCache
+            .lookup(url)
+            .timeout(const Duration(seconds: 2));
+        if (cached != null) return;
+      } on Object catch (_) {}
 
-    if (!context.mounted) return;
-    _inFlight.add(url);
-    try {
+      if (!context.mounted || !_wanted.contains(url)) return;
       try {
         final adopted = await mediaCache
             .adoptFromImageCache(url)
@@ -63,7 +58,7 @@ class _PrecachePostsState extends HookState<_Precacher, _PrecachePostsHook> {
         if (adopted != null) return;
       } on Object catch (_) {}
 
-      if (!context.mounted) return;
+      if (!context.mounted || !_wanted.contains(url)) return;
       final headers = hook.ref.read(
         postHeadersFactoryProvider(postHeadersKeyOf(post, mediaUrl: url)),
       );
@@ -87,22 +82,26 @@ class _PrecachePostsState extends HookState<_Precacher, _PrecachePostsHook> {
     }
   }
 
-  Iterable<Post> _postsInRange(int curr, int range) {
-    final prev = hook.posts.whereIndexed((index, element) {
-      return index < curr && index >= curr - range;
-    });
-
-    final next = hook.posts.whereIndexed((index, element) {
-      return index > curr && index <= curr + range;
-    });
-
-    return {...prev, ...next};
-  }
-
   void _precachePosts(int i, bool showOG) {
     if (!context.mounted) return;
-    for (final post in _postsInRange(i, hook.range)) {
-      unawaited(_precacheImagePost(post, showOG));
+    final posts = hook.posts;
+    _wanted.clear();
+
+    void enqueue(int index) {
+      if (index < 0 || index >= posts.length) return;
+      final post = posts[index];
+      final content = post.content;
+      if (!content.isPhoto && !content.isGif) return;
+      final url = showOG ? post.originalFile : content.url;
+      if (url.isEmpty || !_wanted.add(url)) return;
+      unawaited(_precacheImagePost(post, url));
+    }
+
+    // The active page owns its own request. Give both immediate neighbours
+    // priority and ignore outstanding lookups that fell outside this window.
+    for (var step = 1; step <= hook.range; step++) {
+      enqueue(i + step);
+      enqueue(i - step);
     }
   }
 

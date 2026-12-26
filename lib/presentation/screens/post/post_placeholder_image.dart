@@ -1,10 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/presentation/provider/booru/post_headers_factory.dart';
+import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
 import 'package:boorusphere/presentation/utils/extensions/images.dart';
-import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -20,6 +21,44 @@ class PostPlaceholderImage extends StatelessWidget {
   final bool shouldBlur;
   final Map<String, String>? headers;
 
+  @override
+  Widget build(BuildContext context) {
+    return PostPreview(
+      url: post.previewFile,
+      headers: headers,
+      shouldBlur: shouldBlur,
+      fit: BoxFit.contain,
+      maxWidth: (context.mqSize.width * context.mqDpr).ceil(),
+      maxHeight: (context.mqSize.height * context.mqDpr).ceil(),
+    );
+  }
+}
+
+/// Shares one bounded decode between the visible image and the blur layer.
+/// The codec reads the file's true aspect ratio, even for missing or stale
+/// dimensions in a board's metadata.
+class PostPreview extends StatelessWidget {
+  const PostPreview({
+    super.key,
+    required this.url,
+    required this.headers,
+    required this.shouldBlur,
+    required this.fit,
+    required this.maxWidth,
+    required this.maxHeight,
+    this.placeholder = const SizedBox.shrink(),
+    this.error = const SizedBox.shrink(),
+  });
+
+  final String url;
+  final Map<String, String>? headers;
+  final bool shouldBlur;
+  final BoxFit fit;
+  final int maxWidth;
+  final int maxHeight;
+  final Widget placeholder;
+  final Widget error;
+
   static final _blurFilter = ImageFilter.blur(
     sigmaX: 5,
     sigmaY: 5,
@@ -28,47 +67,37 @@ class PostPlaceholderImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The placeholder is drawn full-bleed, so the screen bounds the decode:
-    // a booru preview decoded at source resolution costs megabytes for an
-    // image that can never be shown larger than the viewport. Both sides are
-    // given, so they follow the post's ratio inside the screen; a decode asked
-    // for at the screen's ratio would stretch a preview larger than the
-    // screen. No disk size is asked for: the timeline already stored this
-    // preview as served, and a sized disk read would decode it twice more and
-    // store a PNG copy beside it.
-    final screenWidth = context.mqSize.width * context.mqDpr;
-    final screenHeight = context.mqSize.height * context.mqDpr;
-    final ratio = post.aspectRatio;
-    final fitsWidth = ratio >= screenWidth / screenHeight;
-    final cacheWidth = (fitsWidth ? screenWidth : screenHeight * ratio).round();
-    final cacheHeight = (fitsWidth ? screenWidth / ratio : screenHeight)
-        .round();
-
-    return CachedNetworkImage(
-      key: ValueKey(
-        'placeholder_${post.previewFile}_${postHeadersSignature(headers)}',
+    final provider = ResizeImage(
+      CachedNetworkImageProvider(
+        url,
+        headers: headers,
+        minimumGifFrameDuration: kCodecGifFrameDuration,
       ),
-      imageUrl: post.previewFile,
-      httpHeaders: headers,
-      fit: BoxFit.contain,
-      memCacheWidth: cacheWidth,
-      memCacheHeight: cacheHeight,
-      imageBuilder: shouldBlur
-          ? (context, provider) => ImageFiltered(
-              imageFilter: _blurFilter,
-              child: Image(
-                image: provider,
-                fit: BoxFit.contain,
-                width: double.infinity,
-                height: double.infinity,
-              ),
-            )
-          : null,
-      placeholder: (context, _) => const SizedBox.shrink(),
-      errorBuilder: (context, _, __) => const SizedBox.shrink(),
-      // A cache hit still shows the placeholder while the bytes decode.
-      disablePlaceholderOnCacheHit: false,
-      minimumGifFrameDuration: kCodecGifFrameDuration,
+      width: math.max(1, maxWidth),
+      height: math.max(1, maxHeight),
+      policy: ResizeImagePolicy.fit,
+    );
+    return Image(
+      key: ValueKey('preview_${url}_${postHeadersSignature(headers)}'),
+      image: provider,
+      fit: fit,
+      width: double.infinity,
+      height: double.infinity,
+      frameBuilder: (context, child, frame, synchronous) {
+        final image = ImageFiltered(
+          enabled: shouldBlur,
+          imageFilter: _blurFilter,
+          child: child,
+        );
+        if (synchronous) return image;
+        return AnimatedSwitcher(
+          duration: context.motionFadeDuration(AppMotion.durationMicro),
+          switchInCurve: AppMotion.curveEnter,
+          switchOutCurve: AppMotion.curveExit,
+          child: frame == null ? placeholder : image,
+        );
+      },
+      errorBuilder: (context, error, stack) => this.error,
     );
   }
 }

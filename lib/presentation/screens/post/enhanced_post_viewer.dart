@@ -301,7 +301,7 @@ class EnhancedPostViewer extends HookConsumerWidget {
     final loadOriginal = ref.watch(
       contentSettingStateProvider.select((it) => it.loadOriginal),
     );
-    final precachePosts = usePrecachePosts(ref, posts);
+    final precachePosts = usePrecachePosts(ref, postsList);
     useEffect(() {
       precachePosts(controller.page, loadOriginal);
       return null;
@@ -749,49 +749,54 @@ class EnhancedPostViewer extends HookConsumerWidget {
                             itemCount: postsList.length,
                             itemBuilder: (context, index) {
                               final post = postsList[index];
-                              final widget = PostMedia(
-                                key: ValueKey(
-                                  'media_${post.id}_${post.serverId}',
-                                ),
-                                post: post,
-                                isRouteVisible: routeVisible,
-                                isCurrentPage: index == controller.page,
-                                zoomResetSignal: zoomResetTick,
-                                onZoomChanged: (isZoomed) {
-                                  zoomed.value = isZoomed;
-                                  if (isZoomed) {
-                                    controller.disableSwipe();
-                                  } else {
-                                    controller.enableSwipe();
-                                  }
-                                },
-                                onTap: handlePostTap,
-                                onShowDetails: expandSheet,
-                                chromeVisibleListenable: chromeVisibleNotifier,
-                                onSwipeUp: onSwipeUp,
-                                onSwipeDown: onSwipeDown,
-                                onVerticalDragStart: verticalGesturesActive
-                                    ? onVerticalDragStart
-                                    : null,
-                                onVerticalDragUpdate: verticalGesturesActive
-                                    ? onVerticalDragUpdate
-                                    : null,
-                                onVerticalDragEnd: verticalGesturesActive
-                                    ? onVerticalDragEnd
-                                    : null,
-                                onVerticalDragCancel: verticalGesturesActive
-                                    ? onVerticalDragCancel
-                                    : null,
-                              );
+                              return ValueListenableBuilder<int>(
+                                valueListenable: controller.pageListenable,
+                                builder: (context, page, _) {
+                                  final widget = PostMedia(
+                                    key: ValueKey(
+                                      'media_${post.id}_${post.serverId}',
+                                    ),
+                                    post: post,
+                                    isRouteVisible: routeVisible,
+                                    isCurrentPage: index == page,
+                                    zoomResetSignal: zoomResetTick,
+                                    onZoomChanged: (isZoomed) {
+                                      zoomed.value = isZoomed;
+                                      if (isZoomed) {
+                                        controller.disableSwipe();
+                                      } else {
+                                        controller.enableSwipe();
+                                      }
+                                    },
+                                    onTap: handlePostTap,
+                                    onShowDetails: expandSheet,
+                                    chromeVisibleListenable:
+                                        chromeVisibleNotifier,
+                                    onSwipeUp: onSwipeUp,
+                                    onSwipeDown: onSwipeDown,
+                                    onVerticalDragStart: verticalGesturesActive
+                                        ? onVerticalDragStart
+                                        : null,
+                                    onVerticalDragUpdate: verticalGesturesActive
+                                        ? onVerticalDragUpdate
+                                        : null,
+                                    onVerticalDragEnd: verticalGesturesActive
+                                        ? onVerticalDragEnd
+                                        : null,
+                                    onVerticalDragCancel: verticalGesturesActive
+                                        ? onVerticalDragCancel
+                                        : null,
+                                  );
 
-                              return HeroMode(
-                                key: ValueKey(
-                                  'hero_${post.id}_${post.serverId}',
-                                ),
-                                enabled:
-                                    index == controller.page &&
-                                    !context.reducedMotion,
-                                child: RepaintBoundary(child: widget),
+                                  return HeroMode(
+                                    key: ValueKey(
+                                      'hero_${post.id}_${post.serverId}',
+                                    ),
+                                    enabled:
+                                        index == page && !context.reducedMotion,
+                                    child: RepaintBoundary(child: widget),
+                                  );
+                                },
                               );
                             },
                           ),

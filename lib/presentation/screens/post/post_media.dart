@@ -1287,7 +1287,11 @@ class _PostVideoContent extends HookConsumerWidget {
     );
     final markMayNeedRebuild = useMarkMayNeedRebuild();
     final isPlaying = useState(true);
-    final video = useVideoPostSource(ref, post: post, active: isActive);
+    final video = useVideoPostSource(
+      ref,
+      post: post,
+      active: isActive && !isBlur.value,
+    );
     final source = video.source;
     final controller = isBlur.value ? null : source.controller;
     final seekSeconds = contentSettings.videoSeekSeconds.clamp(2, 15).toInt();
@@ -1983,14 +1987,17 @@ class _Progress extends StatelessWidget {
 
     return ValueListenableBuilder<VideoPlayerValue>(
       valueListenable: controller,
-      builder: (context, value, _) =>
-          _Scrubber(controller: controller, value: value),
+      builder: (context, value, _) => _Scrubber(
+        key: ObjectKey(controller),
+        controller: controller,
+        value: value,
+      ),
     );
   }
 }
 
 class _Scrubber extends HookWidget {
-  const _Scrubber({required this.controller, required this.value});
+  const _Scrubber({super.key, required this.controller, required this.value});
 
   /// The resting thickness of the track; it thickens while it is held.
   static const trackHeight = 4.0;
@@ -2009,6 +2016,9 @@ class _Scrubber extends HookWidget {
     // the clock follow the finger rather than the player's last report.
     final held = useState<double?>(null);
     final resume = useRef(false);
+    final gesture = useRef(0);
+    final target = useRef<Duration?>(null);
+    final pending = useRef<Future<void>?>(null);
 
     final duration = value.duration;
     final total = duration.inMilliseconds;
@@ -2037,17 +2047,43 @@ class _Scrubber extends HookWidget {
       return time;
     }
 
-    void seek(Duration time) {
-      if (duration <= Duration.zero) return;
-      unawaited(controller.seekTo(clamp(time)));
+    // One platform seek at a time. While it runs, keep only the latest
+    // requested position and let the thumb follow the finger independently.
+    Future<void> drain() async {
+      try {
+        while (context.mounted && target.value != null) {
+          final position = target.value!;
+          target.value = null;
+          if (position != controller.value.position) {
+            await controller.seekTo(position);
+          }
+        }
+      } finally {
+        pending.value = null;
+      }
     }
 
-    void release({required bool commit}) {
+    Future<void> seek(Duration time) {
+      if (duration <= Duration.zero) return Future.value();
+      target.value = clamp(time);
+      return pending.value ??= Future<void>.microtask(drain);
+    }
+
+    Future<void> release({required bool commit}) async {
       final at = held.value;
+      if (at == null) return;
+      final id = gesture.value;
+      await (commit ? seek(duration * at) : pending.value);
+      if (!context.mounted || id != gesture.value) return;
       held.value = null;
-      if (commit && at != null) seek(duration * at);
-      if (resume.value) unawaited(controller.play());
+      final shouldResume = resume.value;
       resume.value = false;
+      if (shouldResume &&
+          controller.value.isInitialized &&
+          !controller.value.hasError &&
+          ModalRoute.of(context)?.isCurrent != false) {
+        await controller.play();
+      }
     }
 
     final clockStyle = context.theme.textTheme.labelSmall?.copyWith(
@@ -2082,13 +2118,14 @@ class _Scrubber extends HookWidget {
                   onHorizontalDragStart: (details) {
                     // The player holds still under the finger and picks up
                     // again where it is let go.
-                    resume.value = value.isPlaying;
-                    if (resume.value) unawaited(controller.pause());
+                    gesture.value++;
+                    resume.value = resume.value || value.isPlaying;
+                    if (value.isPlaying) unawaited(controller.pause());
                     held.value = at(details.localPosition);
                   },
                   onHorizontalDragUpdate: (details) {
                     held.value = at(details.localPosition);
-                    seek(duration * held.value!);
+                    unawaited(seek(duration * held.value!));
                   },
                   onHorizontalDragEnd: (_) => release(commit: true),
                   onHorizontalDragCancel: () => release(commit: false),

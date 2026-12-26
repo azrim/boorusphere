@@ -23,6 +23,7 @@ import 'package:boorusphere/presentation/provider/settings/entity/content_settin
 import 'package:boorusphere/presentation/routes/route_visibility.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
 import 'package:boorusphere/presentation/screens/post/post_media.dart';
+import 'package:boorusphere/presentation/screens/post/post_placeholder_image.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
 import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/gestures/swipe_mode.dart';
@@ -146,6 +147,19 @@ class _FakeFullscreenState extends FullscreenState {
   bool build() => false;
 }
 
+class _SeekingPlatform extends FakeVideoPlayerPlatform {
+  final positions = <Duration>[];
+  final gates = <Completer<void>>[];
+
+  @override
+  Future<void> seekTo(int playerId, Duration position) {
+    positions.add(position);
+    final gate = Completer<void>();
+    gates.add(gate);
+    return gate.future;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -251,6 +265,7 @@ void main() {
     ValueChanged<bool>? onZoomChanged,
     Listenable? zoomResetSignal,
     bool viewer = false,
+    List<Post>? viewerPosts,
     SwipeMode swipeMode = SwipeMode.horizontal,
     bool reducedMotion = false,
     List<NavigatorObserver> navigatorObservers = const [],
@@ -261,7 +276,7 @@ void main() {
     final body = viewer
         ? EnhancedPostViewer(
             initial: 0,
-            posts: [post, unknownPost],
+            posts: viewerPosts ?? [post, unknownPost],
             swipeMode: swipeMode,
           )
         : PostMedia(
@@ -459,6 +474,99 @@ void main() {
     expect(page.page, 1, reason: '$mode big-delta drag must advance');
   }
 
+  testWidgets('a swipe transfers the hero and player to the visible page', (
+    tester,
+  ) async {
+    final platform = FakeVideoPlayerPlatform();
+    final previous = VideoPlayerPlatform.instance;
+    VideoPlayerPlatform.instance = platform;
+    addTearDown(() => VideoPlayerPlatform.instance = previous);
+    final cache = _StubMediaCache();
+    final pages = [
+      imagePost,
+      videoPost,
+      videoPost.copyWith(id: 4, originalFile: 'https://example.com/b.mp4'),
+    ];
+    await tester.pumpWidget(
+      harness(imagePost, viewer: true, viewerPosts: pages, mediaCache: cache),
+    );
+    Future<void> swipe(double dx, int index) async {
+      await tester.drag(find.byType(PageView).first, Offset(dx, 0));
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      final media = tester.widgetList<PostMedia>(
+        find.byType(PostMedia, skipOffstage: false),
+      );
+      expect(media.singleWhere((m) => m.isCurrentPage!).post, pages[index]);
+      for (final item in media) {
+        final hero = tester.widget<HeroMode>(
+          find.byKey(
+            ValueKey('hero_${item.post.id}_test'),
+            skipOffstage: false,
+          ),
+        );
+        expect(hero.enabled, item.isCurrentPage);
+      }
+    }
+
+    await swipe(-80, 0);
+    expect(platform.created, isEmpty);
+    await swipe(-640, 1);
+    expect(platform.created, [1]);
+    expect(platform.played, [1]);
+    await swipe(-640, 2);
+    expect(platform.played, [1, 2]);
+    expect(platform.paused, contains(1));
+    await swipe(640, 1);
+    await swipe(640, 0);
+    expect(platform.paused, containsAll([1, 2, 3]));
+    expect(cache.cacheCalls, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('scrubbing drains only the latest seek before resuming', (
+    tester,
+  ) async {
+    final platform = _SeekingPlatform();
+    final previous = VideoPlayerPlatform.instance;
+    VideoPlayerPlatform.instance = platform;
+    addTearDown(() => VideoPlayerPlatform.instance = previous);
+    await tester.pumpWidget(harness(videoPost));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+    }
+    final track = find.byWidgetPredicate(
+      (widget) => widget is Semantics && widget.properties.slider == true,
+    );
+    final rect = tester.getRect(track);
+    await tester.tapAt(rect.centerLeft + const Offset(2, 0));
+    await tester.pump();
+    expect(platform.positions, isEmpty);
+    final drag = await tester.startGesture(
+      rect.centerLeft + const Offset(20, 0),
+    );
+    for (final delta in [30.0, 35.0, 40.0, 50.0]) {
+      await drag.moveBy(Offset(delta, 0));
+      await tester.pump();
+    }
+    await drag.up();
+    await tester.pump();
+    expect(platform.positions, hasLength(1));
+    expect(platform.played, [1]);
+    platform.gates.first.complete();
+    await tester.pump();
+    expect(platform.positions, hasLength(2));
+    expect(platform.positions.last, greaterThan(platform.positions.first));
+    expect(platform.played, [1]);
+    platform.gates.last.complete();
+    await tester.pump();
+    expect(platform.played, [1, 1]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 400));
+  });
+
   testWidgets('horizontal mode commits a single big-delta drag', (
     tester,
   ) async {
@@ -485,7 +593,7 @@ void main() {
     await tester.pumpWidget(harness(imagePost));
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    expect(find.byType(CachedNetworkImage), findsWidgets);
+    expect(find.byType(PostPlaceholderImage), findsWidgets);
     // The first frame is still the loading state; the retry chrome only
     // shows once the (failing) network image resolves.
     expect(find.text(t.retry), findsNothing);

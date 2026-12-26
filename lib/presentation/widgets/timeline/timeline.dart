@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:boorusphere/data/repository/booru/entity/post.dart';
 import 'package:boorusphere/pigeon/storage_util.pi.dart';
@@ -12,6 +11,7 @@ import 'package:boorusphere/presentation/provider/settings/content_setting_state
 import 'package:boorusphere/presentation/provider/settings/gesture_setting_state.dart';
 import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart';
 import 'package:boorusphere/presentation/screens/post/enhanced_post_viewer.dart';
+import 'package:boorusphere/presentation/screens/post/post_placeholder_image.dart';
 import 'package:boorusphere/presentation/theme/app_haptics.dart';
 import 'package:boorusphere/presentation/theme/app_media_chrome.dart';
 import 'package:boorusphere/presentation/theme/app_motion.dart';
@@ -19,7 +19,6 @@ import 'package:boorusphere/presentation/theme/design_tokens.dart';
 import 'package:boorusphere/presentation/utils/entity/content.dart';
 import 'package:boorusphere/presentation/utils/extensions/booru_rating.dart';
 import 'package:boorusphere/presentation/utils/extensions/buildcontext.dart';
-import 'package:boorusphere/presentation/utils/extensions/images.dart';
 import 'package:boorusphere/presentation/utils/extensions/post.dart';
 import 'package:boorusphere/presentation/widgets/app_toast.dart';
 import 'package:boorusphere/presentation/widgets/download_dialog.dart';
@@ -30,7 +29,6 @@ import 'package:boorusphere/presentation/widgets/timeline/timeline_controller.da
 import 'package:boorusphere/utils/extensions/string.dart';
 import 'package:boorusphere/utils/number_format.dart';
 import 'package:boorusphere/utils/url_validator.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -61,14 +59,6 @@ TextStyle _overlayLabelStyle(BuildContext context, double scale) {
   final base = context.theme.textTheme.labelSmall ?? const TextStyle();
   return base.copyWith(fontSize: (base.fontSize ?? 11) * scale);
 }
-
-/// Shared explicit-content blur for thumbnails. A single top-level
-/// [ImageFilter] avoids allocating one per visible thumbnail per build.
-final ImageFilter _kExplicitBlur = ImageFilter.blur(
-  sigmaX: 5,
-  sigmaY: 5,
-  tileMode: TileMode.decal,
-);
 
 /// Hero flight builder shared by every thumbnail, so a single function
 /// reference is used instead of one closure per visible item. The aspect
@@ -878,17 +868,10 @@ class _ThumbnailImage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cacheWidth = cacheBaseWidth;
-    // Tall posts are drawn clamped to 0.5, so the decode follows the rendered
-    // box rather than the source ratio; otherwise a 1:10 strip decodes ten
-    // times the pixels it can show.
     final renderedRatio = renderedRatioOf(post);
-    final cacheHeight = (cacheWidth / renderedRatio).round();
-
-    // Reuse the pre-computed blur filter; allocating a new ImageFilter per
-    // paint forced the engine to thrash the rasterizer cache.
-    final shouldBlur = blurExplicit && post.rating.isExplicit;
-
+    // Allow a strip two tile heights of detail before the cover crop. The
+    // decode stays bounded to four square tiles even for very tall samples.
+    final cacheHeight = cacheBaseWidth * 4;
     final url = post.aspectRatio < 0.26 && post.sampleFile.asContent().isPhoto
         ? post.sampleFile
         : post.previewFile;
@@ -906,36 +889,15 @@ class _ThumbnailImage extends ConsumerWidget {
       ),
       child: AspectRatio(
         aspectRatio: renderedRatio,
-        child: CachedNetworkImage(
-          key: ValueKey('thumb_${url}_${postHeadersSignature(headers)}'),
-          imageUrl: url,
-          httpHeaders: headers,
+        child: PostPreview(
+          url: url,
+          headers: headers,
+          shouldBlur: blurExplicit && post.rating.isExplicit,
           fit: BoxFit.cover,
-          // The decode is sized here, from the bytes as served. No disk size
-          // is asked for: a sized disk read makes the cache manager decode the
-          // file at full size, decode it again resized, encode that copy to
-          // PNG on the raster thread and store it beside the original, so
-          // every new thumbnail costs three decodes and an encode for the
-          // same pixels this decode produces from the original.
-          memCacheWidth: cacheWidth,
-          memCacheHeight: cacheHeight,
-          fadeInDuration: context.motionFadeDuration(AppMotion.durationMicro),
-          placeholder: (context, _) => const _Placeholder(),
-          errorBuilder: (context, _, __) => const _Placeholder(isFailed: true),
-          // A cache hit still shows the placeholder while the bytes decode.
-          disablePlaceholderOnCacheHit: false,
-          minimumGifFrameDuration: kCodecGifFrameDuration,
-          imageBuilder: shouldBlur
-              ? (context, provider) => ImageFiltered(
-                  imageFilter: _kExplicitBlur,
-                  child: Image(
-                    image: provider,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                  ),
-                )
-              : null,
+          maxWidth: cacheBaseWidth,
+          maxHeight: cacheHeight,
+          placeholder: const _Placeholder(),
+          error: const _Placeholder(isFailed: true),
         ),
       ),
     );
