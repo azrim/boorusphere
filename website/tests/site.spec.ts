@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { readRelease } from '../src/data/release';
 
 const ROUTES = [
   { path: '/', heading: 'Boorusphere' },
@@ -13,7 +14,8 @@ const ROUTES = [
 
 const release = JSON.parse(
   readFileSync(new URL('../public/release.json', import.meta.url), 'utf8'),
-) as { tag_name: string };
+) as Parameters<typeof readRelease>[0];
+const expectedTag = process.env.EXPECTED_RELEASE_TAG || release.tag_name;
 
 for (const route of ROUTES) {
   test(`${route.path} renders without errors or failed requests`, async ({
@@ -55,10 +57,91 @@ test('the install button downloads the arm64 APK of the snapshot release', async
   await expect(link).toHaveAttribute(
     'href',
     new RegExp(
-      `/releases/download/${release.tag_name}/boorusphere-.*-arm64-v8a\\.apk$`,
+      `/releases/download/${expectedTag}/boorusphere-.*-arm64-v8a\\.apk$`,
     ),
   );
 });
+
+test('release builds reject stale and partial uploads until every APK is ready', () => {
+  const incomplete = { ...release, assets: release.assets.slice(0, 3) };
+  expect(() => readRelease(release, 'v0.0.0')).toThrow(/Expected/);
+  expect(() => readRelease(incomplete, expectedTag)).toThrow(/APK/);
+  expect(readRelease(release, expectedTag).tagName).toBe(expectedTag);
+});
+
+test('unavailable metadata keeps the built links and offers retry', async ({ page }) => {
+  await page.route('**/release.json', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/install/');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('tabpanel').getByRole('link')).toHaveAttribute(
+    'href', readRelease(release, expectedTag).assets.arm64.downloadUrl,
+  );
+  await page.unroute('**/release.json');
+  await page.getByRole('alert').getByRole('button').click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`rapid APK clicks use the current tab with motion ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width: reducedMotion === 'reduce' ? 1280 : 360, height: 800 });
+    await page.goto('/install/');
+    await page.waitForLoadState('networkidle');
+    const panel = page.getByRole('tabpanel');
+    const top = await panel.evaluate((el) => el.querySelector('a')!.offsetTop);
+    for (const abi of ['universal', 'x86_64', 'armeabi-v7a', 'arm64-v8a']) {
+      await page.getByRole('tab', { name: abi }).click();
+      const result = await panel.evaluate((el) => {
+        const link = el.querySelector('a')!;
+        let clicked = '';
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          clicked = link.href;
+        }, { once: true });
+        link.click();
+        return { clicked, top: link.offsetTop };
+      });
+      const filename = `boorusphere-${expectedTag.slice(1)}-${abi}.apk`;
+      expect(result.clicked).toContain(`/releases/download/${expectedTag}/${filename}`);
+      expect(result.top).toBe(top);
+      await expect(panel.getByRole('link')).toHaveAccessibleName(`Download ${abi}`);
+      await expect(panel.getByText(filename)).toBeVisible();
+    }
+  });
+}
+
+test('FAQ loads only its section before navigating to themes', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(request.url());
+  });
+  await page.goto('/faq/');
+  await page.waitForLoadState('networkidle');
+  expect(scripts.some((url) => /FaqSection-/.test(url))).toBe(true);
+  expect(scripts.some((url) => /ThemeStudio-|Features-|InstallSection-/.test(url))).toBe(false);
+  await page.locator('nav a[href="/themes/"]').click();
+  await expect(page.getByRole('heading', { name: 'ten curated themes' })).toBeVisible();
+});
+
+for (const theme of ['day-default', 'midnight-dracula']) {
+  test(`themes requests only the selected preview for ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    if (theme === 'midnight-dracula') {
+      await page.addInitScript(() => {
+        localStorage.setItem('boorusphere-mode', 'midnight');
+        localStorage.setItem('boorusphere-palette', 'dracula');
+      });
+    }
+    const previews: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/images/themes/')) previews.push(pathname);
+    });
+    await page.goto('/themes/');
+    await page.waitForLoadState('networkidle');
+    expect(previews).toEqual([`/images/themes/${theme}.webp`]);
+  });
+}
 
 test('the tag blocker reads rules like the app', async ({ page }) => {
   await page.goto('/features/');
@@ -116,6 +199,7 @@ test('each route is prerendered with its content', async ({ request }) => {
     const html = await (await request.get(route.path)).text();
     const root = html.slice(html.indexOf('<div id="root">'));
     expect(root.length, route.path).toBeGreaterThan(2000);
+    expect(root, route.path).not.toContain('<!--$?-->');
     if (route.path !== '/') {
       expect(root, route.path).toContain(route.heading);
     }

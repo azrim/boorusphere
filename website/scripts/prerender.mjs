@@ -16,7 +16,8 @@ for (const view of VIEW_IDS) {
   if (!html.includes(EMPTY_ROOT)) {
     throw new Error(`${file} has no empty #root to fill`);
   }
-  writeFileSync(file, html.replace(EMPTY_ROOT, `<div id="root">${render(view)}</div>`));
+  const markup = await render(view);
+  writeFileSync(file, html.replace(EMPTY_ROOT, () => `<div id="root">${markup}</div>`));
   console.log(`prerendered ${view}`);
 }
 

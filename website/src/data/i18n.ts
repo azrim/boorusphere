@@ -172,6 +172,7 @@ export interface SiteCopy {
     errorNotice: string;
     retryButton: string;
     latestTagLabel: string;
+    localTagLabel: string;
     downloadButton: string;
     allReleasesLink: string;
     highlightsToggleOpen: string;
@@ -532,6 +533,7 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Could not fetch live release assets from GitHub API right now. You can still download directly from the Releases page or retry.',
       retryButton: 'Retry',
       latestTagLabel: 'Latest release',
+      localTagLabel: 'Local snapshot',
       downloadButton: 'Download',
       allReleasesLink: 'GitHub Releases',
       highlightsToggleOpen: 'Show release highlights',
@@ -951,6 +953,7 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Gagal mengambil data rilis terbaru dari GitHub API saat ini. Kamu tetap bisa mengunduh langsung lewat halaman Releases atau mencoba lagi.',
       retryButton: 'Coba lagi',
       latestTagLabel: 'Rilis terbaru',
+      localTagLabel: 'Snapshot lokal',
       downloadButton: 'Unduh',
       allReleasesLink: 'GitHub Releases',
       highlightsToggleOpen: 'Lihat catatan rilis',

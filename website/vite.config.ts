@@ -4,34 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { type Plugin, defineConfig } from 'vite';
 import { VIEW_IDS, VIEW_META, type ViewId, viewPath } from './src/data/routeMeta';
+import { readRelease } from './src/data/release';
 
-interface SnapshotAsset {
-  name: string;
-  browser_download_url: string;
-  size: number;
-}
-
-// public/release.json is refreshed by the deploy workflow before the build,
-// so the version, the no-JS download link and the JSON-LD follow it.
-const snapshot = JSON.parse(
-  readFileSync(path.resolve(__dirname, 'public/release.json'), 'utf8'),
-) as {
-  tag_name: string;
-  html_url?: string;
-  published_at?: string;
-  assets?: SnapshotAsset[];
-};
-const releaseVersion = snapshot.tag_name.replace(/^v/, '');
-const releaseSnapshot = {
-  tag_name: snapshot.tag_name,
-  html_url: snapshot.html_url,
-  published_at: snapshot.published_at,
-  assets: (snapshot.assets ?? []).map(({ name, browser_download_url, size }) => ({
-    name,
-    browser_download_url,
-    size,
-  })),
-};
+const releaseSnapshot = readRelease(
+  JSON.parse(readFileSync(path.resolve(__dirname, 'public/release.json'), 'utf8')),
+  process.env.EXPECTED_RELEASE_TAG,
+);
 
 const SITE = 'https://boorusphere.cv';
 
@@ -115,6 +93,7 @@ function routePages(): Plugin {
 export default defineConfig({
   base: '/',
   define: {
+    __LOCAL_RELEASE__: process.env.RELEASE_REFRESHED !== 'true',
     __RELEASE_SNAPSHOT__: JSON.stringify(releaseSnapshot),
   },
   plugins: [
@@ -124,7 +103,7 @@ export default defineConfig({
       name: 'release-placeholders',
       transformIndexHtml: (html) =>
         html
-          .replaceAll('%RELEASE_VERSION%', releaseVersion),
+          .replaceAll('%RELEASE_VERSION%', releaseSnapshot.version),
     },
     routePages(),
   ],

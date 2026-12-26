@@ -81,7 +81,8 @@ website/
 ## Release snapshot and deployment
 
 - **No runtime GitHub API 403 errors:** The browser client fetches same-origin `/release.json` instead of calling unauthenticated `api.github.com` endpoints from visitors' browsers.
-- **Automated deployment:** [`.github/workflows/deploy-website.yml`](../.github/workflows/deploy-website.yml) runs on pushes touching `website/**`, whenever a new GitHub Release is `published`, or manually via `workflow_dispatch`. Before `vite build`, CI refreshes `website/public/release.json` via the GitHub Releases API authenticated with `secrets.GITHUB_TOKEN` (falling back safely to the committed snapshot if unavailable) and deploys `website/dist` to GitHub Pages.
+- [Website deployment](../.github/workflows/deploy-website.yml) refreshes the latest GitHub release for site changes, release events, and manual runs. Deployment stops if the API fails, the latest tag differs from the release event or dispatch input, or any of the four APKs is missing or incomplete. Once the release is complete, rerun the workflow with its tag in `expected_tag`.
+- Local builds use the checked-in `public/release.json` and label it as a local snapshot on the install page.
 - **Checks before deploy:** the workflow runs `lint` and `test` after the build; a failure stops the upload.
 - **One version source:** `vite.config.ts` reads `public/release.json` at build time, so the JSON-LD `softwareVersion`, the no-JS arm64-v8a link and the fetch fallback follow the refreshed snapshot. The install highlights in `src/data/i18n.ts` are written by hand for `HIGHLIGHTS_VERSION`; until that constant and the list are updated, other releases show a link to their GitHub release notes instead.
 - **CI isolation:** `.github/workflows/ci.yml` ignores `website/**` so Flutter/Dart CI checks are unaffected by website commits.

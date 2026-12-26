@@ -6,7 +6,7 @@ import {
   Refresh,
   SmartphoneDevice,
 } from 'iconoir-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useLocale } from '@/context/LocaleContext';
 import { HIGHLIGHTS_VERSION } from '@/data/i18n';
 import {
@@ -95,7 +95,7 @@ export function InstallSection({
           >
             <div className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--surface-low)] px-4 text-xs [[data-mode=midnight]_&]:bg-midnight-low">
               <span className="font-semibold text-[var(--muted)]">
-                {t.install.latestTagLabel}
+                {__LOCAL_RELEASE__ ? t.install.localTagLabel : t.install.latestTagLabel}
               </span>
               <span className="font-display text-sm font-extrabold tabular-nums text-[var(--text)]">
                 {release.tagName}
@@ -192,64 +192,67 @@ export function InstallSection({
                 })}
               </div>
 
-              {/* Flat ABI detail panel separated by hairline (single containment layer) */}
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={activeAbiSpec.key}
-                  role="tabpanel"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={SPRING_FLUID}
-                  className="mt-5 flex min-h-[190px] flex-col justify-between border-t border-[var(--border)] pt-5"
-                >
-                  <div>
-                    <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <SmartphoneDevice
-                          aria-hidden="true"
-                          className="h-5 w-5 shrink-0 text-route-install"
-                        />
-                        <span className="truncate font-mono text-sm font-semibold text-[var(--text)]">
-                          {activeAsset.name}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {sizeLabel && (
-                          <span className="font-mono text-xs tabular-nums text-[var(--muted)]">
-                            {sizeLabel}
-                          </span>
-                        )}
-                        {activeAbiSpec.recommended && (
-                          <span className="shrink-0 rounded-full bg-route-install px-2.5 py-0.5 text-xs font-semibold text-on-route-install">
-                            {activeAbiSpec.recommended}
-                          </span>
-                        )}
-                      </div>
+              {/* Only the tab indicator animates. Every click uses the selected ABI. */}
+              <div
+                role="tabpanel"
+                aria-label={activeAbiSpec.label}
+                className="mt-5 flex min-h-[190px] flex-col justify-between border-t border-[var(--border)] pt-5"
+              >
+                <div>
+                  <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <SmartphoneDevice
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0 text-route-install"
+                      />
+                      <span className="truncate font-mono text-sm font-semibold text-[var(--text)]">
+                        {activeAsset.name}
+                      </span>
                     </div>
 
-                    <p className="mt-3 text-sm font-semibold text-[var(--text)]">
-                      {activeAbiSpec.audience}
-                    </p>
-                    <p className="mt-1 text-sm text-[var(--muted)]">
-                      {activeAbiSpec.note}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      {sizeLabel && (
+                        <span className="font-mono text-xs tabular-nums text-[var(--muted)]">
+                          {sizeLabel}
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          'shrink-0 rounded-full bg-route-install px-2.5 py-0.5 text-xs font-semibold text-on-route-install',
+                          !activeAbiSpec.recommended && 'invisible',
+                        )}
+                      >
+                        {t.install.abis.find((abi) => abi.recommended)?.recommended}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
-                    <FluidPillButton
-                      href={activeAsset.downloadUrl}
-                      bgColor="var(--route-install)"
-                      hoverFillColor="var(--cta-install-hover)"
-                      textColor="var(--on-route-install)"
-                      icon={<Download aria-hidden="true" className="h-4 w-4" />}
-                      iconHoverOffset={{ y: 2, scale: 1.08 }}
-                      label={`${t.install.downloadButton} ${activeAbiSpec.label}`}
-                    />
+                  {/* Overlapping cells reserve the tallest localized description. */}
+                  <div className="mt-3 grid">
+                    {t.install.abis.map((abi) => (
+                      <div
+                        key={abi.key}
+                        className={cn('col-start-1 row-start-1', abi.key !== selectedAbi && 'invisible')}
+                      >
+                        <p className="text-sm font-semibold text-[var(--text)]">{abi.audience}</p>
+                        <p className="mt-1 text-sm text-[var(--muted)]">{abi.note}</p>
+                      </div>
+                    ))}
                   </div>
-                </motion.div>
-              </AnimatePresence>
+                </div>
+
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+                  <FluidPillButton
+                    href={activeAsset.downloadUrl}
+                    bgColor="var(--route-install)"
+                    hoverFillColor="var(--cta-install-hover)"
+                    textColor="var(--on-route-install)"
+                    icon={<Download aria-hidden="true" className="h-4 w-4" />}
+                    iconHoverOffset={{ y: 2, scale: 1.08 }}
+                    label={`${t.install.downloadButton} ${activeAbiSpec.label}`}
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Bundled highlights describe one release; any other links out. */}

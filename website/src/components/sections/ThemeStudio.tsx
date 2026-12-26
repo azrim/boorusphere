@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   Check,
@@ -36,10 +36,13 @@ const MODES: { id: ThemeMode; Icon: typeof SunLight }[] = [
   { id: 'day', Icon: SunLight },
 ];
 
+const subscribe = () => () => {};
+
 export function ThemeStudio() {
   const { t } = useLocale();
   const { mode, setMode, palette, setPalette, tokens } = useTheme();
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const phoneTilt = useTilt3D(8, 5);
 
   const screenshotSrc = getThemeScreenshotSrc(palette, mode);
@@ -293,20 +296,26 @@ export function ThemeStudio() {
               className="group relative cursor-pointer rounded-[30px] bg-phone-bezel p-2 shadow-[var(--shadow-phone)] ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               <div className="relative aspect-[9/16] h-[min(64svh,490px)] w-auto overflow-hidden rounded-[22px] bg-[var(--bg)]">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.img
-                    key={screenshotSrc}
-                    src={screenshotSrc}
-                    alt={screenshotAlt}
-                    width={900}
-                    height={1600}
-                    initial={{ opacity: 0, y: 8, scale: 0.985 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -6, scale: 1.005 }}
-                    transition={SPRING_FLUID}
-                    className="h-full w-full object-cover"
-                  />
-                </AnimatePresence>
+                {/* The server does not know the visitor's palette or mode. */}
+                <noscript>
+                  <img src={screenshotSrc} alt={screenshotAlt} loading="lazy" width={900} height={1600} />
+                </noscript>
+                {hydrated && (
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.img
+                      key={screenshotSrc}
+                      src={screenshotSrc}
+                      alt={screenshotAlt}
+                      width={900}
+                      height={1600}
+                      initial={{ opacity: 0, y: 8, scale: 0.985 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 1.005 }}
+                      transition={SPRING_FLUID}
+                      className="h-full w-full object-cover"
+                    />
+                  </AnimatePresence>
+                )}
               </div>
 
               <span

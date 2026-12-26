@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { VIEW_META, viewPath } from '@/data/routeMeta';
 import { LocaleProvider, useLocale } from '@/context/LocaleContext';
@@ -6,15 +6,16 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { type ViewId, useActiveView } from '@/hooks/useActiveView';
 import { useLatestRelease } from '@/hooks/useLatestRelease';
 import { SPRING_FLUID } from '@/lib/motion';
-import { BoardsSection } from '@/components/sections/BoardsSection';
-import { FaqSection } from '@/components/sections/FaqSection';
-import { Features } from '@/components/sections/Features';
 import { Footer } from '@/components/sections/Footer';
-import { Hero } from '@/components/sections/Hero';
-import { InstallSection } from '@/components/sections/InstallSection';
 import { Navbar } from '@/components/sections/Navbar';
-import { ShowcaseDeck } from '@/components/sections/ShowcaseDeck';
-import { ThemeStudio } from '@/components/sections/ThemeStudio';
+
+const Hero = lazy(() => import('@/components/sections/Hero').then(m => ({ default: m.Hero })));
+const ShowcaseDeck = lazy(() => import('@/components/sections/ShowcaseDeck').then(m => ({ default: m.ShowcaseDeck })));
+const Features = lazy(() => import('@/components/sections/Features').then(m => ({ default: m.Features })));
+const ThemeStudio = lazy(() => import('@/components/sections/ThemeStudio').then(m => ({ default: m.ThemeStudio })));
+const BoardsSection = lazy(() => import('@/components/sections/BoardsSection').then(m => ({ default: m.BoardsSection })));
+const InstallSection = lazy(() => import('@/components/sections/InstallSection').then(m => ({ default: m.InstallSection })));
+const FaqSection = lazy(() => import('@/components/sections/FaqSection').then(m => ({ default: m.FaqSection })));
 
 function PageContent({ initialView }: { initialView?: ViewId }) {
   const { status, release, retry } = useLatestRelease();
@@ -35,22 +36,6 @@ function PageContent({ initialView }: { initialView?: ViewId }) {
     set('meta[property="og:description"]', 'content', meta.description);
   }, [view, locale]);
 
-  if (isHome) {
-    return (
-      <div className="flex min-h-screen flex-col text-[var(--text)]">
-        <Navbar
-          releaseTag={release.tagName}
-          activeView={view}
-          onNavigate={navigate}
-        />
-        <main className="flex-1">
-          <Hero release={release} onNavigate={navigate} />
-        </main>
-        <Footer onNavigate={navigate} />
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-screen flex-col text-[var(--text)]">
       <Navbar
@@ -59,28 +44,32 @@ function PageContent({ initialView }: { initialView?: ViewId }) {
         onNavigate={navigate}
       />
       <main className="flex-1">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={view}
-            initial={{ opacity: 0, y: 12, scale: 0.992 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.995 }}
-            transition={SPRING_FLUID}
-          >
-            {view === 'screens' && <ShowcaseDeck />}
-            {view === 'features' && <Features />}
-            {view === 'themes' && <ThemeStudio />}
-            {view === 'boards' && <BoardsSection />}
-            {view === 'install' && (
-              <InstallSection
-                status={status}
-                release={release}
-                onRetry={retry}
-              />
-            )}
-            {view === 'faq' && <FaqSection />}
-          </motion.div>
-        </AnimatePresence>
+        <Suspense fallback={<div role="status" className="p-6 text-center">{VIEW_META[locale][view].title}</div>}>
+          {isHome ? <Hero release={release} onNavigate={navigate} /> : (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={view}
+                initial={{ opacity: 0, y: 12, scale: 0.992 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.995 }}
+                transition={SPRING_FLUID}
+              >
+                {view === 'screens' && <ShowcaseDeck />}
+                {view === 'features' && <Features />}
+                {view === 'themes' && <ThemeStudio />}
+                {view === 'boards' && <BoardsSection />}
+                {view === 'install' && (
+                  <InstallSection
+                    status={status}
+                    release={release}
+                    onRetry={retry}
+                  />
+                )}
+                {view === 'faq' && <FaqSection />}
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </Suspense>
       </main>
       <Footer onNavigate={navigate} />
     </div>
