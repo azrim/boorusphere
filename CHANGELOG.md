@@ -1,3 +1,14 @@
+## 3.3.1
+
+* Each server keeps its own Favorites selection, so batch actions only affect posts on the current tab.
+* Infinite scrolling pauses when a board keeps returning the same posts. Tap Next page to continue.
+* Swiping to a video activates the player. Seeking is smoother, and a quick swipe past a clip skips the background download.
+* Tall thumbnails keep their proportions, blurred previews use less memory, and viewer controls stay readable over bright artwork.
+* Large download lists open faster and stay responsive as progress updates arrive.
+* Search avoids duplicate requests, server scans skip unnecessary probes, and partial backups process only the data you select.
+* Short screens leave room for the keyboard, and page controls fit larger text.
+* Filled in missing translations across ten languages and variants.
+
 ## 3.3.0
 
 * **Glass chrome**: the search bar floats over the grid as a glass capsule in the page's own tone, the page indicator, back-to-top button, post menu and pop-up dialogs use the same liquid glass, and the viewer's chrome and video controls are drawn as clear lens glass that lets the artwork show through; glass fades through its own blur, and with blur turned off each pane is a solid tint with a drawn rim
