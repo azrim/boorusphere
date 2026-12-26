@@ -20,6 +20,8 @@ abstract class PageData with _$PageData {
     // Infinite mode stopped accumulating posts at its in-memory cap. The feed
     // still has results, but the session must be restarted to see them.
     @Default(false) bool limitReached,
+    // Repeated non-empty pages require an explicit request to resume.
+    @Default(false) bool autoLoadPaused,
     // Increments whenever a reload restarts the result set at its first page.
     // The page index cannot carry that signal alone: an append moves it too,
     // and a reload in infinite mode can land on the same first page the reader

@@ -55,74 +55,95 @@ class SheetShell extends StatelessWidget {
     final textTheme = context.theme.textTheme;
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
-    // The cap has to be measured against the space the keyboard leaves
-    // behind. Capping against the full screen would leave a sheet with a text
-    // field only a sliver of body once the keyboard opens, since its header
-    // and footer are still drawn at full size.
-    final available = media.size.height - keyboard;
+    // The IME already limits the viewport. Let the form use every remaining
+    // pixel, including while Android animates the keyboard into place.
+    final cap = keyboard > 0
+        ? double.infinity
+        : media.size.height * maxHeightFactor;
 
     return Padding(
       // A text field inside the sheet has to clear the keyboard.
       padding: EdgeInsets.only(bottom: keyboard),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: available * maxHeightFactor),
+        constraints: BoxConstraints(maxHeight: cap),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const DragHandle(),
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: DesignTokens.spacingMd,
-                  right: DesignTokens.spacingXs,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Reserve room for a two-line heading, a field, an action and
+              // their insets. When space runs out the whole sheet scrolls.
+              // Keep the field mounted across inset changes to preserve focus.
+              final minimum =
+                  4 * DesignTokens.controlHeightMin +
+                  3 * media.textScaler.scale(textTheme.titleMedium!.fontSize!);
+              final compact = constraints.maxHeight < minimum;
+              return SingleChildScrollView(
+                primary: false,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: compact
+                        ? double.infinity
+                        : constraints.maxHeight,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const DragHandle(),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: DesignTokens.spacingMd,
+                          right: DesignTokens.spacingXs,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: DesignTokens.iconAction,
+                              ),
+                              tooltip: context.t.dismiss,
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: DesignTokens.iconAction,
-                      ),
-                      tooltip: context.t.dismiss,
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-              ),
-              if (tabs case final tabs?) tabs,
-              if (child case final child?) Flexible(child: child),
-              if (footer case final footer?) ...[
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: context.colorScheme.outlineVariant,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    DesignTokens.spacingMd,
-                    DesignTokens.spacingMd,
-                    DesignTokens.spacingMd,
-                    DesignTokens.spacingMd,
+                      if (tabs case final tabs?) tabs,
+                      if (child case final child?) Flexible(child: child),
+                      if (footer case final footer?) ...[
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: context.colorScheme.outlineVariant,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            DesignTokens.spacingMd,
+                            DesignTokens.spacingMd,
+                            DesignTokens.spacingMd,
+                            DesignTokens.spacingMd,
+                          ),
+                          child: footer,
+                        ),
+                      ],
+                    ],
                   ),
-                  child: footer,
                 ),
-              ],
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -225,8 +246,30 @@ class _SheetTabButton extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final contentWidth = constraints.maxWidth.isFinite
-                  ? constraints.maxWidth - DesignTokens.spacingCardInset * 2
+                  ? (constraints.maxWidth - DesignTokens.spacingCardInset * 2)
+                        .clamp(0.0, double.infinity)
                   : double.infinity;
+              final count = tab.count;
+              final countStyle = textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              );
+              const gap = DesignTokens.spacingXs + 2;
+              var showCount = false;
+              if (count != null) {
+                final metrics = TextPainter(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(text: tab.label, style: style),
+                      TextSpan(text: count, style: countStyle),
+                    ],
+                  ),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout();
+                showCount = metrics.width + gap <= contentWidth;
+                metrics.dispose();
+              }
 
               return Center(
                 child: ConstrainedBox(
@@ -243,28 +286,24 @@ class _SheetTabButton extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
-                            AnimatedDefaultTextStyle(
-                              duration: duration,
-                              curve: AppMotion.curveEnter,
-                              style: style ?? const TextStyle(),
-                              child: Text(
-                                tab.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (tab.count case final count?) ...[
-                              const SizedBox(width: DesignTokens.spacingXs + 2),
-                              Text(
-                                count,
-                                maxLines: 1,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
+                            Flexible(
+                              child: AnimatedDefaultTextStyle(
+                                duration: duration,
+                                curve: AppMotion.curveEnter,
+                                style: style ?? const TextStyle(),
+                                child: Text(
+                                  tab.label,
+                                  semanticsLabel: !showCount && count != null
+                                      ? '${tab.label} $count'
+                                      : null,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                            ),
+                            if (showCount && count != null) ...[
+                              const SizedBox(width: gap),
+                              Text(count, maxLines: 1, style: countStyle),
                             ],
                           ],
                         ),

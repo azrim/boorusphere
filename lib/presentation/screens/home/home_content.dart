@@ -96,7 +96,11 @@ class HomeContent extends HookConsumerWidget {
       () => data.posts
           .where(
             (it) =>
-                !matchesBlockedTagExpressions(blockedExpressions, it.allTags) &&
+                (blockedExpressions.isEmpty ||
+                    !matchesBlockedTagExpressions(
+                      blockedExpressions,
+                      it.allTags,
+                    )) &&
                 !hidden.contains(feedPostKeyOf(it)),
           )
           .toList(),
@@ -440,6 +444,11 @@ class HomeContent extends HookConsumerWidget {
                         hasPosts: hasVisiblePosts,
                         hasNext: data.hasNext,
                         limitReached: data.limitReached,
+                        onResume: data.autoLoadPaused
+                            ? () => unawaited(
+                                ref.read(pageStateProvider.notifier).nextPage(),
+                              )
+                            : null,
                       ),
                     ),
                   if (!isNewSearch)
@@ -497,40 +506,6 @@ class HomeContent extends HookConsumerWidget {
                   : const SearchScreen(key: ValueKey('search')),
             ),
           ),
-          ValueListenableBuilder<bool>(
-            valueListenable: canBackToTop,
-            builder: (context, canBack, child) {
-              final visible =
-                  canBack && !hasSelection && !searchBar.isOpen && !showHint;
-              return Positioned(
-                right: DesignTokens.spacingMd,
-                bottom: barHeight + DesignTokens.spacingSm,
-                child: ChromeVisibility(
-                  visible: visible,
-                  direction: ChromeHidingDirection.toBottom,
-                  scale: true,
-                  travelFraction: 0.25,
-                  glass: true,
-                  child: child!,
-                ),
-              );
-            },
-            child: _BackToTopButton(
-              onTap: () {
-                if (context.reducedMotion) {
-                  scrollController.jumpTo(0);
-                  return;
-                }
-                unawaited(
-                  scrollController.animateTo(
-                    0,
-                    duration: AppMotion.durationLong,
-                    curve: AppMotion.curveEnter,
-                  ),
-                );
-              },
-            ),
-          ),
           Positioned(
             left: 0,
             right: 0,
@@ -569,37 +544,33 @@ class HomeContent extends HookConsumerWidget {
                   ),
                   const SizedBox(height: DesignTokens.spacingSm),
                 ],
-                ChromeVisibility(
-                  visible: showPagination,
-                  direction: ChromeHidingDirection.toBottom,
-                  travelFraction: 0.3,
-                  glass: true,
-                  child: Center(
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: isScrolling,
-                      builder: (context, scrolling, _) =>
-                          TweenAnimationBuilder<double>(
-                            tween: Tween(end: scrolling ? 0.3 : 1),
-                            duration: context.motionFadeDuration(
-                              AppMotion.durationMicro,
-                            ),
-                            curve: AppMotion.curveEnter,
-                            builder: (context, opacity, _) => _PaginationPill(
-                              opacity: opacity,
-                              pageIndex: data.pageIndex,
-                              hasPrev: data.hasPrev,
-                              hasNext: data.hasNext,
-                              loading: isLoading,
-                              onPrev: () => unawaited(
-                                ref.read(pageStateProvider.notifier).prevPage(),
-                              ),
-                              onNext: () => unawaited(
-                                ref.read(pageStateProvider.notifier).nextPage(),
-                              ),
-                            ),
-                          ),
-                    ),
+                HomePageControls(
+                  data: data,
+                  loading: isLoading,
+                  showPagination: showPagination,
+                  allowBackToTop:
+                      !hasSelection && !searchBar.isOpen && !showHint,
+                  canBackToTop: canBackToTop,
+                  isScrolling: isScrolling,
+                  onPrev: () => unawaited(
+                    ref.read(pageStateProvider.notifier).prevPage(),
                   ),
+                  onNext: () => unawaited(
+                    ref.read(pageStateProvider.notifier).nextPage(),
+                  ),
+                  onBackToTop: () {
+                    if (context.reducedMotion) {
+                      scrollController.jumpTo(0);
+                      return;
+                    }
+                    unawaited(
+                      scrollController.animateTo(
+                        0,
+                        duration: AppMotion.durationLong,
+                        curve: AppMotion.curveEnter,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -836,12 +807,14 @@ class _InfiniteFooter extends StatelessWidget {
     required this.hasPosts,
     required this.hasNext,
     required this.limitReached,
+    required this.onResume,
   });
 
   final bool loading;
   final bool hasPosts;
   final bool hasNext;
   final bool limitReached;
+  final VoidCallback? onResume;
 
   @override
   Widget build(BuildContext context) {
@@ -858,6 +831,11 @@ class _InfiniteFooter extends StatelessWidget {
       child = const SizedBox.square(
         dimension: 24,
         child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    } else if (onResume != null) {
+      child = TextButton(
+        onPressed: onResume,
+        child: Text(context.t.pagination.next),
       );
     } else if (!hasNext) {
       child = Text(
@@ -1053,6 +1031,93 @@ class _EdgeShadow extends StatelessWidget {
   }
 }
 
+/// The floating controls share one row. The trailing slot stays reserved
+/// during scroll so the page arrows keep their position when it appears.
+class HomePageControls extends StatelessWidget {
+  const HomePageControls({
+    super.key,
+    required this.data,
+    required this.loading,
+    required this.showPagination,
+    required this.allowBackToTop,
+    required this.canBackToTop,
+    required this.isScrolling,
+    required this.onPrev,
+    required this.onNext,
+    required this.onBackToTop,
+  });
+
+  final PageData data;
+  final bool loading;
+  final bool showPagination;
+  final bool allowBackToTop;
+  final ValueListenable<bool> canBackToTop;
+  final ValueListenable<bool> isScrolling;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final VoidCallback onBackToTop;
+
+  @override
+  Widget build(BuildContext context) {
+    const slot = DesignTokens.controlHeightMin + DesignTokens.spacingSm;
+    return SafeArea(
+      top: false,
+      bottom: false,
+      minimum: const EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            if (constraints.maxWidth >= 5 * slot) const SizedBox(width: slot),
+            Expanded(
+              child: ChromeVisibility(
+                visible: showPagination,
+                direction: ChromeHidingDirection.toBottom,
+                travelFraction: 0.3,
+                glass: true,
+                child: Center(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: isScrolling,
+                    builder: (context, scrolling, _) =>
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(end: scrolling ? 0.3 : 1),
+                          duration: context.motionFadeDuration(
+                            AppMotion.durationMicro,
+                          ),
+                          curve: AppMotion.curveEnter,
+                          builder: (context, opacity, _) => _PaginationPill(
+                            opacity: opacity,
+                            pageIndex: data.pageIndex,
+                            hasPrev: data.hasPrev,
+                            hasNext: data.hasNext,
+                            loading: loading,
+                            onPrev: onPrev,
+                            onNext: onNext,
+                          ),
+                        ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: DesignTokens.spacingSm),
+            ValueListenableBuilder<bool>(
+              valueListenable: canBackToTop,
+              builder: (context, canBack, child) => ChromeVisibility(
+                visible: canBack && allowBackToTop,
+                direction: ChromeHidingDirection.toBottom,
+                scale: true,
+                travelFraction: 0.25,
+                glass: true,
+                child: child!,
+              ),
+              child: _BackToTopButton(onTap: onBackToTop),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Compact floating pagination control: previous arrow, page indicator and
 /// next arrow. Displayed above the bottom search bar, on the same glass, so
 /// the two read as one set of chrome floating over the grid.
@@ -1100,18 +1165,40 @@ class _PaginationPill extends StatelessWidget {
                 iconSize: DesignTokens.iconAction,
                 icon: const Icon(Icons.chevron_left),
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 64),
-                child: Center(
-                  child: loading
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          context.t.pagination.page(page: pageIndex),
-                          style: context.theme.textTheme.labelLarge,
-                        ),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 64),
+                  child: Center(
+                    widthFactor: 1,
+                    child: loading
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              final label = context.t.pagination.page(
+                                page: pageIndex,
+                              );
+                              final style = context.theme.textTheme.labelLarge;
+                              final painter = TextPainter(
+                                text: TextSpan(text: label, style: style),
+                                textDirection: Directionality.of(context),
+                                textScaler: MediaQuery.textScalerOf(context),
+                                maxLines: 1,
+                              )..layout(maxWidth: constraints.maxWidth);
+                              final compact = painter.didExceedMaxLines;
+                              painter.dispose();
+                              return Text(
+                                compact ? '$pageIndex' : label,
+                                style: style,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                semanticsLabel: label,
+                              );
+                            },
+                          ),
+                  ),
                 ),
               ),
               IconButton(

@@ -261,6 +261,52 @@ ProviderContainer _container(
 }
 
 void main() {
+  test(
+    'duplicate pages pause automatic loading but allow a manual step',
+    () async {
+      final repo = _FakeRepo({
+        for (var i = 0; i <= 4; i++)
+          i: ParsedPage(posts: [_post(1)], rawCount: 1),
+        5: ParsedPage(posts: [_post(1), _post(2)], rawCount: 2),
+      });
+      final container = _container(repo, mode: FeedMode.infinite);
+      addTearDown(container.dispose);
+      final pager = container.read(pageStateProvider.notifier);
+      await pager.load();
+      await pager.loadMore();
+      expect(container.read(pageStateProvider).data.autoLoadPaused, isTrue);
+      await pager.loadMore();
+      expect(repo.requested, [0, 1, 2, 3, 4]);
+      await pager.nextPage();
+      expect(container.read(pageStateProvider).data.posts.map((it) => it.id), [
+        1,
+        2,
+      ]);
+      expect(container.read(pageStateProvider).data.autoLoadPaused, isFalse);
+    },
+  );
+
+  test(
+    'an exact multiple of the page size needs no overflow request',
+    () async {
+      const n = PageState.maxAccumulatedPosts ~/ 2;
+      final repo = _FakeRepo({
+        for (final page in [0, 1])
+          page: ParsedPage(
+            posts: List.generate(n, (i) => _post(i + n * page)),
+            rawCount: n,
+          ),
+      });
+      final container = _container(repo, mode: FeedMode.infinite);
+      addTearDown(container.dispose);
+      final pager = container.read(pageStateProvider.notifier);
+      await pager.load();
+      await pager.loadMore();
+      await pager.loadMore();
+      expect(repo.requested, [0, 1]);
+      expect(container.read(pageStateProvider).data.limitReached, isTrue);
+    },
+  );
   test('a page shorter than the limit does not end pagination', () async {
     // The server clamps the requested page size, so every page is short even
     // though it still has more behind it.

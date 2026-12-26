@@ -206,6 +206,7 @@ class PageState extends _$PageState {
       hasPrev: false,
       hasNext: false,
       limitReached: false,
+      autoLoadPaused: false,
     );
   }
 
@@ -352,9 +353,14 @@ class PageState extends _$PageState {
       }
 
       _page = result.index;
+      final capped =
+          _feedMode == FeedMode.infinite &&
+          result.posts.length >= maxAccumulatedPosts;
       state = FetchResult.data(
         state.data.copyWith(
-          posts: List.unmodifiable(result.posts),
+          posts: List.unmodifiable(
+            capped ? result.posts.take(maxAccumulatedPosts) : result.posts,
+          ),
           option: option.copyWith(clear: false),
           pageIndex: result.index + 1,
           // Only a literal empty page proves the end of the results. A page
@@ -362,11 +368,8 @@ class PageState extends _$PageState {
           // whenever the server clamps its page size.
           hasNext: result.rawCount > 0,
           hasPrev: result.index > 0,
-          // A reload starts the result set over, so an in-memory ceiling an
-          // earlier list hit says nothing about this one. Leaving the flag set
-          // is what used to keep the footer asking for a refresh while the
-          // refresh itself kept refusing to grow the list.
-          limitReached: false,
+          limitReached: capped,
+          autoLoadPaused: false,
           // A reload that starts over can keep the same page index (or land on
           // the first page again), so an append and a restart are told apart by
           // this counter rather than by the index. The feed resets its viewport
@@ -434,7 +437,12 @@ class PageState extends _$PageState {
     if (_fetching) return;
     if (_feedMode != FeedMode.infinite) return;
     final data = state.data;
-    if (!data.hasNext || data.posts.isEmpty || data.limitReached) return;
+    if (!data.hasNext ||
+        data.posts.isEmpty ||
+        data.limitReached ||
+        data.autoLoadPaused) {
+      return;
+    }
     await _appendNextPage();
   }
 
@@ -542,6 +550,7 @@ class PageState extends _$PageState {
           // A step replaces the displayed posts instead of growing a list, so
           // any ceiling an earlier infinite session hit does not apply here.
           limitReached: false,
+          autoLoadPaused: false,
           restartSerial: windowChanged
               ? current.restartSerial + 1
               : current.restartSerial,
@@ -595,16 +604,24 @@ class PageState extends _$PageState {
     try {
       state = FetchResult.loading(current.copyWith(option: option));
 
-      final result = await _fetchPage(option, server, _page + 1);
+      final seen = {for (final post in current.posts) feedPostKeyOf(post)};
+      final result = await _fetchPage(
+        option,
+        server,
+        _page + 1,
+        existing: seen,
+      );
       if (!ref.mounted) return;
       if (result == null || result.posts.isEmpty) {
-        // The next page had no entries (or nothing displayable that the scan
-        // could reach): the server reached the end of what this feed can show.
-        // Keep what is already displayed and stop offering more.
+        // A non-empty run of duplicates or hidden pages can still have
+        // results beyond it. Let the reader resume from the last probe.
+        final paused = result != null && result.rawCount > 0;
+        if (paused) _page = result.index;
         state = FetchResult.data(
           current.copyWith(
             option: option.copyWith(clear: false),
-            hasNext: false,
+            hasNext: paused,
+            autoLoadPaused: paused,
           ),
         );
         return;
@@ -612,12 +629,11 @@ class PageState extends _$PageState {
 
       // Pages can overlap when new posts arrive at the top between requests,
       // so a post is kept once per server-scoped id.
-      final seen = {for (final post in current.posts) feedPostKeyOf(post)};
       final merged = [
         ...current.posts,
         ...result.posts.where((post) => seen.add(feedPostKeyOf(post))),
       ];
-      final capped = merged.length > maxAccumulatedPosts;
+      final capped = merged.length >= maxAccumulatedPosts;
       final posts = capped ? merged.sublist(0, maxAccumulatedPosts) : merged;
 
       _page = result.index;
@@ -631,6 +647,7 @@ class PageState extends _$PageState {
           hasNext: result.rawCount > 0,
           hasPrev: result.index > 0,
           limitReached: capped,
+          autoLoadPaused: false,
         ),
       );
     } catch (err, stack) {
@@ -695,6 +712,7 @@ class PageState extends _$PageState {
     Server server,
     int startIndex, {
     int direction = 1,
+    Set<FeedPostKey> existing = const {},
   }) async {
     final repo = ref.read(imageboardRepoProvider(server));
     // One server, one request, one blocker set: both are resolved before the
@@ -724,12 +742,16 @@ class PageState extends _$PageState {
       sawEntries = true;
 
       final posts = res
-          .where((it) => !matchesBlockedTagExpressions(blocked, it.allTags))
+          .where(
+            (it) =>
+                blocked.isEmpty ||
+                !matchesBlockedTagExpressions(blocked, it.allTags),
+          )
           .toList();
-      final visible = hidden.isEmpty
-          ? posts
-          : posts.where((it) => !hidden.contains(feedPostKeyOf(it)));
-      if (visible.isNotEmpty) {
+      if (posts.any((post) {
+        final key = feedPostKeyOf(post);
+        return !hidden.contains(key) && !existing.contains(key);
+      })) {
         return (index: index, posts: posts, rawCount: res.rawCount);
       }
 
