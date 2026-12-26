@@ -16,12 +16,26 @@
     "next": "Sonraki sayfa",
     "page": "Sayfa ${page}"
   },
+  "feed": {
+    "end_of_results": "Başka gönderi yok",
+    "limit_reached": "Bu oturumda tutulabilecek gönderi sınırına ulaştınız. Baştan başlamak için aşağı çekin."
+  },
   "clearing": "Temizleniyor...",
+  "findRelated": "İlgili gönderileri bul",
   "details": "Ayrıntılar",
   "location": "Konum",
   "source": "Kaynak",
   "file_sample": "Örnek dosya",
   "file_og": "Orijinal dosya",
+  "dimensions": "Boyutlar",
+  "format": "Biçim",
+  "unit_kb": "${value} KB",
+  "unit_mb": "${value} MB",
+  "unit_gb": "${value} GB",
+  "unit_px": "${value} px",
+  "unit_sec": "${value} sn",
+  "unit_posts": "${value} gönderi",
+  "links": "Bağlantılar",
   "tags": "Etiketler",
   "meta": "Üst Veri",
   "artist": "Sanatçı",
@@ -29,24 +43,52 @@
   "copyright": "Telif hakkı",
   "general": "Genel",
   "oss_license": "Açık kaynak lisansı",
+  "project_section": "Proje",
   "github": "GitHub",
   "open_settings": "Ayarları Aç",
   "copy_success": "Panoya kopyalandı",
+  "show_password": "Şifreyi göster",
+  "hide_password": "Şifreyi gizle",
   "load_image_failed": "Görsel yüklenemedi",
+  "load_video_failed": "Video yüklenemedi",
+  "loading_media": "Medya yükleniyor",
+  "video_position": "Video konumu",
   "unsafe_content": "İçerik güvenli değil",
   "unblur": "Göster",
   "unsupported_media": "${file_ext} desteklenmiyor",
   "open_externally": "Harici olarak aç",
   "retry_pop_back": "Çıkmak için geri düğmesine tekrar basın",
+  "exit": "Çık",
+  "exit_confirmation": "Boorusphere'den çıkmak istediğinize emin misiniz?",
+  "sidebar": {
+    "servers": "Sunucular",
+    "library": "Kitaplık",
+    "preferences": "Tercihler",
+    "manage": "Yönet",
+    "tagline": "Farklı altyapılarda sanat keşfi",
+    "add_custom_server": "Sunucu ekle",
+    "open_navigation": "Gezinme menüsünü aç",
+    "theme_system": "Tema sistem ayarına göre",
+    "theme_light": "Açık tema",
+    "theme_dark": "Koyu tema"
+  },
   "home": "Ana sayfa",
   "recently": "Geçenlerde",
   "search_hint": "${server_name} üzerinde ara...",
+  "back_to_top": "Başa dön",
+  "change_grid": "Sütun sayısını değiştir",
+  "reset_query": "Sorguyu sıfırla",
+  "clear_query": "Aramayı temizle",
+  "clear_selection": "Seçimi temizle",
+  "undo": "Geri al",
+  "dismiss": "Kapat",
   "version": "Sürüm ${version}",
   "backup": "Yedekle",
   "restore": "Geri Yükle",
   "searchHistory": "Arama Geçmişi",
   "score": "Puan",
   "always_ask": "Her zaman sor",
+  "action_continue": "Devam et",
   "auto": "Otomatik",
   "rating": {
     "title": "Derecelendirme",
@@ -56,6 +98,28 @@
     "sensitive": "Hassas",
     "all": "Tümü",
     "disable_rating_safe": "rating:safe'i devre dışı bırak"
+  },
+  "help": {
+    "title": "Hareketler ve etiketler",
+    "long_press_hint": "İşlemler için gönderiye uzun basın",
+    "tap": "Açmak için gönderiye dokunun",
+    "long_press": "Seçmek, favorilere eklemek, indirmek veya paylaşmak için uzun basın",
+    "double_tap": "Yakınlaştırmak için iki kez dokunun",
+    "swipe_up": "Ayrıntılar için yukarı kaydırın",
+    "swipe_down": "Görüntüleyiciyi kapatmak için aşağı kaydırın",
+    "tag_info": "Ayrıntıları görmek için etikete uzun basın",
+    "rating": "İçerik dereceleri S güvenli, Q şüpheli, E açık, SN hassas"
+  },
+  "tag_info": {
+    "loading": "Etiket bilgileri yükleniyor…",
+    "category": "Kategori",
+    "posts": "Gönderiler",
+    "wiki": "Viki",
+    "aliases": "Diğer adlar",
+    "related": "İlgili etiketler",
+    "unsupported": "Bu sunucu etiket ayrıntıları sağlamıyor.",
+    "unknown": "${server_name} sunucusunda bu etikete ilişkin ayrıntı yok.",
+    "unavailable": "${server_name} sunucusundan etiket ayrıntıları yüklenemedi."
   },
   "page_status": {
     "http_error": "${server_name} sunucusundan sonuç alınamadı",
@@ -67,21 +131,79 @@
       "zero": "${query} için hiçbir sonuç bulunamadı",
       "other": "${query} için sonuç bulunamadı"
     },
-    "blocked": "'${query}' Etiketi Etiket Engelleyici tarafından engellendi"
+    "blocked": "'${query}' Etiketi Etiket Engelleyici tarafından engellendi",
+    "unparsable": "${server_name} sunucusunun yanıtı okunamadı",
+    "unauthorized": "${server_name} oturum açmanızı istiyor. Sunucu ayarlarına bir hesap veya API anahtarı ekleyin.",
+    "forbidden": "${server_name} bu isteği reddetti. Hesap izinlerini veya arama etiketlerini kontrol edin.",
+    "rate_limited": "${server_name} istekleri sınırlıyor. Biraz bekleyip tekrar deneyin.",
+    "change_server": "Sunucuyu değiştir",
+    "cloudflare_challenge": "${server_name} tarayıcı kontrolü istiyor. Uygulama bu kontrolü yapamadığı için dahili tarayıcıda bir kez doğrulama yapın.",
+    "verify": "Doğrula",
+    "filtered_empty": "Yerel filtreleriniz bu sayfadaki tüm gönderileri gizliyor.",
+    "blocked_empty": "Etiket engelleyici bu sayfadaki tüm gönderileri gizliyor.",
+    "show_all": "Tüm gönderileri göster"
+  },
+  "web_challenge": {
+    "title": "Tarayıcı kontrolü",
+    "hint": "Bu sayfadaki kontrolü tamamlayın. Sonuç kaydedilince sayfa kendiliğinden kapanır.",
+    "done": "Bitti",
+    "saved": "${server_name} oturumu kaydedildi",
+    "nothing_saved": "Henüz kaydedilecek oturum yok",
+    "verify_failed": "Kontrol henüz başarılı olmadı. Sayfadaki işlemi tamamlayıp tekrar Bitti'ye dokunun.",
+    "badAddress": "Adres açılamıyor",
+    "badAddressDesc": "${name} ana sayfasının adresi okunamadığından kontrolün yapılabileceği bir sayfa yok.",
+    "fixServer": "Sunucuyu düzenle"
   },
   "suggestion": {
     "not_supported": "${server_name} arama önerisini desteklemiyor",
     "suggested": "${server_name} sunucusu için önerilenler",
     "desc": "${server_name} sunucusunda",
     "empty": "'${query}' ile eşleşen hiçbir etiket yok",
-    "http_error": "'${query}' için ${server_name} sunucusunda hiçbir sonuç alınamadı"
+    "http_error": "'${query}' için ${server_name} sunucusunda hiçbir sonuç alınamadı",
+    "selected": "${count} seçili",
+    "add_selected": "Seçilenleri ekle",
+    "clear_selection": "Seçimi temizle",
+    "usage_count": "${count} kez arandı",
+    "history_removed": "“${query}” geçmişten kaldırıldı",
+    "history_empty": "Henüz arama geçmişi yok",
+    "history_no_match": "Geçmişte eşleşme bulunamadı",
+    "history_hint": "Son aramalarınız burada görünecek",
+    "history_hint_query": "Başka bir arama terimi deneyin",
+    "clear_history": "Arama geçmişini temizle",
+    "clear_history_warning": "Kaydedilen tüm aramalar silinecek. Bu işlem geri alınamaz."
   },
   "action_tag": {
     "copy": "Etiketi kopyala",
     "block": "Seçilen etiketi engelle",
     "blocked": "Etiket engellendi",
     "append": "Mevcut aramaya etiketi ekle",
-    "search": "Etiketi ara"
+    "search": "Etiketi ara",
+    "show_more": "${count} etiket daha göster"
+  },
+  "post_action": {
+    "select": "Seç",
+    "deselect": "Seçimi kaldır",
+    "favorite": "Favorilere ekle",
+    "unfavorite": "Favorilerden kaldır",
+    "unfavorited": "Favorilerden kaldırıldı",
+    "download": "İndir",
+    "share": "Paylaş",
+    "open_source": "Kaynağı aç"
+  },
+  "post_counter": "${index} / ${total}",
+  "viewer": {
+    "mute": "Sesi kapat",
+    "unmute": "Sesi aç",
+    "fullscreen": "Tam ekran",
+    "exit_fullscreen": "Tam ekrandan çık",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "open_link": "Bağlantıyı aç",
+    "start_slideshow": "Slayt gösterisini başlat",
+    "stop_slideshow": "Slayt gösterisini durdur",
+    "slideshow_progress": "Slayt gösterisinin ilerlemesi",
+    "swipe_mode_vertical": "Gönderi değiştirmek için dikey kaydırın",
+    "swipe_mode_horizontal": "Gönderi değiştirmek için yatay kaydırın"
   },
   "updater": {
     "check": "Güncellemeleri denetle",
@@ -97,7 +219,9 @@
   "changelog": {
     "title": "Değişim kaydı",
     "view": "Değişiklikleri görüntüle",
-    "none": "Değişim kaydı mevcut değil"
+    "none": "Değişim kaydı mevcut değil",
+    "loadFailed": "Değişiklik günlüğü yüklenemedi",
+    "whats_new": "${version} sürümündeki yenilikler"
   },
   "license": {
     "package": "paket: ${name}",
@@ -114,10 +238,20 @@
     "title": "İndirilenler",
     "no_file": "Dosya taşındı",
     "redownload": "Tekrar indir",
+    "pause": "Duraklat",
+    "resume": "Sürdür",
+    "retry_all_failed": "Başarısız olanların tümünü yeniden dene",
+    "retrying": "Başarısız indirmeler yeniden deneniyor (${count})",
+    "delete_file": "Dosyayı sil",
+    "delete_file_warning": "Dosya depolama alanından silinecek. Daha sonra yeniden indirebilirsiniz.",
     "detail": "Ayrıntıları göster",
     "placeholder": "İndirilen dosyalarınız burada yer alacaktır",
+    "no_match": "Bu filtreyle eşleşen indirme yok",
     "ungroup": "Grupsuzlaştır",
     "group_by_server": "Sunucuya göre grupla",
+    "notify_refused_title": "Bildirimler kapalı",
+    "notify_refused": "İndirmeler kaydedilir ancak ilerleme durumunu göremezsiniz. Görebilmek için Ayarlar'dan bildirimlere izin verin.",
+    "failed_to_start": "İndirme başlatılamadı",
     "quality": "İndirme kalitesi",
     "status": {
       "empty": "Boş",
@@ -129,7 +263,9 @@
       "paused": "Duraklatıldı"
     },
     "filter_by_status": "Duruma göre filtrele",
-    "no_filter": "Filtresiz"
+    "no_filter": "Filtresiz",
+    "clear_all": "Tümünü temizle",
+    "clear_all_warning": "Tüm indirme kayıtlarını temizlemek istediğinize emin misiniz?"
   },
   "favorites": {
     "title": "Favoriler",
@@ -139,12 +275,15 @@
     "title": "Etiket Engelleyici",
     "desc": "Boşluk ile ayırarak çoklu etiket engelleyebilirsiniz",
     "empty": "Henüz hiçbir etiket engellenmedi",
+    "add": "Etiket ifadesini engelle",
     "hint": "Örnek: red_shirt blue_shoes"
   },
   "servers": {
     "title": "Sunucu",
     "reset_warning": "Sunucu listenizi varsayılana sıfırlamak istediğinize emin misiniz ?\n\nTüm eklenen sunucular silinecektir",
     "remove_last_error": "Son sunucu kaldırılamaz",
+    "remove_title": "${name} kaldırılsın mı?",
+    "remove_detail": "Ayrıştırıcı ayarları ve oturum açma bilgileri silinecek.",
     "preset": "Ön tanımlılardan",
     "select": "Sunucu Seç",
     "add": "Yeni sunucu ekle",
@@ -155,10 +294,43 @@
     "use_custom_api": "Özel API adresi kullan",
     "use_custom_api_desc": "Sunucu ana sayfadan başka API adresine sahipse kullanışlıdır",
     "addr_error": "Adres geçerli değil",
+    "addr_local": "Yerel ağ adresleri desteklenmiyor",
     "api_addr": "API Adresi",
     "api_addr_hint": "API adresi, örneğin: https://api-v69.verycoolbooru.com",
+    "engine_type": "Booru motoru",
+    "engine_required": "Bir booru motoru seçin",
+    "mode": {
+      "scan": "Tara",
+      "manual": "Elle"
+    },
+    "scanHint": "Ana sayfa adresini yukarıya yapıştırıp motoru otomatik algılamak için tarayın. Adı boş bırakırsanız site adresi kullanılır.",
+    "scanning": "Taranıyor…",
+    "scanFailed": "Desteklenen bir motor bulunamadı. Kendiniz seçmek için Elle moduna geçin.",
+    "scanFailedChallenge": "Bu site tarayıcı kontrolü kullanıyor. Elle modunda ekleyip akıştan doğrulayın.",
+    "scanFailedAuth": "Sunucu kimlik doğrulaması istiyor. Aşağıya kullanıcı kimliğinizi ve API anahtarınızı girip tekrar tarayın.",
+    "scanFailedUnreachable": "Bu adrese ulaşılamadı. URL'yi ve bağlantınızı kontrol edip tekrar deneyin.",
+    "scanReady": "Bu site ${engine} kullanıyor gibi görünüyor. Kaydetmek için Sunucu ekle'ye dokunun.",
+    "scanDetails": "Arama ayrıştırıcısı ${search}. Öneri ayrıştırıcısı ${suggestion}.",
+    "scanShowDetails": "Ayrıntıları göster",
+    "scanHideDetails": "Ayrıntıları gizle",
+    "profile_name": "Sunucu adı",
+    "profile_name_hint": "Ör. Safebooru",
+    "name_error": "Bir ad girin",
     "already_exists": "${name} için zaten sunucu verisi mevcut",
-    "invalid_search_query": "Arama sorgusu geçersiz"
+    "invalid_search_query": "Arama sorgusu geçersiz",
+    "incompatible": "${addr} için uyumlu ayrıştırıcı bulunamadı",
+    "id": "Kimlik",
+    "parser_type": {
+      "search": "Arama ayrıştırıcısı",
+      "suggestion": "Etiket önerisi ayrıştırıcısı"
+    },
+    "credentials": {
+      "title": "API kimlik bilgileri",
+      "desc": "Gelbooru ve Rule34 gibi bazı sunucularda gezinebilmek için kullanıcı kimliği ve API anahtarı gerekir. Bunları sunucunun web sitesindeki hesap ayarlarınızda bulabilirsiniz.",
+      "login": "Kullanıcı kimliği",
+      "apiKey": "API anahtarı",
+      "getKey": "API anahtarı al"
+    }
   },
   "server_query": {
     "title": "Sorgu",
@@ -168,8 +340,49 @@
   },
   "settings": {
     "title": "Ayarlar",
+    "categories": {
+      "appearance": "Görünüm",
+      "browsing": "Gezinme",
+      "safety": "Güvenli mod ve gizlilik",
+      "storage": "Depolama ve yedekleme",
+      "about": "Hakkında"
+    },
+    "category_desc": {
+      "appearance": "Renk paleti, tema, dil, dokunsal geri bildirim",
+      "browsing": "Akış, yükleme başına gönderi sayısı, hareketler",
+      "viewer": "Slayt gösterisi, sarma, ses tuşları",
+      "safety": "Bulanıklaştırma, gizli gönderiler, uygulama kilidi",
+      "downloads": "Kalite, galeride görünürlük",
+      "storage": "Medya önbelleği, yedekleme ve geri yükleme",
+      "about": "Sürüm, değişiklik günlüğü, lisanslar"
+    },
+    "groups": {
+      "theme": "Tema",
+      "feed": "Akış",
+      "gestures": "Hareketler",
+      "slideshow": "Slayt gösterisi",
+      "video": "Video",
+      "navigation": "Gezinme",
+      "quality": "Kalite",
+      "gallery": "Galeri",
+      "backup": "Yedekleme"
+    },
     "interface": "Arayüz",
+    "viewer": {
+      "title": "Görüntüleyici",
+      "slideshow_direction": "Slayt gösterisi yönü",
+      "slideshow_forward": "İleri",
+      "slideshow_backward": "Geri",
+      "slideshow_random": "Rastgele",
+      "slideshow_interval": "Slayt gösterisi aralığı",
+      "slideshow_interval_desc": "Gönderi başına ${seconds} saniye",
+      "double_tap_seek": "Çift dokunarak sarma",
+      "double_tap_seek_desc": "Videoya her çift dokunuşta ${seconds} saniye atla",
+      "volume_keys": "Ses tuşlarıyla gezinme",
+      "volume_keys_desc": "Ses açma tuşu sonraki, ses kısma tuşu önceki gönderiyi açar"
+    },
     "safe_mode": "Güvenli mod",
+    "privacy": "Gizlilik",
     "misc": "Çeşitli",
     "lang": {
       "title": "Dil",
@@ -182,6 +395,10 @@
     "ui_blur": {
       "title": "Bulanıklaştırmayı etkinleştir",
       "desc": "Çeşitli UI elementlerinde bulanık arkaplanı etkinleştir"
+    },
+    "haptics": {
+      "title": "Dokunsal geri bildirim",
+      "desc": "Hareketler, seçimler ve işlemler sırasında titreşim"
     },
     "hide_media": {
       "title": "İndirilen medyayı gizle",
@@ -206,6 +423,38 @@
     "post_limit": {
       "title": "Maks içerik yüklemesi",
       "desc": "Sonuç beklenenden daha az olabilir (engellenen etiketlerden veya geçersiz veriden dolayı kaynaklanabilir)"
+    },
+    "feed_mode": {
+      "title": "Akış modu",
+      "desc": "Zaman çizelgesinde sonuçlar arasında gezinme biçimi",
+      "paged": "Sayfalı",
+      "paged_desc": "Numaralı sayfalar arasında oklarla gezinin",
+      "infinite": "Sonsuz kaydırma",
+      "infinite_desc": "Kaydırdıkça aşağıya daha fazla gönderi yüklenir"
+    },
+    "hide_favorited": {
+      "title": "Favorilerdeki gönderileri gizle",
+      "desc": "Favorilere eklediğiniz gönderiler akışta gizlenir ve Favoriler'de kalır"
+    },
+    "hide_downloaded": {
+      "title": "İndirilen gönderileri gizle",
+      "desc": "İndirmesi tamamlanan gönderiler akışta gizlenir ve dosyalar cihazda kalır"
+    },
+    "cache": {
+      "title": "Önbellek",
+      "stored": "Depolanan medya önbelleği",
+      "counting": "Önbellekteki medyalar sayılıyor…",
+      "stored_count": "Görüntüleyiciden saklanan medya sayısı ${count}",
+      "empty": "Henüz önbellekte medya yok",
+      "limit": "Önbellek boyutu sınırı",
+      "limit_desc": "En fazla ${size}. En uzun süredir görüntülenmeyenler önce silinir",
+      "limit_done": "Önbellek sınırı ${size} olarak ayarlandı",
+      "clear": "Önbelleği temizle",
+      "clear_desc": "Önbellekteki resim ve videoları bu cihazdan kaldır",
+      "clear_title": "Önbellek temizlensin mi?",
+      "clear_message": "Önbellekteki resim ve videolar bu cihazdan kaldırılacak. Gerektiğinde yeniden indirilecekler.",
+      "done": "Önbellek temizlendi",
+      "clear_failed": "Önbellekteki bazı dosyalar kaldırılamadı"
     }
   },
   "data_backup": {
@@ -215,14 +464,226 @@
       "title": "Verileri yedekle",
       "desc": "Uygulama verilerini bir dosyaya yedekle",
       "success": "Yedek şurada oluşturuldu :\n${dest}",
+      "failed": "Yedek oluşturulamadı. Yedekler klasörünü ve bu cihazdaki boş alanı kontrol edin.",
+      "storageUnavailable": "Bu oturumda depolama alanına erişilemediği için yedek oluşturulmadı.",
       "loading": "Yedek oluşturuluyor..."
     },
     "restore": {
       "title": "Verileri geri yükle",
       "desc": "Uygulama verilerini bir geri yükleme dosyasından geri yükle",
+      "completed": "${file} geri yüklendi",
+      "completedDesc": "Geri yüklenen verilerin kullanılabilmesi için uygulamayı yeniden başlatın.",
+      "restartNow": "Şimdi yeniden başlat",
       "invalid": "Yedek dosyası geçersiz",
+      "storageUnavailable": "Bu oturumda geri yüklenen veriler kaydedilemediği için hiçbir şey geri yüklenmedi.",
+      "partial": "${file} tam olarak geri yüklenemedi",
+      "notRestored": "Geri yüklenemeyenler ${stores}",
       "warningFile": "${file}\n\nUyarı! bu işlem varolan her verinin üzerine yazılacaktır.\nDevam etmek istediğinize emin misiniz?",
       "loading": "Veriler geri yükleniyor..."
+    },
+    "busy": "Başka bir yedekleme veya geri yükleme işlemi sürüyor. Bittiğinde tekrar deneyin.",
+    "downloadRecords": "İndirme kayıtları",
+    "downloadRecordsDesc": "İndirme listesini ve durumlarını saklar. Medya dosyaları dahil değildir",
+    "encrypt": "Parolayla şifrele",
+    "encryptDesc": "Yedeği yalnızca sizin bildiğiniz bir parolayla koruyun",
+    "passphrase": "Parola",
+    "passphraseConfirm": "Parolayı doğrula",
+    "passphraseHint": "En az ${n} karakter",
+    "passphraseTooShort": "En az ${n} karakter kullanın",
+    "passphraseMismatch": "Parolalar eşleşmiyor",
+    "passphraseTitle": "Yedek parolası",
+    "passphraseTile": "Yedek parolası",
+    "passphraseTileDesc": "Otomatik yedeklemelerde ve şifreli yedekleri geri yüklerken kullanılır",
+    "passphraseNotSet": "Ayarlanmadı",
+    "passphraseSaved": "Kaydedildi",
+    "passphraseRemove": "Parolayı kaldır",
+    "savePassphrase": "Otomatik yedeklemeler için kaydet",
+    "wrongPassphrase": "Parola yanlış veya dosya bozuk"
+  },
+  "periodicBackup": {
+    "title": "Düzenli yedeklemeler",
+    "enable": "Düzenli yedeklemeleri etkinleştir",
+    "turnOnForSchedule": "Yedekleme sıklığını ve konumunu seçmek için etkinleştirin",
+    "frequency": "Yedekleme sıklığı",
+    "frequency_daily": "Her gün",
+    "frequency_weekly": "Her hafta",
+    "frequency_monthly": "Her ay",
+    "deleteOld": "Eski yedekleri sil",
+    "deleteOldDesc": "Yer açmak için eski yedek dosyalarını otomatik olarak sil",
+    "maxBackups": "En fazla yedek sayısı",
+    "encrypt": "Yedekleri şifrele",
+    "encryptDesc": "Yedekleri yalnızca parolanızla açılabilecek şekilde şifreleyin",
+    "encryptNeedsPassphrase": "Henüz parola ayarlanmadı. Elle yedekleme sırasında parola istenecek",
+    "encryptPaused": "Henüz parola ayarlanmadığından planlı yedeklemeler duraklatıldı",
+    "lastBackup": "Son başarılı yedekleme",
+    "never": "Hiçbir zaman",
+    "justNow": "Az önce",
+    "minutesAgo": {
+      "one": "${n} dakika önce",
+      "other": "${n} dakika önce"
+    },
+    "hoursAgo": {
+      "one": "${n} saat önce",
+      "other": "${n} saat önce"
+    },
+    "daysAgo": {
+      "one": "${n} gün önce",
+      "other": "${n} gün önce"
+    },
+    "telegram": {
+      "title": "Telegram bağlantısı",
+      "enable": "Yedekleri Telegram'a gönder",
+      "turnOnFirst": "Bu ayar için düzenli yedeklemeleri etkinleştirin",
+      "chatId": "Telegram sohbet kimliği",
+      "chatIdHint": "Ör. -1001234567890",
+      "chatIdValue": "Sohbet kimliği ${value}",
+      "botToken": "Bot belirteci",
+      "botTokenHint": "Ör. 123456789:ABCdefGHI...",
+      "botTokenSaved": "Kaydedildi",
+      "notSet": "Ayarlanmadı",
+      "openBot": "Telegram botu oluştur",
+      "openBotDesc": "Yedekleme botunuzu oluşturmak için BotFather'ı açın",
+      "testConnection": "Bağlantıyı test et",
+      "connecting": "Bağlanılıyor…",
+      "uploading": "Yedek yükleniyor…",
+      "testSuccess": "Bağlantı başarılı!",
+      "invalidToken": "Bot belirteci geçersiz",
+      "invalidChatId": "Sohbet kimliği geçersiz",
+      "networkError": "Ağ hatası",
+      "unknownError": "Bilinmeyen hata",
+      "backupNow": "Şimdi yedekle",
+      "backupNowDesc": "Hemen bir yedek oluşturup Telegram'a gönder",
+      "needsChatAndToken": "Önce sohbet kimliğini ve bot belirtecini ayarlayın",
+      "backupSent": "Yedek Telegram'a gönderildi",
+      "backupFailed": "Yedek gönderilemedi",
+      "backupNeedsPassphrase": "Önce bir parola ayarlayın veya şifrelemeyi kapatın"
     }
-  }
+  },
+  "onboarding": {
+    "welcome_title": "Boorusphere'e hoş geldiniz",
+    "question": "Nerede gezinmek istersiniz?",
+    "welcome_desc": "Resim keşfetmeye ve koleksiyon oluşturmaya başlamak için bir booru sunucusu ekleyin",
+    "add_first_server": "İlk sunucunuzu ekleyin",
+    "browse_presets": "Hazır ayarlara göz at",
+    "start_browsing": "Gezinmeye başla",
+    "sfw": "Güvenli",
+    "mixed": "Karışık"
+  },
+  "batch": {
+    "downloading": {
+      "one": "${n} resim indiriliyor…",
+      "other": "${n} resim indiriliyor…"
+    },
+    "downloaded": {
+      "one": "${n} resim ${filename} dosyasına indirildi",
+      "other": "${n} resim ${filename} dosyasına indirildi"
+    },
+    "downloaded_files": {
+      "one": "${n} resim İndirilenler klasörüne indirildi",
+      "other": "${n} resim İndirilenler klasörüne indirildi"
+    },
+    "failed": "Toplu indirme başarısız oldu",
+    "favorited": {
+      "one": "${n} gönderi favorilere eklendi",
+      "other": "${n} gönderi favorilere eklendi"
+    },
+    "unfavorited": {
+      "one": "${n} gönderi favorilerden kaldırıldı",
+      "other": "${n} gönderi favorilerden kaldırıldı"
+    },
+    "selected": "${n} seçili",
+    "download_files": "Dosyaları indir"
+  },
+  "settings_page": {
+    "color_palette": "Renk paleti",
+    "gesture_settings": "Hareket ayarları",
+    "swipe_horizontal": "Yatay kaydırma",
+    "swipe_vertical": "Dikey kaydırma",
+    "swipe_mode": "Kaydırma modu",
+    "swipe_mode_desc": "Gönderiler arasında nasıl geçiş yapacağınızı seçin",
+    "swipe_actions": "Kaydırma işlemleri",
+    "swipe_to_details": "Ayrıntılar için kaydır",
+    "swipe_to_details_desc": "Yatay modda gönderi ayrıntılarını açmak için yukarı kaydırın",
+    "swipe_to_dismiss": "Kapatmak için kaydır",
+    "swipe_to_dismiss_desc": "Yatay modda görüntüleyiciyi kapatmak için aşağı kaydırın",
+    "unavailable_in_vertical_mode": "Dikey kaydırma gönderiyi değiştirir. Bu işlem için görüntüleyicideki düğmeyi kullanın",
+    "sensitivity": "Hassasiyet",
+    "swipe_down_threshold": "Aşağı kaydırma eşiği",
+    "swipe_down_threshold_desc": "Kapatmak için ${threshold} piksel kaydırın",
+    "reset": "Sıfırla",
+    "reset_success": "Hareket ayarları varsayılan değerlere sıfırlandı",
+    "reset_not_saved": "Bu oturumda ayarlar kaydedilemediğinden varsayılanlar uygulama kapanana kadar geçerlidir",
+    "horizontal": "Yatay",
+    "horizontal_desc": "Gönderi değiştirmek için sola veya sağa kaydırın",
+    "vertical": "Dikey",
+    "vertical_desc": "Gönderi değiştirmek için yukarı veya aşağı kaydırın. Kapatmak ve ayrıntıları açmak için düğmeleri kullanın",
+    "palette_system": "Sistem",
+    "palette_material_you": "Material You"
+  },
+  "app_lock": {
+    "title": "Uygulama kilidi",
+    "desc": "Uygulama açıldığında PIN veya biyometrik doğrulama iste",
+    "summary_on": "Açık",
+    "summary_off": "Kapalı",
+    "setup_title": "PIN belirle",
+    "setup_desc": "Biyometrik doğrulama kullanılamadığında bu PIN ile uygulamayı açabilirsiniz. Unutursanız PIN'i kurtaramazsınız.",
+    "new_pin": "Yeni PIN",
+    "confirm_pin": "PIN'i doğrula",
+    "pin": "PIN",
+    "pin_hint": "En az 4 rakam",
+    "pin_too_short": "En az 4 rakam kullanın",
+    "pin_mismatch": "PIN'ler eşleşmiyor",
+    "wrong_pin": "Yanlış PIN",
+    "saved": "Uygulama kilidi açıldı",
+    "changed": "PIN değiştirildi",
+    "removed": "Uygulama kilidi kapatıldı",
+    "unavailable": "Güvenli depolama alanına erişilemediği için PIN kaydedilemedi",
+    "change_pin": "PIN'i değiştir",
+    "verify_title": "PIN'inizi girin",
+    "verify_desc": "Devam etmek için mevcut PIN'inizi doğrulayın.",
+    "confirm_action": "Devam et",
+    "timeout_title": "Kilitleme süresi",
+    "timeout_desc": "Yeniden doğrulama istenmeden önce uygulamanın arka planda kalabileceği süre",
+    "timeout_immediate": "Hemen",
+    "timeout_30_seconds": "30 saniye sonra",
+    "timeout_1_minute": "1 dakika sonra",
+    "timeout_5_minutes": "5 dakika sonra",
+    "timeout_never": "Yalnızca uygulama yeniden başlatıldığında",
+    "locked_title": "Boorusphere kilitli",
+    "locked_desc": "Devam etmek için PIN'inizi girin veya biyometrik doğrulama kullanın",
+    "unlock": "Kilidi aç",
+    "unlocking": "Kontrol ediliyor…",
+    "retry_in": "${seconds} saniye sonra tekrar deneyin",
+    "biometric": "Biyometrik doğrulama kullan",
+    "biometric_prompt": "Boorusphere kilidini aç",
+    "biometric_locked_out": "Biyometrik doğrulama kilitlendi. PIN'inizi kullanın.",
+    "biometric_unavailable": "Bu cihazda biyometrik doğrulama kullanılamıyor",
+    "biometric_failed": "Biyometrik veriler eşleşmedi. Tekrar deneyin.",
+    "screenshot_title": "Ekran görüntülerini engelle",
+    "screenshot_desc": "Son uygulamalarda içeriği gizle ve ekran görüntülerini engelle",
+    "screenshot_off_warning": "Uygulama, ekran görüntülerinde ve son uygulama önizlemelerinde yeniden görünebilir.",
+    "forgot_title": "PIN'inizi mi unuttunuz?",
+    "forgot_desc": "Uygulama verilerini temizlemek veya uygulamayı yeniden yüklemek, kilitle birlikte kayıtlı verileri de siler.",
+    "backspace": "Son rakamı sil"
+  },
+  "error": {
+    "unknown": "Nedeni bilinmeyen bir sorun oluştu",
+    "connection_failed": "Bağlantı başarısız oldu",
+    "connection_failed_host": "${host} sunucusuna bağlanılamadı",
+    "connection_timeout": "Bağlantı zaman aşımına uğradı",
+    "insecure_connection": "Güvenli bağlantı kurulamadı",
+    "insecure_connection_host": "${host} sunucusuyla güvenli bağlantı kurulamadı",
+    "server_list_unavailable": "Sunucu listesi açılamadı",
+    "settings_unavailable": "Ayarlar açılamadığı için bu oturumda varsayılanlar kullanılıyor",
+    "storage_unavailable": "Bazı kayıtlı veriler açılamadı. Bu oturum boş başlayacak ve değişiklikler kaydedilmeyecek",
+    "lock_unavailable": "Uygulama kilidi yüklenemediği için bu oturum kilitsiz çalışıyor. Tekrar denemek için uygulamayı yeniden başlatın",
+    "stacktrace": "Yığın izi"
+  },
+  "favorites_hint": "Kaydetmek için zaman çizelgesindeki bir gönderiye uzun basıp menüden Favorilere ekle'yi seçin.",
+  "downloads_hint": "Cihazınıza kaydetmek için bir gönderiyi açıp İndir'e dokunun.",
+  "browse_feed": "Akışa göz at",
+  "page_status_empty_hint": "Başka etiketler deneyin veya aşağıdaki içerik derecesi filtresini kontrol edin.",
+  "page_status_edit_search": "Aramayı düzenle",
+  "page_status_empty_hint_rating": "Etiketlerin yazımını kontrol edin. İçerik derecesi filtreniz de sonuçları gizliyor olabilir.",
+  "page_status_empty_hint_or_syntax": "Bu sunucu ~ OR söz dizimini desteklemiyor olabilir. Etiketleri tek tek aramayı deneyin."
 }

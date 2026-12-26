@@ -62,27 +62,51 @@
     "http_error": "Cannyot get w-wesuwt fwom ${server_name}",
     "no_result": {
       "other": "Nyo mowe w-wesuwt",
-      "one": "Nyo w-wesuwt found"
+      "one": "Nyo w-wesuwt found",
+      "zero": "No wesuwt found"
     },
     "no_result_for_query": {
       "other": "Nyo mowe w-wesuwt fow ${query}",
-      "one": "Nyo w-wesuwt found fow ${query}"
+      "one": "Nyo w-wesuwt found fow ${query}",
+      "zero": "No wesuwt found fow ${query}"
     },
-    "blocked": "'${query}' is bwocked by Tags Bwockew"
+    "blocked": "'${query}' is bwocked by Tags Bwockew",
+    "unparsable": "Cannot wead the wesponse fwom ${server_name}",
+    "unauthorized": "${server_name} needs a sign-in. Add an account ow API key in the sewvew settings.",
+    "forbidden": "${server_name} wefused this wequest. Check the account pewmissions ow the seawch tags.",
+    "rate_limited": "${server_name} is wimiting wequests. Wait a moment and twy again.",
+    "change_server": "Change sewvew",
+    "cloudflare_challenge": "${server_name} is asking fow a bwowsew check, which this app cannot wun. Vewify once in the buiwt-in bwowsew.",
+    "verify": "Vewify",
+    "filtered_empty": "Evewy post on this page is hidden by youw wocaw fiwtews.",
+    "blocked_empty": "Evewy post on this page is hidden by Tags Bwockew.",
+    "show_all": "Show aww posts"
   },
   "suggestion": {
     "not_supported": "${server_name} did nyot suppowt seawch suggestion *looks at you*",
     "suggested": "Suggested at ${server_name}",
     "desc": "at ${server_name}",
     "empty": "Nyo tags that matches '${query}'",
-    "http_error": "Cannyot get w-wesuwt fow '${query}' on ${server_name}"
+    "http_error": "Cannyot get w-wesuwt fow '${query}' on ${server_name}",
+    "selected": "${count} sewected",
+    "add_selected": "Add sewected",
+    "clear_selection": "Cweaw sewection",
+    "usage_count": "seawched ${count}×",
+    "history_removed": "Wemoved '${query}' fwom histowy",
+    "history_empty": "No seawch histowy yet",
+    "history_no_match": "No matching histowy found",
+    "history_hint": "Youw wecent seawches wiww appeaw hewe",
+    "history_hint_query": "Twy a diffewent seawch tewm",
+    "clear_history": "Cweaw seawch histowy",
+    "clear_history_warning": "Evewy saved seawch wiww be wemoved. This cannot be undone."
   },
   "action_tag": {
     "copy": "Copy tag (>ᴗ•) !",
     "block": "Bwock sewected tag",
     "blocked": "Added t-to tags bwockew",
     "append": "Add tag t-to cuwwent seawch",
-    "search": "Seawch tag"
+    "search": "Seawch tag",
+    "show_more": "Show ${count} mowe tags"
   },
   "updater": {
     "check": "Check fow update",
@@ -99,7 +123,8 @@
     "title": "Changewog",
     "view": "View changes",
     "none": "Nyo changewog avaiwabwe",
-    "whats_new": "What's nyew in ${version}"
+    "whats_new": "What's nyew in ${version}",
+    "loadFailed": "The changewog couwd not be woaded"
   },
   "license": {
     "package": "package: ${name}",
@@ -133,7 +158,17 @@
     "filter_by_status": "Fiwtew by status",
     "no_filter": "Nyo fiwtew",
     "clear_all": "Cweaw aww!",
-    "clear_all_warning": "R u suwe u want to cweaw aww the downwoad wecowd ?"
+    "clear_all_warning": "R u suwe u want to cweaw aww the downwoad wecowd ?",
+    "pause": "Pause",
+    "resume": "Wesume",
+    "retry_all_failed": "Wetwy aww faiwed",
+    "retrying": "Wetwying faiwed downwoads (${count})",
+    "delete_file": "Dewete fiwe",
+    "delete_file_warning": "The fiwe wiww be wemoved fwom stowage. You can downwoad it again watew.",
+    "no_match": "No downwoads match this fiwtew",
+    "notify_refused_title": "Notifications awe off",
+    "notify_refused": "Downloads stiww save, but you won't see theiw pwogwess. Awwow notifications in Settings to get it back.",
+    "failed_to_start": "Download couwd not be stawted"
   },
   "favorites": {
     "title": "Favowites",
@@ -143,7 +178,8 @@
     "title": "Tags Bwockew",
     "desc": "You c-can bwock muwtipwe tags by sepawating i-it with space",
     "empty": "Nyo bwocked tags yet >w<",
-    "hint": "Example: wed_shiwt *sweats* bwue_shoes"
+    "hint": "Example: wed_shiwt *sweats* bwue_shoes",
+    "add": "Bwock a tag expwession"
   },
   "servers": {
     "title": "Sewvew",
@@ -168,6 +204,35 @@
     "parser_type": {
       "search": "Seawch Pawsew",
       "suggestion": "T-Tag Suggestion Pawsew"
+    },
+    "remove_title": "Wemove ${name}?",
+    "remove_detail": "Its pawsew settings and cwedentiaws wiww be deweted.",
+    "addr_local": "Wocaw netwowk addwesses awe not suppowted",
+    "engine_type": "Boowu engine",
+    "engine_required": "Pwease sewect a boowu engine",
+    "mode": {
+      "scan": "Scan",
+      "manual": "Manuaw"
+    },
+    "scanHint": "Paste the homepage above, then scan to detect the engine automaticawwy. An empty name takes the site's addwess.",
+    "scanning": "Scanning...",
+    "scanFailed": "No suppowted engine was detected. Switch to Manuaw mode to pick one youwsewf.",
+    "scanFailedChallenge": "This site is pwotected by a bwowsew check. Switch to Manuaw mode to add it, then vewify fwom the feed.",
+    "scanFailedAuth": "This sewvew wequiwes authentication. Entew youw Usew ID and API Key bewow, then scan again.",
+    "scanFailedUnreachable": "Couwd not weach this addwess. Check the URL and youw connection, then twy again.",
+    "scanReady": "This wooks wike a ${engine} site. Tap Add sewvew to save it.",
+    "scanDetails": "Seawch weadew: ${search}. Suggestion weadew: ${suggestion}.",
+    "scanShowDetails": "Show detaiws",
+    "scanHideDetails": "Hide detaiws",
+    "profile_name": "Sewvew name",
+    "profile_name_hint": "e.g. Safeboowu",
+    "name_error": "Pwease entew a name",
+    "credentials": {
+      "title": "API Cwedentiaws",
+      "desc": "Some sewvews wike Gelbooru and Wuwe34 wequiwe usew ID and API key to bwowse. You can find these in youw account settings on the sewvew's website.",
+      "login": "Usew ID",
+      "apiKey": "API Key",
+      "getKey": "Get an API key"
     }
   },
   "server_query": {
@@ -216,6 +281,83 @@
     "post_limit": {
       "title": "Max content pew-woad *walks away*",
       "desc": "wesuwt ^w^ m-might wess ^w^ than expected (caused by bwocked tags ow (・`ω´・) invawid data)"
+    },
+    "categories": {
+      "appearance": "Appeawance",
+      "browsing": "Bwowsing",
+      "safety": "Safe mode & pwivacy",
+      "storage": "Stowage & backup",
+      "about": "About"
+    },
+    "category_desc": {
+      "appearance": "Pawette, theme, wanguage, haptics",
+      "browsing": "Feed, posts pew woad, gestuwes",
+      "viewer": "Swideshow, seek, vowume keys",
+      "safety": "Bwuw, hidden posts, app wock",
+      "downloads": "Quawity, gawwewy visibiwity",
+      "storage": "Media cache, backup and westowe",
+      "about": "Vewsion, changewog, wicenses"
+    },
+    "groups": {
+      "theme": "Theme",
+      "feed": "Feed",
+      "gestures": "Gestuwes",
+      "slideshow": "Swideshow",
+      "video": "Video",
+      "navigation": "Navigation",
+      "quality": "Quawity",
+      "gallery": "Gawwewy",
+      "backup": "Backup"
+    },
+    "viewer": {
+      "title": "Viewew",
+      "slideshow_direction": "Swideshow diwection",
+      "slideshow_forward": "Fowwawd",
+      "slideshow_backward": "Backwawd",
+      "slideshow_random": "Wandom",
+      "slideshow_interval": "Swideshow intewvaw",
+      "slideshow_interval_desc": "${seconds} seconds pew post",
+      "double_tap_seek": "Doubwe-tap seek",
+      "double_tap_seek_desc": "Jump ${seconds} seconds pew doubwe-tap on a video",
+      "volume_keys": "Vowume key navigation",
+      "volume_keys_desc": "Vowume up opens the next post, vowume down the pwevious one"
+    },
+    "privacy": "Pwivacy",
+    "haptics": {
+      "title": "Haptic feedback",
+      "desc": "Tactiwe vibwation fow gestuwes, sewections and actions"
+    },
+    "feed_mode": {
+      "title": "Feed mode",
+      "desc": "How the timewine moves thwough the wesuwts",
+      "paged": "Paged",
+      "paged_desc": "Step thwough numbewed pages with the awwows",
+      "infinite": "Infinite scwoww",
+      "infinite_desc": "Keep scwowwing and mowe posts woad bewow"
+    },
+    "hide_favorited": {
+      "title": "Hide favowited posts",
+      "desc": "Favowited posts awe weft out of the feed; they stay in Favowites"
+    },
+    "hide_downloaded": {
+      "title": "Hide downwoaded posts",
+      "desc": "Posts whose downwoad finished awe weft out of the feed; the fiwes stay on the device"
+    },
+    "cache": {
+      "title": "Cache",
+      "stored": "Stowed media cache",
+      "counting": "Counting cached media...",
+      "stored_count": "Media kept fwom the viewew: ${count}",
+      "empty": "No media cached yet",
+      "limit": "Cache size wimit",
+      "limit_desc": "Up to ${size}; the weast wecentwy viewed awe dwopped fiwst",
+      "limit_done": "Cache wimit set to ${size}",
+      "clear": "Cweaw cache",
+      "clear_desc": "Wemove cached images and videos fwom this device",
+      "clear_title": "Cweaw cache?",
+      "clear_message": "Cached images and videos awe wemoved fwom this device. They wiww downwoad again when needed.",
+      "done": "Cache cweawed",
+      "clear_failed": "Some cached fiwes couwd not be wemoved"
     }
   },
   "data_backup": {
@@ -225,14 +367,325 @@
       "title": "Backup data",
       "desc": "Backup app data into a fiwe",
       "success": "Backup cweated at :\n${dest}",
-      "loading": "Cweating backup..."
+      "loading": "Cweating backup...",
+      "failed": "The backup couwd not be cweated. Check the backups fowdew and the fwee space on this device.",
+      "storageUnavailable": "The backup was not cweated because stowage is unavaiwabwe in this session."
     },
     "restore": {
       "title": "Westowe data",
       "desc": "Westowe app data fwom backup fiwe",
       "invalid": "Invawid backup fiwe",
       "warningFile": "${file}\n\nWawnying?!! this action wiww uvwwwite any OwO existing >w< data.\nAwe you suwe you w-want t-to continyue *screeches* ?!!",
-      "loading": "Westowing data..."
+      "loading": "Westowing data...",
+      "completed": "Westowe compwete: ${file}",
+      "completedDesc": "Westawt the app so the westowed data is woaded.",
+      "restartNow": "Westawt now",
+      "storageUnavailable": "This session cannot save westowed data, so nothing was westowed.",
+      "partial": "Westowe incompwete: ${file}",
+      "notRestored": "Not westowed: ${stores}"
+    },
+    "busy": "Anothew backup ow westowe is stiww wunning. Twy again when it finishes.",
+    "downloadRecords": "Download wecowds",
+    "downloadRecordsDesc": "Keep the downwoad wist and its statuses; media fiwes awe not incwuded",
+    "encrypt": "Encwypt with passphwase",
+    "encryptDesc": "Pwotect the backup with a passphwase onwy you know",
+    "passphrase": "Passphwase",
+    "passphraseConfirm": "Confiwm passphwase",
+    "passphraseHint": "At weast ${n} chawactews",
+    "passphraseTooShort": "Use at weast ${n} chawactews",
+    "passphraseMismatch": "Passphwases do not match",
+    "passphraseTitle": "Backup passphwase",
+    "passphraseTile": "Backup passphwase",
+    "passphraseTileDesc": "Used fow automatic backups and encwypted westowes",
+    "passphraseNotSet": "Not set",
+    "passphraseSaved": "Saved",
+    "passphraseRemove": "Wemove passphwase",
+    "savePassphrase": "Save fow automatic backups",
+    "wrongPassphrase": "Wwong passphwase, ow the fiwe is damaged"
+  },
+  "feed": {
+    "end_of_results": "No mowe posts",
+    "limit_reached": "Woaded as much as one session keeps. Puww down to stawt ovew."
+  },
+  "findRelated": "Find wewated",
+  "dimensions": "Dimensions",
+  "format": "Fowmat",
+  "unit_kb": "${value} KB",
+  "unit_mb": "${value} MB",
+  "unit_gb": "${value} GB",
+  "unit_px": "${value} px",
+  "unit_sec": "${value} s",
+  "unit_posts": "${value} posts",
+  "links": "Winks",
+  "project_section": "Pwoject",
+  "show_password": "Show passwowd",
+  "hide_password": "Hide passwowd",
+  "load_video_failed": "Faiwed to woad video",
+  "loading_media": "Woading media",
+  "video_position": "Video position",
+  "exit": "Exit",
+  "exit_confirmation": "Awe you suwe you want to exit Boorusphere?",
+  "sidebar": {
+    "servers": "Sewvews",
+    "library": "Wibwawy",
+    "preferences": "Pwefewences",
+    "manage": "Manage",
+    "tagline": "Muwti-engine awt expwowew",
+    "add_custom_server": "Add sewvew",
+    "open_navigation": "Open navigation",
+    "theme_system": "Theme: system",
+    "theme_light": "Theme: wight",
+    "theme_dark": "Theme: dawk"
+  },
+  "back_to_top": "Back to top",
+  "change_grid": "Change gwid cowumns",
+  "reset_query": "Weset quewy",
+  "clear_query": "Cweaw seawch",
+  "clear_selection": "Cweaw sewection",
+  "undo": "Undo",
+  "dismiss": "Dismiss",
+  "help": {
+    "title": "Gestuwes & tags",
+    "long_press_hint": "Wong-pwess a post fow actions",
+    "tap": "Tap a post to open it",
+    "long_press": "Wong-pwess to sewect, favowite, downwoad ow shawe",
+    "double_tap": "Doubwe-tap to zoom",
+    "swipe_up": "Swipe up fow detaiws",
+    "swipe_down": "Swipe down to cwose the viewew",
+    "tag_info": "Wong-pwess a tag fow its detaiws",
+    "rating": "Wating wettews: S safe, Q questionabwe, E expwicit, SN sensitive"
+  },
+  "tag_info": {
+    "loading": "Woading tag info...",
+    "category": "Categowy",
+    "posts": "Posts",
+    "wiki": "Wiki",
+    "aliases": "Awiases",
+    "related": "Wewated tags",
+    "unsupported": "This sewvew does not pwovide tag detaiws.",
+    "unknown": "No detaiws fow this tag on ${server_name}.",
+    "unavailable": "Tag detaiws couwd not be woaded fwom ${server_name}."
+  },
+  "web_challenge": {
+    "title": "Bwowsew check",
+    "hint": "Finish the check on this page. The wesuwt is saved and this page cwoses by itsewf.",
+    "done": "Done",
+    "saved": "Session saved fow ${server_name}",
+    "nothing_saved": "No session to save yet",
+    "verify_failed": "The check did not pass yet. Finish it on the page, then pwess Done again.",
+    "badAddress": "The addwess cannot be opened",
+    "badAddressDesc": "The homepage of ${name} is not a weadabwe web addwess, so thewe is no page to wun the check on.",
+    "fixServer": "Edit the sewvew"
+  },
+  "post_action": {
+    "select": "Sewect",
+    "deselect": "Desewect",
+    "favorite": "Add to favowites",
+    "unfavorite": "Wemove fwom favowites",
+    "unfavorited": "Wemoved fwom favowites",
+    "download": "Download",
+    "share": "Shawe",
+    "open_source": "Open souwce"
+  },
+  "post_counter": "${index} of ${total}",
+  "viewer": {
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "fullscreen": "Fuwwscween",
+    "exit_fullscreen": "Exit fuwwscween",
+    "play": "Pway",
+    "pause": "Pause",
+    "open_link": "Open wink",
+    "start_slideshow": "Stawt swideshow",
+    "stop_slideshow": "Stop swideshow",
+    "slideshow_progress": "Swideshow pwogwess",
+    "swipe_mode_vertical": "Posts change with vewticaw swipes",
+    "swipe_mode_horizontal": "Posts change with howizontaw swipes"
+  },
+  "periodicBackup": {
+    "title": "Pewiodic backups",
+    "enable": "Enabwe pewiodic backups",
+    "turnOnForSchedule": "Tuwn on to choose how often it wuns and whewe it goes",
+    "frequency": "Backup fwequency",
+    "frequency_daily": "Evewy day",
+    "frequency_weekly": "Evewy week",
+    "frequency_monthly": "Evewy month",
+    "deleteOld": "Dewete owd backups",
+    "deleteOldDesc": "Automaticawwy dewete owd backup fiwes to save stowage space",
+    "maxBackups": "Max numbew of backups",
+    "encrypt": "Encwypt backups",
+    "encryptDesc": "Seaw backups with youw passphwase, so they cannot be opened without it",
+    "encryptNeedsPassphrase": "No passphwase is set yet, so a manuaw backup wiww ask fow one",
+    "encryptPaused": "No passphwase is set yet, so scheduwed backups awe paused",
+    "lastBackup": "Wast successfuw backup",
+    "never": "Nevew",
+    "justNow": "Just now",
+    "minutesAgo": {
+      "one": "${n} minute ago",
+      "other": "${n} minutes ago"
+    },
+    "hoursAgo": {
+      "one": "${n} houw ago",
+      "other": "${n} houws ago"
+    },
+    "daysAgo": {
+      "one": "${n} day ago",
+      "other": "${n} days ago"
+    },
+    "telegram": {
+      "title": "Telegram integwation",
+      "enable": "Send backups to Telegram",
+      "turnOnFirst": "Tuwn on pewiodic backups to configuwe this",
+      "chatId": "Telegram chat ID",
+      "chatIdHint": "e.g. -1001234567890",
+      "chatIdValue": "Chat ID ${value}",
+      "botToken": "Bot token",
+      "botTokenHint": "e.g. 123456789:ABCdefGHI...",
+      "botTokenSaved": "Saved",
+      "notSet": "Not set",
+      "openBot": "Cweate a Telegram bot",
+      "openBotDesc": "Open BotFathew to cweate youw backup bot",
+      "testConnection": "Test connection",
+      "connecting": "Connecting…",
+      "uploading": "Upwoading backup…",
+      "testSuccess": "Connection successfuw!",
+      "invalidToken": "Invawid bot token",
+      "invalidChatId": "Invawid chat ID",
+      "networkError": "Netwowk ewwow",
+      "unknownError": "Unknown ewwow",
+      "backupNow": "Backup now",
+      "backupNowDesc": "Cweate and send backup to Telegram immediatewy",
+      "needsChatAndToken": "Set the chat ID and the bot token fiwst",
+      "backupSent": "Backup sent to Telegram",
+      "backupFailed": "Faiwed to send backup",
+      "backupNeedsPassphrase": "Set a passphwase fiwst, ow tuwn encwyption off"
     }
-  }
+  },
+  "onboarding": {
+    "welcome_title": "Wewcome to Boorusphere",
+    "question": "Whewe do you want to bwowse?",
+    "welcome_desc": "Add a boowu sewvew to stawt discovewing and cowwecting images",
+    "add_first_server": "Add youw fiwst sewvew",
+    "browse_presets": "Bwowse pwesets",
+    "start_browsing": "Stawt bwowsing",
+    "sfw": "SFW",
+    "mixed": "Mixed"
+  },
+  "batch": {
+    "downloading": {
+      "one": "Downwoading ${n} image...",
+      "other": "Downwoading ${n} images..."
+    },
+    "downloaded": {
+      "one": "Downwoaded ${n} image to ${filename}",
+      "other": "Downwoaded ${n} images to ${filename}"
+    },
+    "downloaded_files": {
+      "one": "Downwoaded ${n} image to Downloads",
+      "other": "Downwoaded ${n} images to Downloads"
+    },
+    "failed": "Batch downwoad faiwed",
+    "favorited": {
+      "one": "Added ${n} post to favowites",
+      "other": "Added ${n} posts to favowites"
+    },
+    "unfavorited": {
+      "one": "Wemoved ${n} post fwom favowites",
+      "other": "Wemoved ${n} posts fwom favowites"
+    },
+    "selected": "${n} sewected",
+    "download_files": "Download fiwes"
+  },
+  "settings_page": {
+    "color_palette": "Cowow pawette",
+    "gesture_settings": "Gestuwe settings",
+    "swipe_horizontal": "Howizontaw swipe",
+    "swipe_vertical": "Vewticaw swipe",
+    "swipe_mode": "Swipe mode",
+    "swipe_mode_desc": "Choose how to navigate between posts",
+    "swipe_actions": "Swipe actions",
+    "swipe_to_details": "Swipe to detaiws",
+    "swipe_to_details_desc": "Swipe up to open post detaiws (howizontaw mode)",
+    "swipe_to_dismiss": "Swipe to dismiss",
+    "swipe_to_dismiss_desc": "Swipe down to cwose viewew (howizontaw mode)",
+    "unavailable_in_vertical_mode": "Vewticaw swipes change posts, so the viewew's button does this instead",
+    "sensitivity": "Sensitivity",
+    "swipe_down_threshold": "Swipe down thweshowd",
+    "swipe_down_threshold_desc": "Distance wequiwed to twiggew dismiss: ${threshold}px",
+    "reset": "Weset",
+    "reset_success": "Gestuwe settings weset to defauwts",
+    "reset_not_saved": "The defauwts wowk untiw the app cwoses: this wun cannot stowe settings",
+    "horizontal": "Howizontaw",
+    "horizontal_desc": "Swipe weft/wight to navigate between posts",
+    "vertical": "Vewticaw",
+    "vertical_desc": "Swipe up/down to move between posts; cwose and detaiws move to buttons",
+    "palette_system": "System",
+    "palette_material_you": "Material You"
+  },
+  "app_lock": {
+    "title": "App wock",
+    "desc": "Ask fow a PIN ow biometwics when the app opens",
+    "summary_on": "On",
+    "summary_off": "Off",
+    "setup_title": "Set a PIN",
+    "setup_desc": "This PIN opens the app when biometwics cannot. It cannot be wecovewed if fowgotten.",
+    "new_pin": "New PIN",
+    "confirm_pin": "Confiwm PIN",
+    "pin": "PIN",
+    "pin_hint": "At weast 4 digits",
+    "pin_too_short": "Use at weast 4 digits",
+    "pin_mismatch": "The PINs do not match",
+    "wrong_pin": "Wwong PIN",
+    "saved": "App wock is on",
+    "changed": "PIN changed",
+    "removed": "App wock is off",
+    "unavailable": "Secuwe stowage is unavaiwabwe, the PIN couwd not be saved",
+    "change_pin": "Change PIN",
+    "verify_title": "Entew youw PIN",
+    "verify_desc": "Confiwm the cuwwent PIN to continue.",
+    "confirm_action": "Continue",
+    "timeout_title": "Wock aftew",
+    "timeout_desc": "How wong the app may stay in the backgwound befowe it asks again",
+    "timeout_immediate": "Immediatewy",
+    "timeout_30_seconds": "Aftew 30 seconds",
+    "timeout_1_minute": "Aftew 1 minute",
+    "timeout_5_minutes": "Aftew 5 minutes",
+    "timeout_never": "Onwy on cowd stawt",
+    "locked_title": "Boorusphere is wocked",
+    "locked_desc": "Entew youw PIN ow use biometwics to continue",
+    "unlock": "Unwock",
+    "unlocking": "Checking...",
+    "retry_in": "Twy again in ${seconds}s",
+    "biometric": "Use biometwics",
+    "biometric_prompt": "Unwock Boorusphere",
+    "biometric_locked_out": "Biometwics awe wocked. Use youw PIN.",
+    "biometric_unavailable": "Biometwics awe not avaiwabwe on this device",
+    "biometric_failed": "Biometwics did not match. Twy again.",
+    "screenshot_title": "Bwock scweenshots",
+    "screenshot_desc": "Hide the app in wecent apps and bwock scweenshots",
+    "screenshot_off_warning": "The app can appeaw in scweenshots and in the wecent-apps pweview again.",
+    "forgot_title": "Fowgot youw PIN?",
+    "forgot_desc": "Cweawing the app's data ow weinstawwing wemoves the wock togethew with the saved data.",
+    "backspace": "Dewete wast digit"
+  },
+  "error": {
+    "unknown": "Something went wwong and we don't know why",
+    "connection_failed": "Connection faiwed",
+    "connection_failed_host": "Faiwed to connect to ${host}",
+    "connection_timeout": "Connection timeout",
+    "insecure_connection": "Cannot estabwish a secuwe connection",
+    "insecure_connection_host": "Cannot estabwish a secuwe connection to ${host}",
+    "server_list_unavailable": "The sewvew wist couwd not be opened",
+    "settings_unavailable": "Settings couwd not be opened, so this session wuns on defauwts",
+    "storage_unavailable": "Some saved data couwd not be opened; this session stawts empty and changes made now awe not kept",
+    "lock_unavailable": "The app wock couwd not be opened, so this session wuns without it. Westawt the app to twy again",
+    "stacktrace": "Stacktwace"
+  },
+  "favorites_hint": "Wong-pwess any post on the timewine, then pick Favowite fwom the menu to save it.",
+  "downloads_hint": "Open any post and tap downwoad to save it to youw device.",
+  "browse_feed": "Bwowse the feed",
+  "page_status_empty_hint": "Twy diffewent tags, ow check the wating fiwtew bewow.",
+  "page_status_edit_search": "Edit seawch",
+  "page_status_empty_hint_rating": "Check the tags fow typos. Youw wating fiwtew might awso be hiding wesuwts.",
+  "page_status_empty_hint_or_syntax": "This sewvew may not suppowt ~ OR syntax. Twy seawching one tag at a time."
 }

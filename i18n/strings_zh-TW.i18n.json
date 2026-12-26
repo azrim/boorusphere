@@ -23,7 +23,7 @@
   "file_sample": "樣本",
   "file_og": "原圖",
   "tags": "標籤",
-  "meta": "Meta",
+  "meta": "中繼資料",
   "artist": "作者",
   "character": "角色",
   "copyright": "著作權",
@@ -68,21 +68,43 @@
       "zero": "${query}: 沒有找到結果",
       "other": "${query}: 沒有更多結果了"
     },
-    "blocked": "'${query}' 已被標籤黑名單阻擋"
+    "blocked": "'${query}' 已被標籤黑名單阻擋",
+    "unparsable": "無法讀取 ${server_name} 的回應",
+    "unauthorized": "${server_name} 需要登入。請在伺服器設定中新增帳號或 API 金鑰。",
+    "forbidden": "${server_name} 拒絕了請求。請檢查帳號權限或搜尋標籤。",
+    "rate_limited": "${server_name} 限制了請求頻率。請稍後重試。",
+    "change_server": "切換伺服器",
+    "cloudflare_challenge": "${server_name} 要求瀏覽器驗證。請在內建瀏覽器完成一次驗證，應用程式無法直接執行此操作。",
+    "verify": "驗證",
+    "filtered_empty": "本頁所有貼文都被本機篩選條件隱藏了。",
+    "blocked_empty": "這一頁的所有貼文都已被標籤黑名單隱藏。",
+    "show_all": "顯示所有貼文"
   },
   "suggestion": {
     "not_supported": "${server_name} 不支援搜尋建議",
     "suggested": "${server_name} 建議標籤",
     "desc": "在 ${server_name}",
     "empty": "沒有符合的標籤: '${query}'",
-    "http_error": "無法在 ${server_name} 上找到 '${query}' 的結果 "
+    "http_error": "無法在 ${server_name} 上找到 '${query}' 的結果 ",
+    "selected": "已選取 ${count} 項",
+    "add_selected": "新增選取的項目",
+    "clear_selection": "取消選取",
+    "usage_count": "已搜尋 ${count} 次",
+    "history_removed": "已從歷史紀錄中移除「${query}」",
+    "history_empty": "尚無搜尋紀錄",
+    "history_no_match": "找不到符合的搜尋紀錄",
+    "history_hint": "最近的搜尋紀錄會顯示在這裡",
+    "history_hint_query": "請嘗試其他搜尋詞",
+    "clear_history": "清除搜尋紀錄",
+    "clear_history_warning": "所有儲存的搜尋紀錄都將被刪除。此操作無法復原。"
   },
   "action_tag": {
     "copy": "複製標籤",
     "block": "排除所選擇標籤",
     "blocked": "新增至標籤黑名單",
     "append": "新增標籤至當前搜尋",
-    "search": "搜尋標籤"
+    "search": "搜尋標籤",
+    "show_more": "再顯示 ${count} 個標籤"
   },
   "updater": {
     "check": "檢查更新",
@@ -99,7 +121,8 @@
     "title": "更新日誌",
     "view": "查看變更項目",
     "none": "沒有可用的更新日誌",
-    "whats_new": "${version} 更新內容"
+    "whats_new": "${version} 更新內容",
+    "loadFailed": "無法載入更新日誌"
   },
   "license": {
     "package": "套件: ${name}",
@@ -133,7 +156,17 @@
     "filter_by_status": "依照狀態篩選",
     "no_filter": "不使用篩選",
     "clear_all": "清除全部",
-    "clear_all_warning": "您確定要清除所有下載紀錄嗎？"
+    "clear_all_warning": "您確定要清除所有下載紀錄嗎？",
+    "pause": "暫停",
+    "resume": "繼續下載",
+    "retry_all_failed": "重試所有失敗項",
+    "retrying": "正在重試失敗的下載（${count} 項）",
+    "delete_file": "刪除檔案",
+    "delete_file_warning": "此檔案將從裝置中刪除。您可以稍後重新下載。",
+    "no_match": "沒有符合此篩選條件的下載項",
+    "notify_refused_title": "通知已關閉",
+    "notify_refused": "下載的檔案仍會儲存，但不會顯示進度。請在設定中允許通知以查看進度。",
+    "failed_to_start": "無法開始下載"
   },
   "favorites": {
     "title": "最愛",
@@ -143,7 +176,8 @@
     "title": "標籤黑名單",
     "desc": "您可以使用空格分隔來隱藏多個標籤",
     "empty": "尚無封鎖標籤",
-    "hint": "範例: red_shirt blue_shoes"
+    "hint": "範例: red_shirt blue_shoes",
+    "add": "新增標籤封鎖規則"
   },
   "servers": {
     "title": "伺服器",
@@ -168,13 +202,42 @@
     "parser_type": {
       "search": "搜尋解析器",
       "suggestion": "建議標籤解析器"
+    },
+    "remove_title": "移除 ${name}？",
+    "remove_detail": "此伺服器的解析器設定和登入憑證也會被刪除。",
+    "addr_local": "不支援區域網路地址",
+    "engine_type": "Booru 引擎",
+    "engine_required": "請選擇 Booru 引擎",
+    "mode": {
+      "scan": "掃描",
+      "manual": "手動"
+    },
+    "scanHint": "在上方貼上首頁網址，然後掃描以自動辨識引擎。名稱留空時將使用網站網址。",
+    "scanning": "正在掃描…",
+    "scanFailed": "未檢測到支援的引擎。請切換到手動模式自行選擇。",
+    "scanFailedChallenge": "此網站需要瀏覽器驗證。請切換到手動模式新增網站，然後在貼文清單中完成驗證。",
+    "scanFailedAuth": "此伺服器需要身分驗證。請在下方輸入使用者 ID 和 API 金鑰，然後重新掃描。",
+    "scanFailedUnreachable": "無法存取此地址。請檢查網址和網路連線，然後重試。",
+    "scanReady": "此網站似乎使用 ${engine}。輕觸「新增伺服器」即可儲存。",
+    "scanDetails": "搜尋解析器：${search}。建議標籤解析器：${suggestion}。",
+    "scanShowDetails": "顯示詳細資訊",
+    "scanHideDetails": "隱藏詳細資訊",
+    "profile_name": "伺服器名稱",
+    "profile_name_hint": "例如 Safebooru",
+    "name_error": "請輸入名稱",
+    "credentials": {
+      "title": "API 憑證",
+      "desc": "瀏覽 Gelbooru、Rule34 等伺服器時需要使用者 ID 和 API 金鑰。您可以在這些網站的帳號設定中找到它們。",
+      "login": "使用者 ID",
+      "apiKey": "API 金鑰",
+      "getKey": "取得 API 金鑰"
     }
   },
   "server_query": {
-    "title": "Query",
-    "search": "Search Query",
-    "suggestion": "Tag Suggestion Query",
-    "post": "Web Post Query"
+    "title": "查詢",
+    "search": "搜尋查詢",
+    "suggestion": "標籤建議查詢",
+    "post": "貼文網頁查詢"
   },
   "settings": {
     "title": "設定",
@@ -216,6 +279,83 @@
     "post_limit": {
       "title": "單次載入最大數量",
       "desc": "結果可能低於預期（可能含有被封鎖的標籤或無效數據）"
+    },
+    "categories": {
+      "appearance": "外觀",
+      "browsing": "瀏覽",
+      "safety": "安全模式和隱私",
+      "storage": "儲存和備份",
+      "about": "關於"
+    },
+    "category_desc": {
+      "appearance": "配色、主題、語言、觸覺回饋",
+      "browsing": "貼文清單、每次載入的貼文數、手勢",
+      "viewer": "投影片播放、快轉與倒轉、音量鍵",
+      "safety": "模糊處理、隱藏的貼文、應用程式鎖",
+      "downloads": "畫質、是否在相簿中顯示",
+      "storage": "媒體快取、備份和還原",
+      "about": "版本、更新日誌、授權條款"
+    },
+    "groups": {
+      "theme": "主題",
+      "feed": "貼文清單",
+      "gestures": "手勢",
+      "slideshow": "投影片播放",
+      "video": "影片",
+      "navigation": "導覽",
+      "quality": "畫質",
+      "gallery": "相簿",
+      "backup": "備份"
+    },
+    "viewer": {
+      "title": "檢視器",
+      "slideshow_direction": "投影片播放順序",
+      "slideshow_forward": "正序",
+      "slideshow_backward": "倒序",
+      "slideshow_random": "隨機",
+      "slideshow_interval": "投影片播放間隔",
+      "slideshow_interval_desc": "每篇貼文顯示 ${seconds} 秒",
+      "double_tap_seek": "點兩下快轉或倒轉",
+      "double_tap_seek_desc": "在影片上點兩下可快轉或倒轉 ${seconds} 秒",
+      "volume_keys": "用音量鍵切換貼文",
+      "volume_keys_desc": "按調高音量鍵開啟下一篇貼文，按降低音量鍵開啟上一篇"
+    },
+    "privacy": "隱私",
+    "haptics": {
+      "title": "觸覺回饋",
+      "desc": "使用手勢、選擇項目或執行操作時振動"
+    },
+    "feed_mode": {
+      "title": "貼文瀏覽模式",
+      "desc": "選擇瀏覽搜尋結果的方式",
+      "paged": "分頁",
+      "paged_desc": "使用箭頭在編號頁面之間切換",
+      "infinite": "無限捲動",
+      "infinite_desc": "繼續向下捲動即可載入更多貼文"
+    },
+    "hide_favorited": {
+      "title": "隱藏已加入最愛的貼文",
+      "desc": "已加入最愛的貼文會從貼文清單隱藏，仍可在「最愛」中查看"
+    },
+    "hide_downloaded": {
+      "title": "隱藏已下載的貼文",
+      "desc": "下載完成的貼文不會出現在貼文清單中，檔案仍保留在裝置上"
+    },
+    "cache": {
+      "title": "快取",
+      "stored": "已快取的媒體",
+      "counting": "正在統計快取的媒體…",
+      "stored_count": "檢視器快取的媒體數量：${count}",
+      "empty": "尚無媒體快取",
+      "limit": "快取大小上限",
+      "limit_desc": "最多保留 ${size}，優先清除最久未查看的內容",
+      "limit_done": "快取上限已設為 ${size}",
+      "clear": "清除快取",
+      "clear_desc": "清除此裝置上快取的圖片和影片",
+      "clear_title": "清除快取？",
+      "clear_message": "此裝置上快取的圖片和影片將被清除，需要時會重新下載。",
+      "done": "快取已清除",
+      "clear_failed": "部分快取檔案無法清除"
     }
   },
   "data_backup": {
@@ -225,14 +365,325 @@
       "title": "備份數據",
       "desc": "將應用程式中數據備份為檔案",
       "success": "備份檔案建立於:\n${dest}",
-      "loading": "建立備份中..."
+      "loading": "建立備份中...",
+      "failed": "無法建立備份。請檢查備份資料夾和裝置的可用空間。",
+      "storageUnavailable": "本次執行期間無法使用儲存空間，未建立備份。"
     },
     "restore": {
       "title": "還原數據",
       "desc": "從備份檔案中還原應用程式數據",
       "invalid": "無效的備份檔案",
       "warningFile": "${file}\n\n警告!此操作會覆蓋已存在的任何數據\n您確定要繼續嗎?",
-      "loading": "還原數據中..."
+      "loading": "還原數據中...",
+      "completed": "還原完成：${file}",
+      "completedDesc": "請重新啟動應用程式以載入還原的資料。",
+      "restartNow": "立即重新啟動",
+      "storageUnavailable": "本次執行期間無法儲存還原的資料，因此未還原任何內容。",
+      "partial": "還原未完成：${file}",
+      "notRestored": "未還原：${stores}"
+    },
+    "busy": "另一項備份或還原操作仍在進行中。請等待操作完成後重試。",
+    "downloadRecords": "下載紀錄",
+    "downloadRecordsDesc": "保留下載清單及各項狀態，不包括媒體檔案",
+    "encrypt": "使用密碼加密",
+    "encryptDesc": "用只有您知道的密碼保護備份",
+    "passphrase": "密碼",
+    "passphraseConfirm": "確認密碼",
+    "passphraseHint": "至少 ${n} 個字元",
+    "passphraseTooShort": "請使用至少 ${n} 個字元",
+    "passphraseMismatch": "兩次輸入的密碼不一致",
+    "passphraseTitle": "備份密碼",
+    "passphraseTile": "備份密碼",
+    "passphraseTileDesc": "用於自動備份和還原加密的備份",
+    "passphraseNotSet": "未設定",
+    "passphraseSaved": "已儲存",
+    "passphraseRemove": "移除密碼",
+    "savePassphrase": "儲存密碼以用於自動備份",
+    "wrongPassphrase": "密碼錯誤或檔案已損壞"
+  },
+  "feed": {
+    "end_of_results": "沒有更多貼文了",
+    "limit_reached": "本次瀏覽已達到載入上限。下拉即可重新開始。"
+  },
+  "findRelated": "尋找相關貼文",
+  "dimensions": "尺寸",
+  "format": "格式",
+  "unit_kb": "${value} KB",
+  "unit_mb": "${value} MB",
+  "unit_gb": "${value} GB",
+  "unit_px": "${value} px",
+  "unit_sec": "${value} 秒",
+  "unit_posts": "${value} 篇貼文",
+  "links": "連結",
+  "project_section": "專案",
+  "show_password": "顯示密碼",
+  "hide_password": "隱藏密碼",
+  "load_video_failed": "影片載入失敗",
+  "loading_media": "正在載入媒體",
+  "video_position": "影片播放位置",
+  "exit": "結束",
+  "exit_confirmation": "確定要結束 Boorusphere 嗎？",
+  "sidebar": {
+    "servers": "伺服器",
+    "library": "媒體庫",
+    "preferences": "偏好設定",
+    "manage": "管理",
+    "tagline": "支援多種引擎的作品瀏覽器",
+    "add_custom_server": "新增伺服器",
+    "open_navigation": "開啟導覽選單",
+    "theme_system": "主題：依照系統設定",
+    "theme_light": "主題：淺色",
+    "theme_dark": "主題：深色"
+  },
+  "back_to_top": "回到頂端",
+  "change_grid": "更改格狀檢視的欄數",
+  "reset_query": "重置查詢條件",
+  "clear_query": "清除搜尋欄",
+  "clear_selection": "取消選取",
+  "undo": "復原",
+  "dismiss": "關閉",
+  "help": {
+    "title": "手勢和標籤",
+    "long_press_hint": "長按貼文可查看更多操作",
+    "tap": "輕觸貼文即可開啟",
+    "long_press": "長按即可選取、加入最愛、下載或分享",
+    "double_tap": "點兩下可縮放",
+    "swipe_up": "向上滑動查看詳細資訊",
+    "swipe_down": "向下滑動關閉檢視器",
+    "tag_info": "長按標籤查看詳細資訊",
+    "rating": "分級縮寫：S 安全、Q 可疑、E 限制級、SN 敏感"
+  },
+  "tag_info": {
+    "loading": "正在載入標籤資訊…",
+    "category": "類別",
+    "posts": "貼文",
+    "wiki": "百科",
+    "aliases": "別名",
+    "related": "相關標籤",
+    "unsupported": "此伺服器不提供標籤詳細資訊。",
+    "unknown": "${server_name} 上沒有此標籤的詳細資訊。",
+    "unavailable": "無法從 ${server_name} 載入標籤詳細資訊。"
+  },
+  "web_challenge": {
+    "title": "瀏覽器驗證",
+    "hint": "請在此頁面完成驗證。驗證結果將自動儲存，隨後頁面會自行關閉。",
+    "done": "完成",
+    "saved": "已儲存 ${server_name} 的工作階段",
+    "nothing_saved": "目前沒有可儲存的工作階段",
+    "verify_failed": "驗證尚未通過。請在頁面上完成驗證，再輕觸「完成」。",
+    "badAddress": "無法開啟此地址",
+    "badAddressDesc": "${name} 的首頁網址無效，無法開啟驗證頁面。",
+    "fixServer": "編輯伺服器"
+  },
+  "post_action": {
+    "select": "選取",
+    "deselect": "取消選取",
+    "favorite": "加入最愛",
+    "unfavorite": "從最愛移除",
+    "unfavorited": "已從最愛移除",
+    "download": "下載",
+    "share": "分享",
+    "open_source": "開啟來源連結"
+  },
+  "post_counter": "第 ${index} 篇，共 ${total} 篇",
+  "viewer": {
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "fullscreen": "全螢幕",
+    "exit_fullscreen": "退出全螢幕",
+    "play": "播放",
+    "pause": "暫停",
+    "open_link": "開啟連結",
+    "start_slideshow": "開始播放投影片",
+    "stop_slideshow": "停止播放投影片",
+    "slideshow_progress": "投影片播放進度",
+    "swipe_mode_vertical": "上下滑動切換貼文",
+    "swipe_mode_horizontal": "左右滑動切換貼文"
+  },
+  "periodicBackup": {
+    "title": "定期備份",
+    "enable": "啟用定期備份",
+    "turnOnForSchedule": "啟用後可選擇備份頻率和儲存位置",
+    "frequency": "備份頻率",
+    "frequency_daily": "每天",
+    "frequency_weekly": "每週",
+    "frequency_monthly": "每月",
+    "deleteOld": "刪除舊備份",
+    "deleteOldDesc": "自動刪除舊備份檔案以節省儲存空間",
+    "maxBackups": "最多保留的備份數",
+    "encrypt": "加密備份",
+    "encryptDesc": "使用密碼加密備份，只有輸入密碼才能開啟",
+    "encryptNeedsPassphrase": "尚未設定密碼，手動備份時會提示您輸入密碼",
+    "encryptPaused": "尚未設定密碼，定期備份已暫停",
+    "lastBackup": "上次成功備份",
+    "never": "從未備份",
+    "justNow": "剛剛",
+    "minutesAgo": {
+      "one": "${n} 分鐘前",
+      "other": "${n} 分鐘前"
+    },
+    "hoursAgo": {
+      "one": "${n} 小時前",
+      "other": "${n} 小時前"
+    },
+    "daysAgo": {
+      "one": "${n} 天前",
+      "other": "${n} 天前"
+    },
+    "telegram": {
+      "title": "連結 Telegram",
+      "enable": "將備份發送到 Telegram",
+      "turnOnFirst": "請先啟用定期備份再進行設定",
+      "chatId": "Telegram 聊天 ID",
+      "chatIdHint": "例如 -1001234567890",
+      "chatIdValue": "聊天 ID：${value}",
+      "botToken": "機器人權杖",
+      "botTokenHint": "例如 123456789:ABCdefGHI...",
+      "botTokenSaved": "已儲存",
+      "notSet": "未設定",
+      "openBot": "建立 Telegram 機器人",
+      "openBotDesc": "開啟 BotFather 建立備份機器人",
+      "testConnection": "測試連線",
+      "connecting": "正在連線…",
+      "uploading": "正在上傳備份…",
+      "testSuccess": "連線成功！",
+      "invalidToken": "機器人權杖無效",
+      "invalidChatId": "聊天 ID 無效",
+      "networkError": "網路錯誤",
+      "unknownError": "未知錯誤",
+      "backupNow": "立即備份",
+      "backupNowDesc": "立即建立備份並發送到 Telegram",
+      "needsChatAndToken": "請先設定聊天 ID 和機器人權杖",
+      "backupSent": "備份已發送到 Telegram",
+      "backupFailed": "備份發送失敗",
+      "backupNeedsPassphrase": "請先設定密碼，或關閉加密"
     }
-  }
+  },
+  "onboarding": {
+    "welcome_title": "歡迎使用 Boorusphere",
+    "question": "想瀏覽哪個網站？",
+    "welcome_desc": "新增 Booru 伺服器，開始探索圖片並加入最愛",
+    "add_first_server": "新增第一個伺服器",
+    "browse_presets": "瀏覽預設伺服器",
+    "start_browsing": "開始瀏覽",
+    "sfw": "全年齡",
+    "mixed": "混合分級"
+  },
+  "batch": {
+    "downloading": {
+      "one": "正在下載 ${n} 張圖片…",
+      "other": "正在下載 ${n} 張圖片…"
+    },
+    "downloaded": {
+      "one": "已將 ${n} 張圖片下載到 ${filename}",
+      "other": "已將 ${n} 張圖片下載到 ${filename}"
+    },
+    "downloaded_files": {
+      "one": "已將 ${n} 張圖片儲存到「下載」資料夾",
+      "other": "已將 ${n} 張圖片儲存到「下載」資料夾"
+    },
+    "failed": "批次下載失敗",
+    "favorited": {
+      "one": "已將 ${n} 篇貼文加入最愛",
+      "other": "已將 ${n} 篇貼文加入最愛"
+    },
+    "unfavorited": {
+      "one": "已從最愛移除 ${n} 篇貼文",
+      "other": "已從最愛移除 ${n} 篇貼文"
+    },
+    "selected": "已選取 ${n} 項",
+    "download_files": "下載檔案"
+  },
+  "settings_page": {
+    "color_palette": "配色方案",
+    "gesture_settings": "手勢設定",
+    "swipe_horizontal": "左右滑動",
+    "swipe_vertical": "上下滑動",
+    "swipe_mode": "滑動模式",
+    "swipe_mode_desc": "選擇切換貼文時的滑動方向",
+    "swipe_actions": "滑動操作",
+    "swipe_to_details": "滑動查看詳細資訊",
+    "swipe_to_details_desc": "左右滑動模式下，向上滑動可查看貼文詳細資訊",
+    "swipe_to_dismiss": "滑動關閉",
+    "swipe_to_dismiss_desc": "左右滑動模式下，向下滑動可關閉檢視器",
+    "unavailable_in_vertical_mode": "上下滑動用於切換貼文時，請使用檢視器中的按鈕執行此操作",
+    "sensitivity": "靈敏度",
+    "swipe_down_threshold": "下滑關閉距離",
+    "swipe_down_threshold_desc": "向下滑動 ${threshold} 像素即可關閉",
+    "reset": "重置",
+    "reset_success": "手勢設定已恢復預設值",
+    "reset_not_saved": "本次執行期間無法儲存設定，預設值僅在應用程式關閉前有效",
+    "horizontal": "水平",
+    "horizontal_desc": "左右滑動切換貼文",
+    "vertical": "垂直",
+    "vertical_desc": "上下滑動切換貼文，使用按鈕關閉檢視器或查看詳細資訊",
+    "palette_system": "系統",
+    "palette_material_you": "Material You"
+  },
+  "app_lock": {
+    "title": "應用程式鎖",
+    "desc": "開啟應用程式時需要輸入 PIN 碼或進行生物辨識驗證",
+    "summary_on": "已開啟",
+    "summary_off": "已關閉",
+    "setup_title": "設定 PIN 碼",
+    "setup_desc": "無法使用生物辨識時，可用此 PIN 碼解鎖應用程式。請牢記 PIN 碼，忘記後無法找回。",
+    "new_pin": "新 PIN 碼",
+    "confirm_pin": "確認 PIN 碼",
+    "pin": "PIN 碼",
+    "pin_hint": "至少 4 位數字",
+    "pin_too_short": "請輸入至少 4 位數字",
+    "pin_mismatch": "兩次輸入的 PIN 碼不一致",
+    "wrong_pin": "PIN 碼錯誤",
+    "saved": "應用程式鎖已開啟",
+    "changed": "PIN 碼已更改",
+    "removed": "應用程式鎖已關閉",
+    "unavailable": "安全儲存不可用，無法儲存 PIN 碼",
+    "change_pin": "更改 PIN 碼",
+    "verify_title": "輸入 PIN 碼",
+    "verify_desc": "請輸入當前的 PIN 碼以繼續。",
+    "confirm_action": "繼續",
+    "timeout_title": "自動鎖定時間",
+    "timeout_desc": "應用程式在背景停留多久後需要重新驗證",
+    "timeout_immediate": "立即",
+    "timeout_30_seconds": "30 秒後",
+    "timeout_1_minute": "1 分鐘後",
+    "timeout_5_minutes": "5 分鐘後",
+    "timeout_never": "僅在完全關閉後重新開啟時",
+    "locked_title": "Boorusphere 已鎖定",
+    "locked_desc": "請輸入 PIN 碼或使用生物辨識以繼續",
+    "unlock": "解鎖",
+    "unlocking": "正在驗證…",
+    "retry_in": "請在 ${seconds} 秒後重試",
+    "biometric": "使用生物辨識",
+    "biometric_prompt": "解鎖 Boorusphere",
+    "biometric_locked_out": "生物辨識已鎖定。請使用 PIN 碼。",
+    "biometric_unavailable": "此裝置無法使用生物辨識",
+    "biometric_failed": "生物辨識未通過，請重試。",
+    "screenshot_title": "禁止螢幕截圖",
+    "screenshot_desc": "在最近使用的應用程式中隱藏預覽，並禁止螢幕截圖",
+    "screenshot_off_warning": "應用程式內容將再次出現在螢幕截圖和最近使用的應用程式預覽中。",
+    "forgot_title": "忘記了 PIN 碼？",
+    "forgot_desc": "清除應用程式資料或重新安裝應用程式可以解除鎖定，但也會刪除已儲存的資料。",
+    "backspace": "刪除最後一位數字"
+  },
+  "error": {
+    "unknown": "發生未知錯誤",
+    "connection_failed": "連線失敗",
+    "connection_failed_host": "無法連線到 ${host}",
+    "connection_timeout": "連線逾時",
+    "insecure_connection": "無法建立安全連線",
+    "insecure_connection_host": "無法與 ${host} 建立安全連線",
+    "server_list_unavailable": "無法開啟伺服器清單",
+    "settings_unavailable": "無法讀取設定，本次執行將使用預設設定",
+    "storage_unavailable": "無法讀取部分已儲存的資料，本次執行將從空白狀態開始，所做的更改不會儲存",
+    "lock_unavailable": "無法啟用應用程式鎖，本次執行期間應用程式不會鎖定。請重新啟動應用程式後重試",
+    "stacktrace": "堆疊追蹤"
+  },
+  "favorites_hint": "長按貼文清單中的任一篇貼文，再從選單選取「加入最愛」即可儲存。",
+  "downloads_hint": "開啟任意貼文，輕觸下載即可儲存到裝置。",
+  "browse_feed": "瀏覽貼文",
+  "page_status_empty_hint": "請嘗試其他標籤，或檢查下方的分級篩選條件。",
+  "page_status_edit_search": "編輯搜尋條件",
+  "page_status_empty_hint_rating": "請檢查標籤拼寫。分級篩選條件也可能隱藏了部分結果。",
+  "page_status_empty_hint_or_syntax": "此伺服器可能不支援用 ~ 表示「或」。請嘗試每次只搜尋一個標籤。"
 }

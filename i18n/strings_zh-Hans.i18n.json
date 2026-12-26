@@ -23,14 +23,14 @@
   "file_sample": "采样文件",
   "file_og": "原始文件",
   "tags": "标签",
-  "meta": "Meta",
+  "meta": "元数据",
   "artist": "作者",
   "character": "角色",
   "copyright": "所属作品系列",
   "general": "所含标签",
   "oss_license": "开放源码授权",
   "github": "GitHub",
-  "open_settings": "Open Settings",
+  "open_settings": "打开设置",
   "copy_success": "已复制至剪切板",
   "load_image_failed": "图片加载失败",
   "unsafe_content": "含有不适内容",
@@ -68,21 +68,43 @@
       "zero": "${query}: 没有找到结果",
       "other": "${query}: 没有更多结果了"
     },
-    "blocked": "'${query}' 标签已被标签黑名单主动屏蔽"
+    "blocked": "'${query}' 标签已被标签黑名单主动屏蔽",
+    "unparsable": "无法读取 ${server_name} 的响应",
+    "unauthorized": "${server_name} 需要登录。请在服务器设置中添加账号或 API 密钥。",
+    "forbidden": "${server_name} 拒绝了请求。请检查账号权限或搜索标签。",
+    "rate_limited": "${server_name} 限制了请求频率。请稍后重试。",
+    "change_server": "切换服务器",
+    "cloudflare_challenge": "${server_name} 要求进行浏览器验证，应用内无法直接完成。请在内置浏览器中验证一次。",
+    "verify": "验证",
+    "filtered_empty": "本页所有帖子都被本地筛选条件隐藏了。",
+    "blocked_empty": "本页所有帖子都被标签黑名单隐藏了。",
+    "show_all": "显示所有帖子"
   },
   "suggestion": {
     "not_supported": "${server_name} 不支持搜索建议",
     "suggested": "${server_name} 建议标签",
     "desc": "在 ${server_name}",
     "empty": "没有符合 '${query}' 的标签",
-    "http_error": "无法在 ${server_name} 找到符合标签 '${query}' 的结果"
+    "http_error": "无法在 ${server_name} 找到符合标签 '${query}' 的结果",
+    "selected": "已选择 ${count} 项",
+    "add_selected": "添加所选项",
+    "clear_selection": "取消选择",
+    "usage_count": "已搜索 ${count} 次",
+    "history_removed": "已从历史记录中移除“${query}”",
+    "history_empty": "暂无搜索历史",
+    "history_no_match": "没有匹配的历史记录",
+    "history_hint": "最近的搜索记录会显示在这里",
+    "history_hint_query": "请尝试其他搜索词",
+    "clear_history": "清空搜索历史",
+    "clear_history_warning": "所有保存的搜索记录都将被删除。此操作无法撤销。"
   },
   "action_tag": {
     "copy": "复制所选标签",
     "block": "屏蔽所选标签",
     "blocked": "添加至标签黑名单",
     "append": "添加标签至当前搜索",
-    "search": "搜索所选标签"
+    "search": "搜索所选标签",
+    "show_more": "再显示 ${count} 个标签"
   },
   "updater": {
     "check": "检查更新",
@@ -99,7 +121,8 @@
     "title": "更新日志",
     "view": "查看变更项目",
     "none": "没有可用的更新日志",
-    "whats_new": "${version} 更新内容"
+    "whats_new": "${version} 更新内容",
+    "loadFailed": "无法加载更新日志"
   },
   "license": {
     "package": "套件: ${name}",
@@ -133,7 +156,17 @@
     "filter_by_status": "按下载状态筛选",
     "no_filter": "不使用筛选",
     "clear_all": "清除全部",
-    "clear_all_warning": "确定要清除所有下载记录吗"
+    "clear_all_warning": "确定要清除所有下载记录吗",
+    "pause": "暂停",
+    "resume": "继续下载",
+    "retry_all_failed": "重试所有失败项",
+    "retrying": "正在重试失败的下载（${count} 项）",
+    "delete_file": "删除文件",
+    "delete_file_warning": "此文件将从设备中删除。您可以稍后重新下载。",
+    "no_match": "没有符合此筛选条件的下载项",
+    "notify_refused_title": "通知已关闭",
+    "notify_refused": "下载的文件仍会保存，但不会显示进度。请在设置中允许通知以查看进度。",
+    "failed_to_start": "无法开始下载"
   },
   "favorites": {
     "title": "最爱",
@@ -143,7 +176,8 @@
     "title": "标签黑名单",
     "desc": "您可以使用“空格”分隔来屏蔽多个标签",
     "empty": "还没有被屏蔽的标签",
-    "hint": "例如: red_shirt blue_shoes"
+    "hint": "例如: red_shirt blue_shoes",
+    "add": "添加标签屏蔽规则"
   },
   "servers": {
     "title": "站点",
@@ -168,13 +202,42 @@
     "parser_type": {
       "search": "搜索解析器",
       "suggestion": "建议标签解析器"
+    },
+    "remove_title": "移除 ${name}？",
+    "remove_detail": "此服务器的解析器设置和登录凭据也会被删除。",
+    "addr_local": "不支持局域网地址",
+    "engine_type": "Booru 引擎",
+    "engine_required": "请选择 Booru 引擎",
+    "mode": {
+      "scan": "扫描",
+      "manual": "手动"
+    },
+    "scanHint": "在上方粘贴主页地址，然后扫描以自动识别引擎。名称留空时将使用网站地址。",
+    "scanning": "正在扫描…",
+    "scanFailed": "未检测到支持的引擎。请切换到手动模式自行选择。",
+    "scanFailedChallenge": "此网站需要浏览器验证。请切换到手动模式添加网站，然后在帖子列表中完成验证。",
+    "scanFailedAuth": "此服务器需要身份验证。请在下方输入用户 ID 和 API 密钥，然后重新扫描。",
+    "scanFailedUnreachable": "无法访问此地址。请检查网址和网络连接，然后重试。",
+    "scanReady": "此网站似乎使用 ${engine}。点按“添加新站点”即可保存。",
+    "scanDetails": "搜索解析器：${search}。建议解析器：${suggestion}。",
+    "scanShowDetails": "显示详情",
+    "scanHideDetails": "隐藏详情",
+    "profile_name": "服务器名称",
+    "profile_name_hint": "例如 Safebooru",
+    "name_error": "请输入名称",
+    "credentials": {
+      "title": "API 凭据",
+      "desc": "浏览 Gelbooru、Rule34 等服务器时需要用户 ID 和 API 密钥。您可以在这些网站的账号设置中找到它们。",
+      "login": "用户 ID",
+      "apiKey": "API 密钥",
+      "getKey": "获取 API 密钥"
     }
   },
   "server_query": {
-    "title": "Query",
-    "search": "Search Query",
-    "suggestion": "Tag Suggestion Query",
-    "post": "Web Post Query"
+    "title": "查询",
+    "search": "搜索查询",
+    "suggestion": "标签建议查询",
+    "post": "帖子网页查询"
   },
   "settings": {
     "title": "设置",
@@ -216,6 +279,83 @@
     "post_limit": {
       "title": "单次最大载入数量",
       "desc": "结果可能少于设置的数值 (可能含有被屏蔽的标签或无效数据)"
+    },
+    "categories": {
+      "appearance": "外观",
+      "browsing": "浏览",
+      "safety": "安全模式和隐私",
+      "storage": "存储和备份",
+      "about": "关于"
+    },
+    "category_desc": {
+      "appearance": "配色、主题、语言、触感反馈",
+      "browsing": "帖子列表、每次加载的帖子数、手势",
+      "viewer": "幻灯片放映、快进快退、音量键",
+      "safety": "模糊处理、隐藏的帖子、应用锁",
+      "downloads": "画质、是否在相册中显示",
+      "storage": "媒体缓存、备份和还原",
+      "about": "版本、更新日志、许可证"
+    },
+    "groups": {
+      "theme": "主题",
+      "feed": "帖子列表",
+      "gestures": "手势",
+      "slideshow": "幻灯片放映",
+      "video": "视频",
+      "navigation": "导航",
+      "quality": "画质",
+      "gallery": "相册",
+      "backup": "备份"
+    },
+    "viewer": {
+      "title": "查看器",
+      "slideshow_direction": "幻灯片播放顺序",
+      "slideshow_forward": "正序",
+      "slideshow_backward": "倒序",
+      "slideshow_random": "随机",
+      "slideshow_interval": "幻灯片播放间隔",
+      "slideshow_interval_desc": "每条帖子显示 ${seconds} 秒",
+      "double_tap_seek": "双击快进快退",
+      "double_tap_seek_desc": "每次双击视频快进或快退 ${seconds} 秒",
+      "volume_keys": "用音量键切换帖子",
+      "volume_keys_desc": "按音量加键打开下一条帖子，按音量减键打开上一条帖子"
+    },
+    "privacy": "隐私",
+    "haptics": {
+      "title": "触感反馈",
+      "desc": "使用手势、选择项目或执行操作时振动"
+    },
+    "feed_mode": {
+      "title": "帖子浏览模式",
+      "desc": "选择浏览搜索结果的方式",
+      "paged": "分页",
+      "paged_desc": "使用箭头在编号页面之间切换",
+      "infinite": "无限滚动",
+      "infinite_desc": "继续向下滚动即可加载更多帖子"
+    },
+    "hide_favorited": {
+      "title": "隐藏已收藏的帖子",
+      "desc": "已收藏的帖子不会出现在帖子列表中，仍可在“最爱”中查看"
+    },
+    "hide_downloaded": {
+      "title": "隐藏已下载的帖子",
+      "desc": "下载完成的帖子不会出现在帖子列表中，文件仍保留在设备上"
+    },
+    "cache": {
+      "title": "缓存",
+      "stored": "已缓存的媒体",
+      "counting": "正在统计缓存的媒体…",
+      "stored_count": "查看器缓存的媒体数量：${count}",
+      "empty": "暂无媒体缓存",
+      "limit": "缓存大小上限",
+      "limit_desc": "最多保留 ${size}，优先清除最久未查看的内容",
+      "limit_done": "缓存上限已设为 ${size}",
+      "clear": "清除缓存",
+      "clear_desc": "清除此设备上缓存的图片和视频",
+      "clear_title": "清除缓存？",
+      "clear_message": "此设备上缓存的图片和视频将被清除，需要时会重新下载。",
+      "done": "缓存已清除",
+      "clear_failed": "部分缓存文件无法清除"
     }
   },
   "data_backup": {
@@ -225,14 +365,325 @@
       "title": "备份数据",
       "desc": "将备份保存为文件",
       "success": "备份文件保存在 :\n${dest}",
-      "loading": "创建备份中..."
+      "loading": "创建备份中...",
+      "failed": "无法创建备份。请检查备份文件夹和设备的可用空间。",
+      "storageUnavailable": "本次运行期间无法使用存储空间，未创建备份。"
     },
     "restore": {
       "title": "还原数据",
       "desc": "从应用数据备份中还原",
       "invalid": "无效的备份文件",
       "warningFile": "${file}\n\n警告！此操作会覆盖已存在的任何数据\n您确定要继续吗？",
-      "loading": "还原数据中..."
+      "loading": "还原数据中...",
+      "completed": "还原完成：${file}",
+      "completedDesc": "请重启应用以加载还原的数据。",
+      "restartNow": "立即重启",
+      "storageUnavailable": "本次运行期间无法保存还原的数据，因此未还原任何内容。",
+      "partial": "还原未完成：${file}",
+      "notRestored": "未还原：${stores}"
+    },
+    "busy": "另一项备份或还原操作仍在进行中。请等待操作完成后重试。",
+    "downloadRecords": "下载记录",
+    "downloadRecordsDesc": "保留下载列表及各项状态，不包括媒体文件",
+    "encrypt": "使用密码加密",
+    "encryptDesc": "用只有您知道的密码保护备份",
+    "passphrase": "密码",
+    "passphraseConfirm": "确认密码",
+    "passphraseHint": "至少 ${n} 个字符",
+    "passphraseTooShort": "请使用至少 ${n} 个字符",
+    "passphraseMismatch": "两次输入的密码不一致",
+    "passphraseTitle": "备份密码",
+    "passphraseTile": "备份密码",
+    "passphraseTileDesc": "用于自动备份和还原加密的备份",
+    "passphraseNotSet": "未设置",
+    "passphraseSaved": "已保存",
+    "passphraseRemove": "移除密码",
+    "savePassphrase": "保存密码以用于自动备份",
+    "wrongPassphrase": "密码错误或文件已损坏"
+  },
+  "feed": {
+    "end_of_results": "没有更多帖子了",
+    "limit_reached": "本次浏览已达到加载上限。下拉即可重新开始。"
+  },
+  "findRelated": "查找相关帖子",
+  "dimensions": "尺寸",
+  "format": "格式",
+  "unit_kb": "${value} KB",
+  "unit_mb": "${value} MB",
+  "unit_gb": "${value} GB",
+  "unit_px": "${value} px",
+  "unit_sec": "${value} 秒",
+  "unit_posts": "${value} 条帖子",
+  "links": "链接",
+  "project_section": "项目",
+  "show_password": "显示密码",
+  "hide_password": "隐藏密码",
+  "load_video_failed": "视频加载失败",
+  "loading_media": "正在加载媒体",
+  "video_position": "视频播放位置",
+  "exit": "退出",
+  "exit_confirmation": "确定要退出 Boorusphere 吗？",
+  "sidebar": {
+    "servers": "站点",
+    "library": "媒体库",
+    "preferences": "偏好设置",
+    "manage": "管理",
+    "tagline": "支持多种引擎的作品浏览器",
+    "add_custom_server": "添加新站点",
+    "open_navigation": "打开导航菜单",
+    "theme_system": "主题：跟随系统",
+    "theme_light": "主题：浅色",
+    "theme_dark": "主题：深色"
+  },
+  "back_to_top": "返回顶部",
+  "change_grid": "更改网格列数",
+  "reset_query": "重置查询条件",
+  "clear_query": "清空搜索框",
+  "clear_selection": "取消选择",
+  "undo": "撤销",
+  "dismiss": "关闭",
+  "help": {
+    "title": "手势和标签",
+    "long_press_hint": "长按帖子可查看更多操作",
+    "tap": "点按帖子即可打开",
+    "long_press": "长按可选择、收藏、下载或分享",
+    "double_tap": "双击可缩放",
+    "swipe_up": "向上滑动查看详情",
+    "swipe_down": "向下滑动关闭查看器",
+    "tag_info": "长按标签查看详情",
+    "rating": "分级缩写：S 安全、Q 可疑、E 限制级、SN 敏感"
+  },
+  "tag_info": {
+    "loading": "正在加载标签信息…",
+    "category": "类别",
+    "posts": "帖子",
+    "wiki": "百科",
+    "aliases": "别名",
+    "related": "相关标签",
+    "unsupported": "此服务器不提供标签详情。",
+    "unknown": "${server_name} 上没有此标签的详情。",
+    "unavailable": "无法从 ${server_name} 加载标签详情。"
+  },
+  "web_challenge": {
+    "title": "浏览器验证",
+    "hint": "请在此页面完成验证。验证结果将自动保存，随后页面会自行关闭。",
+    "done": "完成",
+    "saved": "已保存 ${server_name} 的会话",
+    "nothing_saved": "暂无可保存的会话",
+    "verify_failed": "验证尚未通过。请在页面上完成验证，再点按“完成”。",
+    "badAddress": "无法打开此地址",
+    "badAddressDesc": "${name} 的主页地址无效，无法打开验证页面。",
+    "fixServer": "编辑服务器"
+  },
+  "post_action": {
+    "select": "选择",
+    "deselect": "取消选择",
+    "favorite": "加入最爱",
+    "unfavorite": "从最爱中移除",
+    "unfavorited": "已从最爱中移除",
+    "download": "下载",
+    "share": "分享",
+    "open_source": "打开来源链接"
+  },
+  "post_counter": "第 ${index} 条，共 ${total} 条",
+  "viewer": {
+    "mute": "静音",
+    "unmute": "取消静音",
+    "fullscreen": "全屏",
+    "exit_fullscreen": "退出全屏",
+    "play": "播放",
+    "pause": "暂停",
+    "open_link": "打开链接",
+    "start_slideshow": "开始幻灯片放映",
+    "stop_slideshow": "停止幻灯片放映",
+    "slideshow_progress": "幻灯片放映进度",
+    "swipe_mode_vertical": "上下滑动切换帖子",
+    "swipe_mode_horizontal": "左右滑动切换帖子"
+  },
+  "periodicBackup": {
+    "title": "定期备份",
+    "enable": "启用定期备份",
+    "turnOnForSchedule": "启用后可选择备份频率和保存位置",
+    "frequency": "备份频率",
+    "frequency_daily": "每天",
+    "frequency_weekly": "每周",
+    "frequency_monthly": "每月",
+    "deleteOld": "删除旧备份",
+    "deleteOldDesc": "自动删除旧备份文件以节省存储空间",
+    "maxBackups": "最多保留的备份数",
+    "encrypt": "加密备份",
+    "encryptDesc": "使用密码加密备份，只有输入密码才能打开",
+    "encryptNeedsPassphrase": "尚未设置密码，手动备份时会提示您输入密码",
+    "encryptPaused": "尚未设置密码，定期备份已暂停",
+    "lastBackup": "上次成功备份",
+    "never": "从未备份",
+    "justNow": "刚刚",
+    "minutesAgo": {
+      "one": "${n} 分钟前",
+      "other": "${n} 分钟前"
+    },
+    "hoursAgo": {
+      "one": "${n} 小时前",
+      "other": "${n} 小时前"
+    },
+    "daysAgo": {
+      "one": "${n} 天前",
+      "other": "${n} 天前"
+    },
+    "telegram": {
+      "title": "关联 Telegram",
+      "enable": "将备份发送到 Telegram",
+      "turnOnFirst": "请先启用定期备份再进行设置",
+      "chatId": "Telegram 聊天 ID",
+      "chatIdHint": "例如 -1001234567890",
+      "chatIdValue": "聊天 ID：${value}",
+      "botToken": "机器人令牌",
+      "botTokenHint": "例如 123456789:ABCdefGHI...",
+      "botTokenSaved": "已保存",
+      "notSet": "未设置",
+      "openBot": "创建 Telegram 机器人",
+      "openBotDesc": "打开 BotFather 创建备份机器人",
+      "testConnection": "测试连接",
+      "connecting": "正在连接…",
+      "uploading": "正在上传备份…",
+      "testSuccess": "连接成功！",
+      "invalidToken": "机器人令牌无效",
+      "invalidChatId": "聊天 ID 无效",
+      "networkError": "网络错误",
+      "unknownError": "未知错误",
+      "backupNow": "立即备份",
+      "backupNowDesc": "立即创建备份并发送到 Telegram",
+      "needsChatAndToken": "请先设置聊天 ID 和机器人令牌",
+      "backupSent": "备份已发送到 Telegram",
+      "backupFailed": "备份发送失败",
+      "backupNeedsPassphrase": "请先设置密码，或关闭加密"
     }
-  }
+  },
+  "onboarding": {
+    "welcome_title": "欢迎使用 Boorusphere",
+    "question": "想浏览哪个网站？",
+    "welcome_desc": "添加 Booru 服务器，开始探索和收藏图片",
+    "add_first_server": "添加首个服务器",
+    "browse_presets": "浏览预设",
+    "start_browsing": "开始浏览",
+    "sfw": "全年龄",
+    "mixed": "混合分级"
+  },
+  "batch": {
+    "downloading": {
+      "one": "正在下载 ${n} 张图片…",
+      "other": "正在下载 ${n} 张图片…"
+    },
+    "downloaded": {
+      "one": "已将 ${n} 张图片下载到 ${filename}",
+      "other": "已将 ${n} 张图片下载到 ${filename}"
+    },
+    "downloaded_files": {
+      "one": "已将 ${n} 张图片保存到“下载”文件夹",
+      "other": "已将 ${n} 张图片保存到“下载”文件夹"
+    },
+    "failed": "批量下载失败",
+    "favorited": {
+      "one": "已收藏 ${n} 条帖子",
+      "other": "已收藏 ${n} 条帖子"
+    },
+    "unfavorited": {
+      "one": "已取消收藏 ${n} 条帖子",
+      "other": "已取消收藏 ${n} 条帖子"
+    },
+    "selected": "已选择 ${n} 项",
+    "download_files": "下载文件"
+  },
+  "settings_page": {
+    "color_palette": "配色方案",
+    "gesture_settings": "手势设置",
+    "swipe_horizontal": "左右滑动",
+    "swipe_vertical": "上下滑动",
+    "swipe_mode": "滑动模式",
+    "swipe_mode_desc": "选择切换帖子时的滑动方向",
+    "swipe_actions": "滑动操作",
+    "swipe_to_details": "滑动查看详情",
+    "swipe_to_details_desc": "左右滑动模式下，向上滑动可查看帖子详情",
+    "swipe_to_dismiss": "滑动关闭",
+    "swipe_to_dismiss_desc": "左右滑动模式下，向下滑动可关闭查看器",
+    "unavailable_in_vertical_mode": "上下滑动用于切换帖子时，请使用查看器中的按钮执行此操作",
+    "sensitivity": "灵敏度",
+    "swipe_down_threshold": "下滑关闭距离",
+    "swipe_down_threshold_desc": "向下滑动 ${threshold} 像素即可关闭",
+    "reset": "重置",
+    "reset_success": "手势设置已恢复默认值",
+    "reset_not_saved": "本次运行期间无法保存设置，默认值仅在应用关闭前有效",
+    "horizontal": "横向",
+    "horizontal_desc": "左右滑动切换帖子",
+    "vertical": "纵向",
+    "vertical_desc": "上下滑动切换帖子，使用按钮关闭查看器或查看详情",
+    "palette_system": "系统",
+    "palette_material_you": "Material You"
+  },
+  "app_lock": {
+    "title": "应用锁",
+    "desc": "打开应用时需要输入 PIN 码或进行生物识别验证",
+    "summary_on": "已开启",
+    "summary_off": "已关闭",
+    "setup_title": "设置 PIN 码",
+    "setup_desc": "无法使用生物识别时，可用此 PIN 码解锁应用。请牢记 PIN 码，忘记后无法找回。",
+    "new_pin": "新 PIN 码",
+    "confirm_pin": "确认 PIN 码",
+    "pin": "PIN 码",
+    "pin_hint": "至少 4 位数字",
+    "pin_too_short": "请输入至少 4 位数字",
+    "pin_mismatch": "两次输入的 PIN 码不一致",
+    "wrong_pin": "PIN 码错误",
+    "saved": "应用锁已开启",
+    "changed": "PIN 码已更改",
+    "removed": "应用锁已关闭",
+    "unavailable": "安全存储不可用，无法保存 PIN 码",
+    "change_pin": "更改 PIN 码",
+    "verify_title": "输入 PIN 码",
+    "verify_desc": "请输入当前的 PIN 码以继续。",
+    "confirm_action": "继续",
+    "timeout_title": "自动锁定时间",
+    "timeout_desc": "应用在后台停留多长时间后需要重新验证",
+    "timeout_immediate": "立即",
+    "timeout_30_seconds": "30 秒后",
+    "timeout_1_minute": "1 分钟后",
+    "timeout_5_minutes": "5 分钟后",
+    "timeout_never": "仅在完全关闭后重新打开时",
+    "locked_title": "Boorusphere 已锁定",
+    "locked_desc": "请输入 PIN 码或使用生物识别以继续",
+    "unlock": "解锁",
+    "unlocking": "正在验证…",
+    "retry_in": "请在 ${seconds} 秒后重试",
+    "biometric": "使用生物识别",
+    "biometric_prompt": "解锁 Boorusphere",
+    "biometric_locked_out": "生物识别已锁定。请使用 PIN 码。",
+    "biometric_unavailable": "此设备无法使用生物识别",
+    "biometric_failed": "生物识别未通过，请重试。",
+    "screenshot_title": "禁止截屏",
+    "screenshot_desc": "在最近使用的应用中隐藏预览，并禁止截屏",
+    "screenshot_off_warning": "应用内容将再次出现在截屏和最近使用的应用预览中。",
+    "forgot_title": "忘记了 PIN 码？",
+    "forgot_desc": "清除应用数据或重新安装应用可以解除锁定，但也会删除已保存的数据。",
+    "backspace": "删除最后一位数字"
+  },
+  "error": {
+    "unknown": "发生未知错误",
+    "connection_failed": "连接失败",
+    "connection_failed_host": "无法连接到 ${host}",
+    "connection_timeout": "连接超时",
+    "insecure_connection": "无法建立安全连接",
+    "insecure_connection_host": "无法与 ${host} 建立安全连接",
+    "server_list_unavailable": "无法打开服务器列表",
+    "settings_unavailable": "无法读取设置，本次运行将使用默认设置",
+    "storage_unavailable": "无法读取部分已保存的数据，本次运行将从空白状态开始，所做的更改不会保存",
+    "lock_unavailable": "无法启用应用锁，本次运行期间应用不会锁定。请重启应用后重试",
+    "stacktrace": "堆栈跟踪"
+  },
+  "favorites_hint": "长按帖子列表中的任意帖子，然后在菜单中选择“加入最爱”即可保存。",
+  "downloads_hint": "打开任意帖子，点按下载即可保存到设备。",
+  "browse_feed": "浏览帖子",
+  "page_status_empty_hint": "请尝试其他标签，或检查下方的分级筛选条件。",
+  "page_status_edit_search": "编辑搜索条件",
+  "page_status_empty_hint_rating": "请检查标签拼写。分级筛选条件也可能隐藏了部分结果。",
+  "page_status_empty_hint_or_syntax": "此服务器可能不支持用 ~ 表示“或”。请尝试每次只搜索一个标签。"
 }

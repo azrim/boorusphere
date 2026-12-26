@@ -187,7 +187,8 @@
     "unfavorite": "Alisin sa mga paborito",
     "download": "I-download",
     "share": "Ibahagi",
-    "open_source": "Buksan ang pinagmulan"
+    "open_source": "Buksan ang pinagmulan",
+    "unfavorited": "Inalis sa mga paborito"
   },
   "post_counter": "${index} sa ${total}",
   "viewer": {
@@ -262,7 +263,9 @@
     "filter_by_status": "I-filter ayon sa status",
     "no_filter": "Walang filter",
     "clear_all": "Burahin lahat",
-    "clear_all_warning": "Sigurado ka bang gusto mong burahin lahat ng talaan ng download?"
+    "clear_all_warning": "Sigurado ka bang gusto mong burahin lahat ng talaan ng download?",
+    "notify_refused_title": "Naka-off ang mga notification",
+    "notify_refused": "Mase-save pa rin ang mga download pero hindi mo makikita ang progreso. Payagan ang mga notification sa Mga Setting para makita itong muli."
   },
   "favorites": {
     "title": "Mga paborito",
@@ -321,7 +324,13 @@
       "login": "User ID",
       "apiKey": "API Key",
       "getKey": "Kumuha ng API key"
-    }
+    },
+    "remove_title": "Alisin ang ${name}?",
+    "remove_detail": "Mabubura ang mga setting ng parser at impormasyon sa pag-sign in nito.",
+    "scanReady": "Mukhang ${engine} ang site na ito. I-tap ang Idagdag ang server para i-save.",
+    "scanDetails": "Parser ng paghahanap: ${search}. Parser ng mungkahi: ${suggestion}.",
+    "scanShowDetails": "Ipakita ang mga detalye",
+    "scanHideDetails": "Itago ang mga detalye"
   },
   "server_query": {
     "title": "Query",
@@ -419,6 +428,33 @@
       "clear_message": "Maaalis sa device na ito ang mga naka-cache na larawan at video. Ida-download muli ang mga ito kapag kinailangan.",
       "done": "Nabura ang cache",
       "clear_failed": "Hindi naalis ang ilang naka-cache na file"
+    },
+    "categories": {
+      "appearance": "Hitsura",
+      "browsing": "Pag-browse",
+      "safety": "Safe mode at privacy",
+      "storage": "Storage at backup",
+      "about": "Tungkol sa app"
+    },
+    "category_desc": {
+      "appearance": "Paleta, tema, wika, pag-vibrate",
+      "browsing": "Feed, dami ng post bawat pag-load, mga galaw",
+      "viewer": "Slideshow, paglukso sa video, mga volume key",
+      "safety": "Pag-blur, mga nakatagong post, pag-lock ng app",
+      "downloads": "Kalidad, pagpapakita sa gallery",
+      "storage": "Media cache, pag-backup at pag-restore",
+      "about": "Bersyon, mga pagbabago, mga lisensya"
+    },
+    "groups": {
+      "theme": "Tema",
+      "feed": "Feed",
+      "gestures": "Mga galaw",
+      "slideshow": "Slideshow",
+      "video": "Video",
+      "navigation": "Nabigasyon",
+      "quality": "Kalidad",
+      "gallery": "Gallery",
+      "backup": "Backup"
     }
   },
   "data_backup": {
@@ -529,7 +565,9 @@
     "welcome_desc": "Magdagdag ng booru server upang magsimulang maghanap at mangolekta ng mga larawan",
     "add_first_server": "Idagdag ang iyong unang server",
     "browse_presets": "Mag-browse ng mga preset",
-    "start_browsing": "Magsimulang mag-browse"
+    "start_browsing": "Magsimulang mag-browse",
+    "sfw": "SFW",
+    "mixed": "Halo-halo"
   },
   "batch": {
     "downloading": {
@@ -550,7 +588,11 @@
       "other": "Naidagdag ang ${n} post sa mga paborito"
     },
     "selected": "${n} ang napili",
-    "download_files": "I-download ang mga file"
+    "download_files": "I-download ang mga file",
+    "unfavorited": {
+      "one": "Inalis ang ${n} post sa mga paborito",
+      "other": "Inalis ang ${n} na post sa mga paborito"
+    }
   },
   "settings_page": {
     "color_palette": "Paleta ng Kulay",
