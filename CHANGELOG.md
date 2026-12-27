@@ -1,5 +1,6 @@
 ## 3.3.1
 
+* Keep browser clearance current across redirects and carry redirect cookies when loading images.
 * Retry failed scheduled Telegram backups using the existing archive, and retain session cookies across HTTPS redirects.
 * Android Back closes the navigation drawer before prompting to exit.
 * Each server keeps its own Favorites selection, so batch actions only affect posts on the current tab.

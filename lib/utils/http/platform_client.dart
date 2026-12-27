@@ -87,17 +87,17 @@ class CookieRedirectClient extends http.BaseClient {
         entry.key.toLowerCase(): entry.value,
     };
     final initialCookies = await jar!.loadForRequest(url);
-    final jarNames = initialCookies.map((cookie) => cookie.name).toSet();
-    final extraCookies = (headers[HttpHeaders.cookieHeader] ?? '')
-        .split(';')
-        .map((pair) => pair.trim())
-        .where((pair) {
-          final separator = pair.indexOf('=');
-          return separator > 0 &&
-              !jarNames.contains(pair.substring(0, separator));
-        })
-        .join('; ');
-    final initialOrigin = url.origin;
+    final overrides = <String, String>{};
+    for (final part in (headers[HttpHeaders.cookieHeader] ?? '').split(';')) {
+      final pair = part.trim();
+      final separator = pair.indexOf('=');
+      if (separator <= 0) continue;
+      final name = pair.substring(0, separator);
+      final value = pair.substring(separator + 1);
+      if (!initialCookies.any((it) => it.name == name && it.value == value)) {
+        overrides[name] = value;
+      }
+    }
     final abort = request is http.Abortable
         ? (request as http.Abortable).abortTrigger
         : null;
@@ -108,16 +108,16 @@ class CookieRedirectClient extends http.BaseClient {
         ..bodyBytes = body;
       final response = await inner.send(next);
       final rawCookies = response.headers[HttpHeaders.setCookieHeader];
+      final responseCookies = <Cookie>[];
       if (rawCookies != null) {
-        final cookies = <Cookie>[];
         for (final raw in rawCookies.split(RegExp(r',(?=[^;]+?=)'))) {
           try {
-            cookies.add(Cookie.fromSetCookieValue(raw));
+            responseCookies.add(Cookie.fromSetCookieValue(raw));
           } on FormatException {
             // Ignore an invalid cookie without losing the response.
           }
         }
-        await jar!.saveFromResponse(url, cookies);
+        await jar!.saveFromResponse(url, responseCookies);
       }
       final status = response.statusCode;
       final location = response.headers[HttpHeaders.locationHeader];
@@ -138,6 +138,13 @@ class CookieRedirectClient extends http.BaseClient {
         headers.remove(HttpHeaders.authorizationHeader);
         headers.remove(HttpHeaders.proxyAuthorizationHeader);
         headers.remove(HttpHeaders.cookieHeader);
+        overrides.clear();
+      } else {
+        for (final cookie in responseCookies) {
+          if (_cookieAppliesToRedirect(cookie, url, target)) {
+            overrides.remove(cookie.name);
+          }
+        }
       }
       if (status == 303 && method != 'HEAD' ||
           (status == 301 || status == 302) && method == 'POST') {
@@ -148,8 +155,8 @@ class CookieRedirectClient extends http.BaseClient {
       }
       final cookies = await jar!.loadForRequest(target);
       final merged = mergeCookieHeaders(
-        target.origin == initialOrigin ? extraCookies : null,
         CookieManager.getCookies(cookies),
+        overrides.entries.map((it) => '${it.key}=${it.value}').join('; '),
       );
       if (merged.isEmpty) {
         headers.remove(HttpHeaders.cookieHeader);
@@ -162,6 +169,29 @@ class CookieRedirectClient extends http.BaseClient {
 
   @override
   void close() => inner.close();
+}
+
+bool _cookieAppliesToRedirect(Cookie cookie, Uri source, Uri target) {
+  final domain = cookie.domain?.replaceFirst(RegExp(r'^\.'), '').toLowerCase();
+  final host = source.host.toLowerCase();
+  if (domain != null &&
+      domain.isNotEmpty &&
+      host != domain &&
+      !host.endsWith('.$domain')) {
+    return false;
+  }
+  final sourcePath = source.path.isEmpty ? '/' : source.path;
+  final lastSlash = sourcePath.lastIndexOf('/');
+  final defaultPath = lastSlash <= 0 ? '/' : sourcePath.substring(0, lastSlash);
+  final path = cookie.path?.startsWith('/') == true
+      ? cookie.path!
+      : defaultPath;
+  final targetPath = target.path.isEmpty ? '/' : target.path;
+  return targetPath == path ||
+      (targetPath.startsWith(path) &&
+          (path.endsWith('/') ||
+              (targetPath.length > path.length &&
+                  targetPath[path.length] == '/')));
 }
 
 /// The `package:http` client for [appCronetEngine], or the dart:io one
@@ -373,7 +403,7 @@ class JarCookieClient extends http.BaseClient {
         }
       }
     }
-    return inner.send(request);
+    return CookieRedirectClient(inner, jar).send(request);
   }
 
   @override

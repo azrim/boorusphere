@@ -41,9 +41,13 @@ class _RecordingClient extends http.BaseClient {
 }
 
 class _CookieRedirectingClient extends http.BaseClient {
-  _CookieRedirectingClient({this.location = '/next'});
+  _CookieRedirectingClient({
+    this.location = '/next',
+    this.cookie = 'session=ready; Path=/',
+  });
 
   final String location;
+  final String? cookie;
   final requests = <http.BaseRequest>[];
 
   @override
@@ -53,10 +57,31 @@ class _CookieRedirectingClient extends http.BaseClient {
       return http.StreamedResponse(
         const Stream.empty(),
         302,
-        headers: {'location': location, 'set-cookie': 'session=ready; Path=/'},
+        headers: {
+          'location': location,
+          if (cookie != null) 'set-cookie': cookie!,
+        },
       );
     }
     return http.StreamedResponse(Stream.value('ok'.codeUnits), 200);
+  }
+}
+
+class _RedirectSequenceClient extends http.BaseClient {
+  _RedirectSequenceClient(this.redirects);
+
+  final List<Map<String, String>> redirects;
+  final requests = <http.BaseRequest>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests.add(request);
+    final index = requests.length - 1;
+    return http.StreamedResponse(
+      const Stream.empty(),
+      index < redirects.length ? 302 : 200,
+      headers: index < redirects.length ? redirects[index] : {},
+    );
   }
 }
 
@@ -147,6 +172,82 @@ void main() {
   });
 
   group('CronetDioAdapter', () {
+    test('keeps an explicit clearance over an older jar cookie', () async {
+      final inner = _CookieRedirectingClient(cookie: null);
+      final jar = CookieJar();
+      await jar.saveFromResponse(Uri.parse('https://a.test/'), [
+        Cookie('cf_clearance', 'old'),
+      ]);
+      await CookieRedirectClient(inner, jar).get(
+        Uri.parse('https://a.test/start'),
+        headers: {'cookie': 'cf_clearance=fresh'},
+      );
+      expect(inner.requests.last.headers['cookie'], 'cf_clearance=fresh');
+    });
+
+    test('a redirect can replace an explicit cookie', () async {
+      final inner = _CookieRedirectingClient(
+        cookie: 'cf_clearance=newer; Path=/',
+      );
+      final jar = CookieJar();
+      await jar.saveFromResponse(Uri.parse('https://a.test/'), [
+        Cookie('cf_clearance', 'old'),
+      ]);
+      await CookieRedirectClient(inner, jar).get(
+        Uri.parse('https://a.test/start'),
+        headers: {'cookie': 'cf_clearance=fresh'},
+      );
+      expect(inner.requests.last.headers['cookie'], 'cf_clearance=newer');
+    });
+
+    test('an expired redirect cookie removes the explicit override', () async {
+      final inner = _CookieRedirectingClient(
+        cookie: 'cf_clearance=; Max-Age=0; Path=/',
+      );
+      final jar = CookieJar();
+      await jar.saveFromResponse(Uri.parse('https://a.test/'), [
+        Cookie('cf_clearance', 'old')..path = '/',
+      ]);
+      await CookieRedirectClient(inner, jar).get(
+        Uri.parse('https://a.test/start'),
+        headers: {'cookie': 'cf_clearance=fresh'},
+      );
+      expect(inner.requests.last.headers['cookie'], isNull);
+    });
+
+    test(
+      'does not restore explicit cookies after leaving their origin',
+      () async {
+        final inner = _RedirectSequenceClient([
+          {'location': 'https://b.test/next'},
+          {'location': 'https://a.test/finish'},
+        ]);
+        await CookieRedirectClient(inner, CookieJar()).get(
+          Uri.parse('https://a.test/start'),
+          headers: {'cookie': 'private=secret'},
+        );
+        expect(inner.requests[1].headers['cookie'], isNull);
+        expect(inner.requests[2].headers['cookie'], isNull);
+      },
+    );
+
+    test(
+      'an unrelated cookie path does not replace an explicit cookie',
+      () async {
+        final inner = _CookieRedirectingClient(
+          cookie: 'cf_clearance=unrelated; Path=/other',
+        );
+        final jar = CookieJar();
+        await jar.saveFromResponse(Uri.parse('https://a.test/'), [
+          Cookie('cf_clearance', 'old'),
+        ]);
+        await CookieRedirectClient(inner, jar).get(
+          Uri.parse('https://a.test/start'),
+          headers: {'cookie': 'cf_clearance=fresh'},
+        );
+        expect(inner.requests.last.headers['cookie'], 'cf_clearance=fresh');
+      },
+    );
     test('saves redirect cookies before following the next hop', () async {
       final inner = _CookieRedirectingClient();
       final jar = CookieJar();
@@ -265,6 +366,19 @@ void main() {
   });
 
   group('JarCookieClient', () {
+    test('sends cookies set by an image redirect', () async {
+      final jar = CookieJar();
+      final inner = _CookieRedirectingClient();
+      final client = JarCookieClient(inner, cookieJar: () => jar);
+      await client.get(Uri.parse('https://img.test/start.jpg'));
+      expect(inner.requests.last.headers['cookie'], 'session=ready');
+      expect(
+        (await jar.loadForRequest(
+          Uri.parse('https://img.test/next'),
+        )).single.value,
+        'ready',
+      );
+    });
     Future<CookieJar> jarWith(String host, List<Cookie> cookies) async {
       final jar = CookieJar();
       await jar.saveFromResponse(Uri.parse('https://$host/'), cookies);
