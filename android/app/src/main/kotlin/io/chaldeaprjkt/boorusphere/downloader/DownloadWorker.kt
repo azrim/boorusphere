@@ -70,7 +70,6 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
         val url = inputData.getString(ARG_URL) ?: task.url
         val savedDir = inputData.getString(ARG_SAVED_DIR) ?: task.savedDir
         var actualFileName = inputData.getString(ARG_FILE_NAME) ?: task.fileName
-        val isResume = inputData.getBoolean(ARG_IS_RESUME, false) || runAttemptCount > 0
         showNotification = inputData.getBoolean(ARG_SHOW_NOTIFICATION, task.showNotification)
         openFileFromNotification =
             inputData.getBoolean(ARG_OPEN_FILE_FROM_NOTIFICATION, task.openFileFromNotification)
@@ -106,7 +105,6 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
 
         try {
             var responseCode: Int
-            var effectiveResume = isResume
             while (true) {
                 if (isStopped) {
                     return finishStopped(
@@ -142,20 +140,6 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
                 }
                 activeConn = conn
 
-                if (effectiveResume && !actualFileName.isNullOrEmpty()) {
-                    val partial = File(savedDir, actualFileName)
-                    if (partial.exists() && partial.length() > 0L) {
-                        downloadedBytes = partial.length()
-                        conn.setRequestProperty("Accept-Encoding", "identity")
-                        conn.setRequestProperty("Range", "bytes=$downloadedBytes-")
-                    } else {
-                        downloadedBytes = 0L
-                        effectiveResume = false
-                    }
-                } else {
-                    downloadedBytes = 0L
-                }
-
                 responseCode = conn.responseCode
                 if (isRedirect(responseCode)) {
                     val location = conn.getHeaderField("Location")
@@ -178,8 +162,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
                 return finishStopped(taskDao, taskId, actualFileName ?: currentUrl, savedFilePath)
             }
 
-            val isPartialResponse = effectiveResume && responseCode == HttpURLConnection.HTTP_PARTIAL
-            if (responseCode != HttpURLConnection.HTTP_OK && !isPartialResponse) {
+            if (responseCode != HttpURLConnection.HTTP_OK) {
                 if (!isStopped) {
                     publishFailure(taskDao, taskId, actualFileName ?: currentUrl, savedDir, actualFileName)
                     return Result.failure()
@@ -194,7 +177,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
                 conn.contentLength.toLong()
             }
 
-            if (!isPartialResponse) {
+            run {
                 downloadedBytes = 0L
                 if (lastProgress != 0) {
                     lastProgress = 0
@@ -236,7 +219,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : Worker(contex
             savedFilePath = targetFile.absolutePath
 
             inputStream = conn.inputStream
-            outputStream = FileOutputStream(targetFile, isPartialResponse)
+            // Without a stored validator, the remote representation may have
+            // changed while paused. Restart rather than combine two files.
+            outputStream = FileOutputStream(targetFile, false)
 
             var totalBytes = downloadedBytes
             val buffer = ByteArray(BUFFER_SIZE)
