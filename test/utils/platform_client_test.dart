@@ -40,6 +40,26 @@ class _RecordingClient extends http.BaseClient {
   }
 }
 
+class _CookieRedirectingClient extends http.BaseClient {
+  _CookieRedirectingClient({this.location = '/next'});
+
+  final String location;
+  final requests = <http.BaseRequest>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests.add(request);
+    if (requests.length == 1) {
+      return http.StreamedResponse(
+        const Stream.empty(),
+        302,
+        headers: {'location': location, 'set-cookie': 'session=ready; Path=/'},
+      );
+    }
+    return http.StreamedResponse(Stream.value('ok'.codeUnits), 200);
+  }
+}
+
 const _onePost =
     '[{"id":1,"file_url":"https://img.test/1.jpg",'
     '"preview_file_url":"https://img.test/1-preview.jpg",'
@@ -127,6 +147,34 @@ void main() {
   });
 
   group('CronetDioAdapter', () {
+    test('saves redirect cookies before following the next hop', () async {
+      final inner = _CookieRedirectingClient();
+      final jar = CookieJar();
+      final client = CookieRedirectClient(inner, jar);
+      await client.get(Uri.parse('https://a.test/start'));
+      expect(inner.requests, hasLength(2));
+      expect(inner.requests.last.headers['cookie'], 'session=ready');
+      expect(
+        (await jar.loadForRequest(
+          Uri.parse('https://a.test/next'),
+        )).single.value,
+        'ready',
+      );
+    });
+    test('drops credentials across origins and loads target cookies', () async {
+      final inner = _CookieRedirectingClient(location: 'https://b.test/next');
+      final jar = CookieJar();
+      await jar.saveFromResponse(Uri.parse('https://b.test/'), [
+        Cookie('target', 'yes'),
+      ]);
+      final client = CookieRedirectClient(inner, jar);
+      await client.get(
+        Uri.parse('https://a.test/start'),
+        headers: {'Authorization': 'secret', 'Cookie': 'private=secret'},
+      );
+      expect(inner.requests.last.headers['authorization'], isNull);
+      expect(inner.requests.last.headers['cookie'], 'target=yes');
+    });
     test(
       'reports the address a redirected request was answered from',
       () async {

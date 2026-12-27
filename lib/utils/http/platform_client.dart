@@ -52,15 +52,116 @@ CronetEngine? _buildEngine() {
 /// The dio adapter for [appCronetEngine], or the dart:io one without it.
 ///
 /// The engine is shared, so closing the adapter leaves it open.
-HttpClientAdapter createPlatformAdapter() {
+HttpClientAdapter createPlatformAdapter({CookieJar? cookieJar}) {
   final engine = appCronetEngine;
   if (engine == null) return IOHttpClientAdapter();
   return SchemeRoutingAdapter(
     secure: CronetDioAdapter(
-      CronetClient.fromCronetEngine(engine, closeEngine: false),
+      CookieRedirectClient(
+        CronetClient.fromCronetEngine(engine, closeEngine: false),
+        cookieJar,
+      ),
     ),
     plain: IOHttpClientAdapter(),
   );
+}
+
+/// Follows redirects one hop at a time so response cookies reach the jar
+/// before the next request. Credentials never cross an origin boundary.
+class CookieRedirectClient extends http.BaseClient {
+  CookieRedirectClient(this.inner, this.jar);
+
+  final http.Client inner;
+  final CookieJar? jar;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (!request.followRedirects || jar == null || request is! http.Request) {
+      return inner.send(request);
+    }
+    var url = request.url;
+    var method = request.method;
+    var body = request.bodyBytes;
+    final headers = <String, String>{
+      for (final entry in request.headers.entries)
+        entry.key.toLowerCase(): entry.value,
+    };
+    final initialCookies = await jar!.loadForRequest(url);
+    final jarNames = initialCookies.map((cookie) => cookie.name).toSet();
+    final extraCookies = (headers[HttpHeaders.cookieHeader] ?? '')
+        .split(';')
+        .map((pair) => pair.trim())
+        .where((pair) {
+          final separator = pair.indexOf('=');
+          return separator > 0 &&
+              !jarNames.contains(pair.substring(0, separator));
+        })
+        .join('; ');
+    final initialOrigin = url.origin;
+    final abort = request is http.Abortable
+        ? (request as http.Abortable).abortTrigger
+        : null;
+    for (var hop = 0; ; hop++) {
+      final next = http.AbortableRequest(method, url, abortTrigger: abort)
+        ..followRedirects = false
+        ..headers.addAll(headers)
+        ..bodyBytes = body;
+      final response = await inner.send(next);
+      final rawCookies = response.headers[HttpHeaders.setCookieHeader];
+      if (rawCookies != null) {
+        final cookies = <Cookie>[];
+        for (final raw in rawCookies.split(RegExp(r',(?=[^;]+?=)'))) {
+          try {
+            cookies.add(Cookie.fromSetCookieValue(raw));
+          } on FormatException {
+            // Ignore an invalid cookie without losing the response.
+          }
+        }
+        await jar!.saveFromResponse(url, cookies);
+      }
+      final status = response.statusCode;
+      final location = response.headers[HttpHeaders.locationHeader];
+      if (location == null || !{301, 302, 303, 307, 308}.contains(status)) {
+        return response;
+      }
+      if (hop >= request.maxRedirects) {
+        await response.stream.drain<void>();
+        throw http.ClientException('Redirect limit exceeded', url);
+      }
+      final target = url.resolve(location);
+      if (target.scheme != 'https') {
+        await response.stream.drain<void>();
+        throw http.ClientException('HTTPS redirect to insecure URL', target);
+      }
+      await response.stream.drain<void>();
+      if (url.origin != target.origin) {
+        headers.remove(HttpHeaders.authorizationHeader);
+        headers.remove(HttpHeaders.proxyAuthorizationHeader);
+        headers.remove(HttpHeaders.cookieHeader);
+      }
+      if (status == 303 && method != 'HEAD' ||
+          (status == 301 || status == 302) && method == 'POST') {
+        method = 'GET';
+        body = Uint8List(0);
+        headers.remove(HttpHeaders.contentLengthHeader);
+        headers.remove(HttpHeaders.contentTypeHeader);
+      }
+      final cookies = await jar!.loadForRequest(target);
+      final merged = mergeCookieHeaders(
+        target.origin == initialOrigin ? extraCookies : null,
+        CookieManager.getCookies(cookies),
+      );
+      if (merged.isEmpty) {
+        headers.remove(HttpHeaders.cookieHeader);
+      } else {
+        headers[HttpHeaders.cookieHeader] = merged;
+      }
+      url = target;
+    }
+  }
+
+  @override
+  void close() => inner.close();
 }
 
 /// The `package:http` client for [appCronetEngine], or the dart:io one

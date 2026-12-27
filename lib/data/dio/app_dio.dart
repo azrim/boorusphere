@@ -37,7 +37,7 @@ class AppDio extends DioForNative {
       // servers unreadable.
       followRedirects: true,
     );
-    httpClientAdapter = createPlatformAdapter();
+    httpClientAdapter = createPlatformAdapter(cookieJar: cookieJar);
     final delays =
         retryDelays ??
         List.generate(5, (index) {
