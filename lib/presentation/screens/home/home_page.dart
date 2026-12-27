@@ -179,6 +179,16 @@ class _Home extends HookConsumerWidget {
               !searchBar.isOpen &&
               !hasSelection,
           onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+
+            if (scaffoldKey.currentState?.isDrawerOpen ?? false) {
+              maybePopTimer.cancel();
+              allowPop.value = false;
+              context.scaffoldMessenger.hideCurrentSnackBar();
+              scaffoldKey.currentState?.closeDrawer();
+              return;
+            }
+
             if (hasSelection) {
               maybePopTimer.cancel();
               context.scaffoldMessenger.hideCurrentSnackBar();
