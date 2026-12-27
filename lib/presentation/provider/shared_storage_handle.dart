@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:boorusphere/data/repository/downloads/download_sidecar.dart';
 import 'package:boorusphere/pigeon/storage_util.pi.dart';
 import 'package:boorusphere/utils/logger.dart';
 import 'package:boorusphere/utils/media_file.dart';
@@ -20,6 +21,11 @@ Future<SharedStorageHandle> provideSharedStorageHandle() async {
   final downloadPath = await StorageUtil().getDownloadPath();
   final handle = SharedStorageHandle(downloadPath: downloadPath);
   await handle.readIsHidden();
+  try {
+    await sanitizeDownloadSidecars(handle.path);
+  } on Object catch (e) {
+    mainLog.w('Downloads: failed to sanitize metadata folder', e);
+  }
   return handle;
 }
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:boorusphere/data/repository/downloads/entity/download_entry.dart';
 import 'package:boorusphere/utils/logger.dart';
@@ -10,6 +11,52 @@ import 'package:path/path.dart' as p;
 /// The name starts with a dot so file managers and the media scanner leave it
 /// alone; the `.nomedia` marker in the shared root covers it as well.
 const downloadMetadataDir = '.metadata';
+const _sidecarPostFields = {
+  'id',
+  'serverId',
+  'tags',
+  'width',
+  'height',
+  'rateValue',
+  'sampleWidth',
+  'sampleHeight',
+  'previewWidth',
+  'previewHeight',
+  'tagsArtist',
+  'tagsCharacter',
+  'tagsCopyright',
+  'tagsGeneral',
+  'tagsMeta',
+  'score',
+};
+
+/// Removes URL-bearing fields from existing sidecars before they are reused.
+Future<void> sanitizeDownloadSidecars(String root) => Isolate.run(() {
+  final directory = Directory(p.join(root, downloadMetadataDir));
+  if (!directory.existsSync()) return;
+  for (final entity in directory.listSync(
+    recursive: true,
+    followLinks: false,
+  )) {
+    if (entity is! File || !entity.path.endsWith('.json')) continue;
+    try {
+      final decoded = jsonDecode(entity.readAsStringSync());
+      if (decoded is! Map ||
+          decoded['schema'] != 1 ||
+          decoded['post'] is! Map) {
+        continue;
+      }
+      final post = decoded['post'] as Map;
+      if (post.keys.every(_sidecarPostFields.contains)) continue;
+      post.removeWhere((key, _) => !_sidecarPostFields.contains(key));
+      final temp = File('${entity.path}.sanitize');
+      temp.writeAsStringSync(jsonEncode(decoded), flush: true);
+      temp.renameSync(entity.path);
+    } on Object catch (e) {
+      mainLog.w('Downloads: failed to sanitize metadata', e);
+    }
+  }
+});
 
 /// JSON payload written next to a finished file.
 ///
@@ -20,12 +67,14 @@ Map<String, Object?> downloadSidecarJson(
   DownloadEntry entry, {
   required DateTime downloadedAt,
 }) {
+  final post = entry.post.toJson()
+    ..removeWhere((key, _) => !_sidecarPostFields.contains(key));
   return {
     'schema': 1,
     'downloadedAt': downloadedAt.millisecondsSinceEpoch,
     'entryId': entry.id,
     'dest': entry.dest,
-    'post': entry.post.toJson(),
+    'post': post,
   };
 }
 

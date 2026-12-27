@@ -47,6 +47,28 @@ void main() {
     expect(post['tags'], ['foo']);
   });
 
+  test('sidecars omit URL fields and sanitize older metadata', () async {
+    final old = entry.copyWith(
+      post: entry.post.copyWith(
+        originalFile: 'https://cdn.test/a?token=secret',
+        sampleFile: 'https://cdn.test/b?token=secret',
+        previewFile: 'https://cdn.test/c?token=secret',
+        postUrl: 'https://site.test/p?token=secret',
+        source: 'https://source.test/?token=secret',
+      ),
+    );
+    await writeDownloadSidecar(root: root.path, entry: old);
+    final file = File(downloadSidecarPath(root.path, old.dest));
+    expect(await file.readAsString(), isNot(contains('secret')));
+    await file.writeAsString(
+      jsonEncode({'schema': 1, 'post': old.post.toJson()}),
+    );
+    await sanitizeDownloadSidecars(root.path);
+    final text = await file.readAsString();
+    expect(text, isNot(contains('secret')));
+    expect((jsonDecode(text) as Map)['post']['id'], 42);
+  });
+
   test('the updater entry gets no sidecar', () async {
     await writeDownloadSidecar(
       root: root.path,
