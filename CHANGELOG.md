@@ -1,5 +1,9 @@
 ## 3.3.1
 
+* Scheduled backups keep running when Telegram uploads fail, and retries respect the current encryption setting.
+* Download metadata no longer retains private media URLs, and older metadata is cleaned on startup.
+* Resuming a download starts a fresh transfer to avoid mixing different versions of a file.
+* Undo restores every selected favorite, and legacy server migration keeps entries when a write fails.
 * Keep browser clearance current across redirects and carry redirect cookies when loading images.
 * Retry failed scheduled Telegram backups using the existing archive, and retain session cookies across HTTPS redirects.
 * Android Back closes the navigation drawer before prompting to exit.
