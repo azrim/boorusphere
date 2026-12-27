@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:boorusphere/data/repository/setting/entity/setting.dart';
 import 'package:boorusphere/domain/provider.dart';
+import 'package:boorusphere/presentation/provider/data_backup/backup_cipher.dart';
 import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
 import 'package:boorusphere/presentation/provider/data_backup/entity/backup_option.dart';
 import 'package:boorusphere/presentation/provider/data_backup/telegram_backup_service.dart';
@@ -76,28 +77,73 @@ class PeriodicBackupRunner {
       // The run reports its own failures and stamps the last backup time, so
       // a failed one is retried on the next resume instead of being counted
       // as done.
-      var backupFile = telegramReady && pending != null && pending.existsSync()
-          ? pending
-          : null;
-      backupFile ??= await _ref
-          .read(dataBackupStateProvider.notifier)
-          .runScheduledBackup(
-            option: const BackupOption(),
-            passphrase: setting.encryptBackup ? passphrase : null,
-            queueTelegram: telegramReady,
-          );
+      final backupState = _ref.read(dataBackupStateProvider.notifier);
+      File? backupFile;
+      if (due) {
+        backupFile = await backupState.runScheduledBackup(
+          option: const BackupOption(),
+          passphrase: setting.encryptBackup ? passphrase : null,
+          queueTelegram: telegramReady,
+        );
+      }
+      if (backupFile == null && telegramReady && pending != null) {
+        backupFile = pending.existsSync()
+            ? pending
+            : await backupState.runScheduledBackup(
+                option: const BackupOption(),
+                passphrase: setting.encryptBackup ? passphrase : null,
+                queueTelegram: true,
+              );
+      }
       if (backupFile != null && telegramReady) {
-        final result = await _ref
-            .read(telegramBackupServiceProvider.notifier)
-            .sendBackupFile(backupFile);
-        if (result != TelegramResult.success) {
-          mainLog.w('PeriodicBackup: Telegram upload failed ($result)');
-        } else {
-          await settings.put(Setting.telegramPendingBackupPath, '');
+        var retainedPath = backupFile.path;
+        backupState.retainUploadingArchive(retainedPath);
+        try {
+          if (setting.encryptBackup &&
+              !await _sealedWithPassphrase(backupFile, passphrase)) {
+            backupState.releaseUploadingArchive(retainedPath);
+            backupFile = await backupState.runScheduledBackup(
+              option: const BackupOption(),
+              passphrase: passphrase,
+              queueTelegram: true,
+            );
+            if (backupFile == null) return;
+            retainedPath = backupFile.path;
+            backupState.retainUploadingArchive(retainedPath);
+          }
+          final current = _ref.read(periodicBackupSettingStateProvider);
+          if (!current.enabled ||
+              !current.telegramEnabled ||
+              current.encryptBackup != setting.encryptBackup ||
+              (current.encryptBackup &&
+                  current.backupPassphrase != passphrase)) {
+            return;
+          }
+          final result = await _ref
+              .read(telegramBackupServiceProvider.notifier)
+              .sendBackupFile(backupFile);
+          if (result != TelegramResult.success) {
+            mainLog.w('PeriodicBackup: Telegram upload failed ($result)');
+          } else {
+            await backupState.clearPendingArchive(backupFile.path);
+          }
+        } finally {
+          backupState.releaseUploadingArchive(retainedPath);
         }
       }
     } finally {
       _running = false;
+    }
+  }
+
+  Future<bool> _sealedWithPassphrase(File file, String passphrase) async {
+    try {
+      final bytes = await file.readAsBytes();
+      if (!BackupCipher.isEncrypted(bytes)) return false;
+      await BackupCipher.decryptAsync(bytes, passphrase);
+      return true;
+    } on Object {
+      return false;
     }
   }
 }

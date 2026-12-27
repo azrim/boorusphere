@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:boorusphere/presentation/provider/data_backup/backup_cipher.dart';
 import 'package:boorusphere/presentation/provider/settings/periodic_backup_state.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -119,6 +120,16 @@ class TelegramBackupService extends _$TelegramBackupService {
     return _run(() async {
       final client = http.Client();
       try {
+        if (settings.encryptBackup) {
+          if (settings.backupPassphrase.isEmpty) {
+            return TelegramResult.unknownError;
+          }
+          final bytes = await file.readAsBytes();
+          if (!BackupCipher.isEncrypted(bytes)) {
+            return TelegramResult.unknownError;
+          }
+          await BackupCipher.decryptAsync(bytes, settings.backupPassphrase);
+        }
         final request = http.MultipartRequest(
           'POST',
           _method(token, 'sendDocument'),
@@ -130,6 +141,12 @@ class TelegramBackupService extends _$TelegramBackupService {
           await http.MultipartFile.fromPath('document', file.path),
         );
 
+        final current = ref.read(periodicBackupSettingStateProvider);
+        if (current.encryptBackup != settings.encryptBackup ||
+            (current.encryptBackup &&
+                current.backupPassphrase != settings.backupPassphrase)) {
+          return TelegramResult.unknownError;
+        }
         final streamed = await client.send(request);
         final response = await http.Response.fromStream(streamed);
         return _classify(response.statusCode);

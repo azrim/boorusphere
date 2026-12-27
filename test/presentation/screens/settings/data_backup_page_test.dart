@@ -395,6 +395,133 @@ void main() {
       },
     );
 
+    test('creates a due local backup while Telegram is failing', () async {
+      final telegram = _FakeTelegramBackupService(
+        result: TelegramResult.networkError,
+      );
+      final container = makeContainer(telegram);
+      addTearDown(container.dispose);
+      final periodic = container.read(
+        periodicBackupSettingStateProvider.notifier,
+      );
+      await periodic.setEnabled(true);
+      await periodic.setTelegramEnabled(true);
+      await periodic.setTelegramChatId('-100123');
+      await periodic.setTelegramBotToken('123:abc');
+      await container.read(periodicBackupRunnerProvider).maybeRun();
+      final old = DateTime.now().subtract(const Duration(days: 2));
+      await periodic.setLastBackupTime(old);
+      await container.read(periodicBackupRunnerProvider).maybeRun();
+      expect(telegram.sentFiles[1].path, isNot(telegram.sentFiles[0].path));
+      expect(
+        container
+            .read(periodicBackupSettingStateProvider)
+            .lastBackupTime!
+            .isAfter(old),
+        isTrue,
+      );
+    });
+
+    test('old upload preserves a newer pending manual backup', () async {
+      final gate = Completer<TelegramResult>();
+      final telegram = _FakeTelegramBackupService(gate: gate);
+      final container = makeContainer(telegram);
+      addTearDown(container.dispose);
+      final periodic = container.read(
+        periodicBackupSettingStateProvider.notifier,
+      );
+      await periodic.setEnabled(true);
+      await periodic.setTelegramEnabled(true);
+      await periodic.setTelegramChatId('-100123');
+      await periodic.setTelegramBotToken('123:abc');
+      await periodic.setMaxBackupCount(1);
+      final upload = container.read(periodicBackupRunnerProvider).maybeRun();
+      while (telegram.sentFiles.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await container.read(dataBackupStateProvider.notifier).backup();
+      final settings = container.read(settingsRepoProvider);
+      final newer = settings.get(Setting.telegramPendingBackupPath, or: '');
+      expect(newer, isNot(telegram.sentFiles.single.path));
+      expect(telegram.sentFiles.single.existsSync(), isTrue);
+      gate.complete(TelegramResult.success);
+      await upload;
+      expect(settings.get(Setting.telegramPendingBackupPath, or: ''), newer);
+    });
+
+    test('encryption replaces a plaintext pending archive', () async {
+      final telegram = _FakeTelegramBackupService(
+        result: TelegramResult.networkError,
+      );
+      final container = makeContainer(telegram);
+      addTearDown(container.dispose);
+      final periodic = container.read(
+        periodicBackupSettingStateProvider.notifier,
+      );
+      await periodic.setEnabled(true);
+      await periodic.setTelegramEnabled(true);
+      await periodic.setTelegramChatId('-100123');
+      await periodic.setTelegramBotToken('123:abc');
+      await container.read(periodicBackupRunnerProvider).maybeRun();
+      final old = telegram.sentFiles.single;
+      await periodic.setPassphrase('test passphrase');
+      await periodic.setEncryption(true);
+      telegram.result = TelegramResult.success;
+      await container.read(periodicBackupRunnerProvider).maybeRun();
+      expect(telegram.sentFiles.last.path, isNot(old.path));
+      expect(telegram.sentFiles.last.path, endsWith('.enc'));
+    });
+
+    test(
+      'a changed passphrase replaces the pending encrypted archive',
+      () async {
+        final telegram = _FakeTelegramBackupService(
+          result: TelegramResult.networkError,
+        );
+        final container = makeContainer(telegram);
+        addTearDown(container.dispose);
+        final periodic = container.read(
+          periodicBackupSettingStateProvider.notifier,
+        );
+        await periodic.setEnabled(true);
+        await periodic.setTelegramEnabled(true);
+        await periodic.setTelegramChatId('-100123');
+        await periodic.setTelegramBotToken('123:abc');
+        await periodic.setPassphrase('first passphrase');
+        await periodic.setEncryption(true);
+        await container.read(periodicBackupRunnerProvider).maybeRun();
+        final old = telegram.sentFiles.single;
+        await periodic.setPassphrase('new passphrase');
+        telegram.result = TelegramResult.success;
+        await container.read(periodicBackupRunnerProvider).maybeRun();
+        expect(telegram.sentFiles.last.path, isNot(old.path));
+        expect(telegram.sentFiles.last.path, endsWith('.enc'));
+      },
+    );
+
+    test(
+      'Telegram service refuses plaintext when encryption is enabled',
+      () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final periodic = container.read(
+          periodicBackupSettingStateProvider.notifier,
+        );
+        await periodic.setTelegramChatId('-100123');
+        await periodic.setTelegramBotToken('123:abc');
+        await periodic.setPassphrase('passphrase');
+        await periodic.setEncryption(true);
+        final file = File('${tempRoot.path}/plain.zip')
+          ..writeAsBytesSync([0x50, 0x4b, 1]);
+        expect(
+          await container
+              .read(telegramBackupServiceProvider.notifier)
+              .sendBackupFile(file),
+          TelegramResult.unknownError,
+        );
+      },
+    );
+
     test('retries a failed Telegram upload using the same archive', () async {
       final telegram = _FakeTelegramBackupService(
         result: TelegramResult.networkError,

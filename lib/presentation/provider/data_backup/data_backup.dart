@@ -34,6 +34,7 @@ import 'package:boorusphere/presentation/provider/settings/ui_setting_state.dart
 import 'package:boorusphere/presentation/provider/shared_storage_handle.dart';
 import 'package:boorusphere/presentation/provider/tags_blocker_state.dart';
 import 'package:boorusphere/utils/logger.dart';
+import 'package:boorusphere/utils/serial_queue.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as path;
@@ -51,6 +52,25 @@ enum DataBackupType { backup, restore }
 /// back to [state] while the boxes are already half-written.
 @Riverpod(keepAlive: true)
 class DataBackupState extends _$DataBackupState {
+  final _pendingWrites = SerialQueue();
+  final _uploadingArchives = <String>{};
+
+  Future<void> setPendingArchive(String path) => _pendingWrites.run(() async {
+    await ref
+        .read(settingsRepoProvider)
+        .put(Setting.telegramPendingBackupPath, path);
+  });
+
+  Future<void> clearPendingArchive(String path) => _pendingWrites.run(() async {
+    final settings = ref.read(settingsRepoProvider);
+    if (settings.get(Setting.telegramPendingBackupPath, or: '') == path) {
+      await settings.put(Setting.telegramPendingBackupPath, '');
+    }
+  });
+
+  void retainUploadingArchive(String path) => _uploadingArchives.add(path);
+  void releaseUploadingArchive(String path) => _uploadingArchives.remove(path);
+
   /// Set while a run is in flight. The page can start a second one (the
   /// loading dialog is dismissible, and "Backup now" is a separate entry
   /// point), and two overlapping runs would overwrite each other's result
@@ -479,9 +499,7 @@ class DataBackupState extends _$DataBackupState {
         if (periodic.telegramEnabled &&
             periodic.telegramChatId.isNotEmpty &&
             periodic.telegramBotToken.isNotEmpty) {
-          await ref
-              .read(settingsRepoProvider)
-              .put(Setting.telegramPendingBackupPath, backupFile.path);
+          await setPendingArchive(backupFile.path);
         }
         await ref
             .read(periodicBackupSettingStateProvider.notifier)
@@ -517,9 +535,7 @@ class DataBackupState extends _$DataBackupState {
       );
       if (backupFile == null) return null;
       if (queueTelegram) {
-        await ref
-            .read(settingsRepoProvider)
-            .put(Setting.telegramPendingBackupPath, backupFile.path);
+        await setPendingArchive(backupFile.path);
       }
       if (option.coversScheduledStores) {
         await ref
@@ -638,6 +654,7 @@ class DataBackupState extends _$DataBackupState {
       archives.sort((a, b) => b.path.compareTo(a.path));
 
       for (final file in archives.skip(max - 1)) {
+        if (_uploadingArchives.contains(file.path)) continue;
         await file.delete();
       }
     } catch (e) {
