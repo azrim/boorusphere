@@ -72,9 +72,10 @@ class _FakeTelegramBackupFileState extends DataBackupState {
 }
 
 class _FakeTelegramBackupService extends TelegramBackupService {
-  _FakeTelegramBackupService({this.gate});
+  _FakeTelegramBackupService({this.gate, this.result = TelegramResult.success});
 
   final Completer<TelegramResult>? gate;
+  TelegramResult result;
   final List<File> sentFiles = [];
 
   @override
@@ -83,9 +84,9 @@ class _FakeTelegramBackupService extends TelegramBackupService {
   @override
   Future<TelegramResult> sendBackupFile(File file) async {
     sentFiles.add(file);
-    final result = gate != null ? await gate!.future : TelegramResult.success;
-    state = result;
-    return result;
+    final answer = gate != null ? await gate!.future : result;
+    state = answer;
+    return answer;
   }
 }
 
@@ -393,5 +394,28 @@ void main() {
         );
       },
     );
+
+    test('retries a failed Telegram upload using the same archive', () async {
+      final telegram = _FakeTelegramBackupService(
+        result: TelegramResult.networkError,
+      );
+      final container = makeContainer(telegram);
+      addTearDown(container.dispose);
+      final periodic = container.read(
+        periodicBackupSettingStateProvider.notifier,
+      );
+      await periodic.setEnabled(true);
+      await periodic.setTelegramEnabled(true);
+      await periodic.setTelegramChatId('-100123');
+      await periodic.setTelegramBotToken('123:abc');
+
+      await container.read(periodicBackupRunnerProvider).maybeRun();
+      telegram.result = TelegramResult.success;
+      await container.read(periodicBackupRunnerProvider).maybeRun();
+      expect(telegram.sentFiles, hasLength(2));
+      expect(telegram.sentFiles[1].path, telegram.sentFiles[0].path);
+      await container.read(periodicBackupRunnerProvider).maybeRun();
+      expect(telegram.sentFiles, hasLength(2));
+    });
   });
 }

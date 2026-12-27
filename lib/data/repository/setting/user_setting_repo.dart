@@ -57,7 +57,11 @@ class UserSettingsRepo implements SettingsRepo {
     // nothing. The same applies when only the unexportable passphrase key is
     // present.
     if (map.isEmpty ||
-        !map.keys.any((it) => it != Setting.backupPassphrase.name)) {
+        !map.keys.any(
+          (it) =>
+              it != Setting.backupPassphrase.name &&
+              it != Setting.telegramPendingBackupPath.name,
+        )) {
       return 0;
     }
 
@@ -72,7 +76,10 @@ class UserSettingsRepo implements SettingsRepo {
     for (final entry in map.entries) {
       // The passphrase is what opens an encrypted backup, so an archive never
       // carries one and an archive that does cannot replace the local one.
-      if (entry.key == Setting.backupPassphrase.name) continue;
+      if (entry.key == Setting.backupPassphrase.name ||
+          entry.key == Setting.telegramPendingBackupPath.name) {
+        continue;
+      }
       final key = '${entry.key}';
       final ok = await _write(key, _decode(entry.key, entry.value));
       stored &= ok;
@@ -92,12 +99,15 @@ class UserSettingsRepo implements SettingsRepo {
 
     _memory.removeWhere(
       (it, _) =>
-          it != Setting.backupPassphrase.name && !importedKeys.contains(it),
+          it != Setting.backupPassphrase.name &&
+          it != Setting.telegramPendingBackupPath.name &&
+          !importedKeys.contains(it),
     );
     final target = box;
     if (target == null) return written;
     final stale = target.keys
         .where((it) => it != Setting.backupPassphrase.name)
+        .where((it) => it != Setting.telegramPendingBackupPath.name)
         .where((it) => !map.containsKey(it))
         .toList();
     if (stale.isNotEmpty) await target.deleteAll(stale);
@@ -111,6 +121,7 @@ class UserSettingsRepo implements SettingsRepo {
     // encrypted backup, and an archive must not carry its own key.
     final exported = data.entries
         .where((it) => it.key != Setting.backupPassphrase.name)
+        .where((it) => it.key != Setting.telegramPendingBackupPath.name)
         .map((entry) {
           final value = entry.value;
           if (value is DownloadQuality) {

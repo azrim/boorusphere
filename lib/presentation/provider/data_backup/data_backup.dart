@@ -475,6 +475,14 @@ class DataBackupState extends _$DataBackupState {
       // it is responsible for: a settings-only archive must not postpone the
       // next full one by up to a whole interval.
       if (option.coversScheduledStores) {
+        final periodic = ref.read(periodicBackupSettingStateProvider);
+        if (periodic.telegramEnabled &&
+            periodic.telegramChatId.isNotEmpty &&
+            periodic.telegramBotToken.isNotEmpty) {
+          await ref
+              .read(settingsRepoProvider)
+              .put(Setting.telegramPendingBackupPath, backupFile.path);
+        }
         await ref
             .read(periodicBackupSettingStateProvider.notifier)
             .setLastBackupTime(DateTime.now());
@@ -498,6 +506,7 @@ class DataBackupState extends _$DataBackupState {
   Future<File?> runScheduledBackup({
     BackupOption option = const BackupOption(),
     String? passphrase,
+    bool queueTelegram = false,
   }) async {
     if (!option.isValid() || _busy || !storageAvailable) return null;
     _busy = true;
@@ -507,6 +516,11 @@ class DataBackupState extends _$DataBackupState {
         passphrase: passphrase,
       );
       if (backupFile == null) return null;
+      if (queueTelegram) {
+        await ref
+            .read(settingsRepoProvider)
+            .put(Setting.telegramPendingBackupPath, backupFile.path);
+      }
       if (option.coversScheduledStores) {
         await ref
             .read(periodicBackupSettingStateProvider.notifier)

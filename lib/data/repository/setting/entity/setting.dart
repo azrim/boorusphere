@@ -59,4 +59,5 @@ enum Setting {
   telegramBackupEnabled,
   telegramChatId,
   telegramBotToken,
+  telegramPendingBackupPath,
 }

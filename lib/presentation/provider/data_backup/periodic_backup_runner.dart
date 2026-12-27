@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:boorusphere/data/repository/setting/entity/setting.dart';
+import 'package:boorusphere/domain/provider.dart';
 import 'package:boorusphere/presentation/provider/data_backup/data_backup.dart';
 import 'package:boorusphere/presentation/provider/data_backup/entity/backup_option.dart';
 import 'package:boorusphere/presentation/provider/data_backup/telegram_backup_service.dart';
@@ -33,11 +37,19 @@ class PeriodicBackupRunner {
     final setting = _ref.read(periodicBackupSettingStateProvider);
     if (!setting.enabled) return;
 
+    final settings = _ref.read(settingsRepoProvider);
+    final telegramReady =
+        setting.telegramEnabled &&
+        _ref
+            .read(periodicBackupSettingStateProvider.notifier)
+            .isTelegramConfigured;
+    final pendingPath = settings.get(Setting.telegramPendingBackupPath, or: '');
+    final pending = pendingPath.isEmpty ? null : File(pendingPath);
     final last = setting.lastBackupTime;
-    if (last != null &&
-        DateTime.now().difference(last) < setting.frequency.duration) {
-      return;
-    }
+    final due =
+        last == null ||
+        DateTime.now().difference(last) >= setting.frequency.duration;
+    if (!due && (!telegramReady || pending == null)) return;
 
     // A backup written from a stand-in box would state that the source held
     // nothing for that store. The notifier refuses that run; skipping here
@@ -64,22 +76,24 @@ class PeriodicBackupRunner {
       // The run reports its own failures and stamps the last backup time, so
       // a failed one is retried on the next resume instead of being counted
       // as done.
-      final backupFile = await _ref
+      var backupFile = telegramReady && pending != null && pending.existsSync()
+          ? pending
+          : null;
+      backupFile ??= await _ref
           .read(dataBackupStateProvider.notifier)
           .runScheduledBackup(
             option: const BackupOption(),
             passphrase: setting.encryptBackup ? passphrase : null,
+            queueTelegram: telegramReady,
           );
-      if (backupFile != null &&
-          setting.telegramEnabled &&
-          _ref
-              .read(periodicBackupSettingStateProvider.notifier)
-              .isTelegramConfigured) {
+      if (backupFile != null && telegramReady) {
         final result = await _ref
             .read(telegramBackupServiceProvider.notifier)
             .sendBackupFile(backupFile);
         if (result != TelegramResult.success) {
           mainLog.w('PeriodicBackup: Telegram upload failed ($result)');
+        } else {
+          await settings.put(Setting.telegramPendingBackupPath, '');
         }
       }
     } finally {
