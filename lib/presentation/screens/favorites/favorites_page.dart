@@ -244,6 +244,7 @@ class _Content extends HookConsumerWidget {
               onUnfavorite: () async {
                 if (selectedPosts.isEmpty) return;
                 final favorites = ref.read(favoritePostStateProvider.notifier);
+                final removal = Completer<void>();
                 // Raised before the rows leave: the removal empties the
                 // selection under the bar, and the undo has to outlive
                 // both anyway.
@@ -253,13 +254,20 @@ class _Content extends HookConsumerWidget {
                   duration: DesignTokens.durationUndo,
                   actionLabel: context.t.undo,
                   onAction: () {
-                    for (final post in selectedPosts) {
-                      favorites.save(post);
-                    }
+                    unawaited(() async {
+                      await removal.future;
+                      for (final post in selectedPosts) {
+                        await favorites.save(post);
+                      }
+                    }());
                   },
                 );
-                for (final post in selectedPosts) {
-                  await favorites.remove(post);
+                try {
+                  for (final post in selectedPosts) {
+                    await favorites.remove(post);
+                  }
+                } finally {
+                  removal.complete();
                 }
                 if (context.mounted) {
                   ref.read(postSelectionProvider.notifier).clear();
