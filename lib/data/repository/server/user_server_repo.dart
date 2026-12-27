@@ -33,8 +33,14 @@ class UserServerRepo implements ServerRepo {
       if (data.key.startsWith('@')) {
         continue;
       }
+      final target = data.value.key;
+      final existing = box.get(target);
+      if (existing != null && existing != data.value) continue;
+      if (existing == null) {
+        await box.put(target, data.value);
+        await box.flush();
+      }
       await box.delete(data.key);
-      await box.put(data.value.key, data.value);
     }
     await box.flush();
   }
