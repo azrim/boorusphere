@@ -1,4 +1,4 @@
-## 3.3.1
+## 3.3.2
 
 * Scheduled backups keep running when Telegram uploads fail, and retries respect the current encryption setting.
 * Download metadata no longer retains private media URLs, and older metadata is cleaned on startup.
@@ -7,6 +7,9 @@
 * Keep browser clearance current across redirects and carry redirect cookies when loading images.
 * Retry failed scheduled Telegram backups using the existing archive, and retain session cookies across HTTPS redirects.
 * Android Back closes the navigation drawer before prompting to exit.
+
+## 3.3.1
+
 * Each server keeps its own Favorites selection, so batch actions only affect posts on the current tab.
 * Infinite scrolling pauses when a board keeps returning the same posts. Tap Next page to continue.
 * Swiping to a video activates the player. Seeking is smoother, and a quick swipe past a clip skips the background download.
